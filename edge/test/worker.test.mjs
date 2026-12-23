@@ -20,7 +20,7 @@ test("GET /owner/repo/releases/... redirects to a usable mirror with metadata he
   assert.equal(res.headers.get("X-MirrorGate-Mode"), "auto");
   assert.equal(res.headers.get("X-MirrorGate-Kind"), "release");
   assert.ok(res.headers.get("X-MirrorGate-Mirror"));
-  assert.equal(res.headers.get("Cache-Control"), "no-store");
+  assert.equal(res.headers.get("Cache-Control"), "public, max-age=300");
   assert.equal(res.headers.get("Referrer-Policy"), "no-referrer");
   assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
   assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");

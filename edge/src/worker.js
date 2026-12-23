@@ -16,6 +16,12 @@ import { parseGoRequest, resolveTarget, countUsableMirrors, DIRECT_URL } from ".
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 const EXPOSE_HEADERS = "X-MirrorGate-Mirror, X-MirrorGate-Mode, X-MirrorGate-Kind, X-MirrorGate-Reason";
+// Successful 302s are deterministic for a given (path, via). Cache them at the
+// Cloudflare edge (and in browsers) so repeat go.<domain> clicks never invoke
+// the Worker. The free tier bills per request (shared across the account), so
+// this is the single biggest quota saver. Staleness is bounded to 5 minutes;
+// a mirror-list redeploy changes the bundle, and the console re-probes locally.
+const REDIRECT_CACHE_CONTROL = "public, max-age=300";
 
 function baseHeaders() {
   return {
@@ -81,6 +87,7 @@ export function redirectResponse(info, decision, head) {
 
   const headers = Object.assign(baseHeaders(), {
     Location: target,
+    "Cache-Control": REDIRECT_CACHE_CONTROL,
     "X-MirrorGate-Mirror": String(mirror || "direct"),
     "X-MirrorGate-Mode": String(mode || "direct"),
     "X-MirrorGate-Kind": String(info.kind || "other"),
@@ -139,6 +146,7 @@ export async function handleRequest(request, env) {
   if ((pathname === "/" || pathname === "") && !requestURL.searchParams.has("url")) {
     const headers = Object.assign(baseHeaders(), {
       Location: safeHomeURL(env),
+      "Cache-Control": REDIRECT_CACHE_CONTROL,
       "X-MirrorGate-Mode": "home",
     });
     return new Response(null, { status: 302, headers });

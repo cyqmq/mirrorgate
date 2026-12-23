@@ -6,10 +6,10 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
 
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=300, must-revalidate
 
 /go.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=300, must-revalidate
 
 /data/*
   Cache-Control: public, max-age=300, must-revalidate
