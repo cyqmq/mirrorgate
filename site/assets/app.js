@@ -11,7 +11,7 @@
   const BATCH_LIMIT = 8;
   const PROBE_CONCURRENCY = 4;
   const STRATEGY_KEY = "mirrorgate:strategy";
-  const DEFAULT_PROBE_NOTE = "本地探测完全由你触发：每个候选最多发 2 个跨域请求（约 256 KiB），结果只存在此浏览器 15 分钟。限流（429/403）的镜像进入 10 分钟冷却。";
+  const DEFAULT_PROBE_NOTE = "打开页面会自动按你的网络实测前 8 个候选（约 256 KiB/个，结果存此浏览器 15 分钟），粘贴链接后即可直接按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。";
 
   const state = {
     data: null,
@@ -27,6 +27,7 @@
     probeStatusText: "",
     ranking: null,
     deepLinkHandled: false,
+    warmupDone: false,
     goProbeMode: false,
     probeN: 8,
     probeTimeout: 4500,
@@ -118,6 +119,7 @@
         }
       } catch (e) { /* malformed query is simply ignored */ }
     }
+    autoProbeWarmup();
   }
 
   function renderFreshness() {
@@ -202,6 +204,7 @@
   function hideWorkspace() {
     $("workspace").hidden = true;
     state.ranking = null;
+    renderProbeControls();
   }
 
   function handleRoute(opts) {
@@ -725,6 +728,8 @@
   function renderProbeControls() {
     const btn = $("probe-btn");
     const labelEl = $("probe-btn-label");
+    const allBtn = $("probe-all-btn");
+    const allLabelEl = $("probe-all-label");
     const cancel = $("probe-cancel");
     const statusEl = $("probe-status");
     const noteEl = $("probe-note");
@@ -735,6 +740,10 @@
     const enabled = !state.probing && !!state.data && batchCount > 0;
     btn.disabled = !enabled;
     labelEl.textContent = state.probing ? "探测中…" : (batchCount > 0 ? "本地测速前 " + batchCount + " 个候选" : "本地测速");
+    if (allBtn && allLabelEl) {
+      allBtn.disabled = !state.probing && !!state.data;
+      allLabelEl.textContent = state.probing ? "测速中…" : "一键测速（全部）";
+    }
     cancel.hidden = !state.probing;
     noteEl.textContent = probeNoteText();
 
@@ -744,7 +753,7 @@
       statusEl.textContent = state.probeStatusText;
     } else {
       const cached = freshProbeCount(Date.now());
-      statusEl.textContent = cached > 0 ? "已载入本机缓存的 " + cached + " 条本地探测结果（15 分钟内有效）。" : "";
+      statusEl.textContent = cached > 0 ? "已载入本机缓存的 " + cached + " 条本地探测结果（15 分钟内有效）。" : (state.data ? "页面已按你的网络自动实测前 8 个候选，结果存本机 15 分钟。" : "");
     }
   }
 
@@ -848,6 +857,63 @@
       return;
     }
     await runProbes([id], "single");
+  }
+
+  /**
+   * Auto-probe the top candidates once the console opens, so the visitor's own
+   * latency/speed results are ready (and cached for 15 min) before they even
+   * paste a link. Polite: concurrency 4, 15-min TTL, 10-min backoff, saveData
+   * skips speed sampling. When a link is already open we probe its top 8;
+   * otherwise we probe the top 8 by baseline status/priority. "一键测速（全部）"
+   * covers every candidate on demand.
+   */
+  async function autoProbeWarmup() {
+    if (state.probing || !state.data) return;
+    if (state.warmupDone) return;
+    state.warmupDone = true;
+    const now = Date.now();
+    let top = [];
+    if (state.ranking && state.info && !state.info.directOnly) {
+      top = state.ranking.items.slice(0, BATCH_LIMIT).map(function (it) { return it.mirror; });
+    } else {
+      top = (state.data.mirrors || [])
+        .filter(function (m) { return !m.offlineSince; })
+        .slice()
+        .sort(function (a, b) {
+          const sa = directorySortStatus(a), sb = directorySortStatus(b);
+          if (sa !== sb) return sa - sb;
+          return (b.priority || 0) - (a.priority || 0);
+        })
+        .slice(0, BATCH_LIMIT);
+    }
+    const need = top.filter(function (m) {
+      return !core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS) && skipReason(m.id, now) !== "backoff";
+    }).map(function (m) { return m.id; });
+    if (!need.length) return;
+    setProbeStatus("正在自动按你的网络实测前 " + need.length + " 个候选…");
+    renderProbeControls();
+    await runProbes(need, "auto");
+  }
+
+  /** Probe every candidate in the catalog (excluding offline/backoff). */
+  async function startProbeAll() {
+    if (state.probing) return;
+    if (!state.data) return;
+    const now = Date.now();
+    const ids = [];
+    for (const m of state.data.mirrors) {
+      if (m.offlineSince) continue;
+      const reason = skipReason(m.id, now);
+      if (reason === "backoff" || reason === "recent") continue;
+      ids.push(m.id);
+    }
+    if (!ids.length) {
+      setProbeStatus("没有可探测的候选镜像（或全部处于限流冷却）。");
+      return;
+    }
+    setProbeStatus("正在一键测速全部 " + ids.length + " 个候选…");
+    renderProbeControls();
+    await runProbes(ids, "all");
   }
 
   async function runProbes(ids, source) {
@@ -1225,6 +1291,8 @@
     });
 
     $("probe-btn").addEventListener("click", function () { startBatchProbe(); });
+    const allBtn = $("probe-all-btn");
+    if (allBtn) allBtn.addEventListener("click", function () { startProbeAll(); });
     $("probe-cancel").addEventListener("click", function () {
       if (state.abort) {
         state.abort.abort();
