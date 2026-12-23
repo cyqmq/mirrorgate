@@ -1000,6 +1000,12 @@ details[open] .deploy-chevron {
   font-size: 13px;
 }
 
+.reco-scale {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
 .reco-title {
   display: flex;
   align-items: baseline;

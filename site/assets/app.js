@@ -474,8 +474,8 @@
     const baselineText = baselineSummary(rec.baseline);
     const localText = freshLocal
       ? localSummary(freshLocal) + "（" + core.formatRelative(freshLocal.at) + "）"
-      : "尚未在本地探测（点击“本地测速”或对单个镜像点击“测速”）";
-    const reasonText = "在「" + ranking.strategyLabel + "」策略下推荐指数最高（" + rec.score100 + "）。在你的网络下预计最快。" + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "，仍可按你的网络实测重排。");
+      : "尚未在本地探测（点击下方「本地测速」）";
+    const reasonText = "按当前排序方式推荐指数最高（" + rec.score100 + "）。在你的网络下预计最快。" + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "，仍可按你的网络实测重排。");
 
     const goAuto = goLinkFor(info, null);
     const primaryHref = safeHttp(rec.url);
@@ -491,7 +491,7 @@
           '<span class="reco-label">推荐线路</span>' +
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
-          '<span class="reco-score">推荐指数 <strong>' + rec.score100 + "</strong><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
+          '<span class="reco-score">推荐指数 <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
           (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : "") +
         "</div>" +
         '<div class="reco-title">' +
@@ -728,10 +728,9 @@
     const labelEl = $("probe-btn-label");
     const cancel = $("probe-cancel");
     const statusEl = $("probe-status");
-    const noteEl = $("probe-note");
     const progress = $("probe-progress");
     const rangeSel = $("probe-range");
-    if (!btn || !labelEl || !cancel || !statusEl || !noteEl) return;
+    if (!btn || !labelEl || !cancel || !statusEl) return;
 
     const all = state.probeRange === "all";
     const items = state.ranking && state.info && !state.info.directOnly ? state.ranking.items : [];
@@ -761,7 +760,7 @@
         progress.value = 0;
       }
     }
-    noteEl.textContent = probeNoteText();
+    statusEl.title = probeNoteText();
 
     if (state.probing) {
       statusEl.textContent = "正在本地探测 " + state.progress.done + "/" + state.progress.total + "…（可随时停止）";
@@ -1057,7 +1056,7 @@
       return String(a.name || a.host || "").localeCompare(String(b.name || b.host || ""));
     });
 
-    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按基线状态与优先级排序";
+    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按推荐优先排序";
 
     if (!filtered.length) {
       listEl.innerHTML = '<div class="empty">没有符合筛选条件的镜像。可以放宽状态或来源条件再试。</div>';
@@ -1071,7 +1070,7 @@
     if (state.dirPage < 1) state.dirPage = 1;
     const pageStart = (state.dirPage - 1) * DIR_PAGE_SIZE;
     const pageItems = filtered.slice(pageStart, pageStart + DIR_PAGE_SIZE);
-    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按基线状态与优先级排序";
+    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按推荐优先排序";
 
     listEl.innerHTML = pageItems.map(function (m) {
       const b = m.baseline || null;
