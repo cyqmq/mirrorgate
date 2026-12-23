@@ -496,6 +496,18 @@ function classifyPrecheck(p) {
   return "dead";                                // DNS/refused: strong down signal
 }
 
+// Whether a mirror should get a Globalping measurement this round.
+// Qualified: the edge curl answered (2xx / 4xx / 5xx / no data). Non-qualified
+// (timeout / dead) but RECENTLY HEALTHY mirrors still get measured: the edge is
+// a single vantage and a CN-reachable mirror may simply block Cloudflare IPs,
+// so the free curl's negative is not trusted over a previously good baseline.
+function isQualified(m, p) {
+  const cls = classifyPrecheck(p);
+  if (cls === "alive" || cls === "warn" || cls === "none") return true;
+  const s = m.baseline && m.baseline.status;
+  return (cls === "timeout" || cls === "dead") && (s === "ok" || s === "degraded");
+}
+
 // Count a miss for a deferred mirror. Returns true if this miss crosses the
 // threshold and the mirror is newly marked failed.
 function strikeMirror(m, p, cls) {
@@ -512,12 +524,15 @@ function strikeMirror(m, p, cls) {
   return false;
 }
 
-// Order the round's queue: qualified mirrors first (alive, then warn, then
-// unknown), deferred (timeout/dead) last; within a tier, oldest baseline first
-// so every mirror gets a turn over successive rounds (fair rotation).
+// Order the round's queue: mirrors that will be measured (isQualified) first,
+// deferred ones last; within a tier, oldest baseline first so every mirror gets
+// a turn over successive rounds (fair rotation).
 function queueOrder(mirrors, preById) {
   const rank = { alive: 0, warn: 1, none: 2, timeout: 3, dead: 4 };
   return mirrors.slice().sort((a, b) => {
+    const qa = isQualified(a, preById.get(a.id));
+    const qb = isQualified(b, preById.get(b.id));
+    if (qa !== qb) return qa ? -1 : 1;
     const ca = classifyPrecheck(preById.get(a.id));
     const cb = classifyPrecheck(preById.get(b.id));
     if (rank[ca] !== rank[cb]) return rank[ca] - rank[cb];
@@ -576,21 +591,21 @@ async function main() {
   for (const m of mirrors) {
     const p = preById.get(m.id);
     const cls = classifyPrecheck(p);
-    if (cls === "dead" || cls === "timeout") {
+    if (isQualified(m, p)) {
+      // Qualified (or recently-healthy given benefit of the doubt): measure.
+      if (m.baseline) m.baseline.precheckFails = 0;
+    } else {
+      // Deferred: strike toward failed; re-checked by the free curl next round.
       if (strikeMirror(m, p, cls)) failed++;
-    } else if (m.baseline) {
-      m.baseline.precheckFails = 0;
     }
   }
   if (!dryRun && failed) persist(data, mirrors);
 
-  // Order the queue and measure the qualified mirrors (alive / warn / unknown),
-  // oldest baseline first so every mirror takes a turn over successive rounds.
+  // Order the queue and measure the mirrors that passed the gate (alive / warn
+  // / unknown / recently-healthy), oldest baseline first so every mirror takes
+  // a turn over successive rounds.
   const ordered = queueOrder(mirrors, preById);
-  const qualified = ordered.filter((m) => {
-    const cls = classifyPrecheck(preById.get(m.id));
-    return cls === "alive" || cls === "warn" || cls === "none";
-  });
+  const qualified = ordered.filter((m) => isQualified(m, preById.get(m.id)));
   const toMeasure = limit > 0 ? qualified.slice(offset, offset + limit) : qualified.slice(offset);
   console.log("queue:", ordered.length, "| qualified:", qualified.length, "| deferred:", ordered.length - qualified.length,
     "| to measure:", toMeasure.length, "| locations:", locsDesc);
