@@ -162,6 +162,7 @@
     }
 
     const data = state.data;
+    applyBaselineLabeling();
     const genMs = core.toTime(data.generatedAt);
     const age = genMs ? Date.now() - genMs : Infinity;
     const generated = genMs ? core.formatDateTime(genMs) : "未知时间";
@@ -380,6 +381,58 @@
     return parts.join(" · ");
   }
 
+  // Honest description of what a per-mirror baseline actually is. The console
+  // must never claim "Globalping" before the data really is Globalping, so the
+  // phrase is keyed off the real source in the data (see applyBaselineLabeling).
+  function baselineSourcePhrase(src) {
+    if (src === "globalping") return "Globalping 全球探针（含中国大陆）从多视点测的参考值，不是你现在的网络；以本地实测为准";
+    if (src === "hiwiki") return "hiwiki 快照参考值，不是你现在的网络；以本地实测为准";
+    if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") return "构建主机（作者/CI 网络）单视点测的参考值，不是你现在的网络；以本地实测为准";
+    return "基线参考值（来源未标注），以本地实测为准";
+  }
+
+  // Directory-wide legend / subtitle / FAQ describe the baseline as a whole, so
+  // they must reflect the DOMINANT source actually present in the data rather
+  // than a hard-coded claim. Runs after each load; updates the static text in
+  // place so a stale "Globalping" label can never outlive non-Globalping data.
+  function applyBaselineLabeling() {
+    if (!state.data || !Array.isArray(state.data.mirrors)) return;
+    let gp = 0, bh = 0, hw = 0, other = 0, total = 0;
+    for (const m of state.data.mirrors) {
+      if (m.offlineSince) continue;
+      const src = (m.baseline && m.baseline.source) || "";
+      if (src === "globalping") gp++;
+      else if (src === "hiwiki") hw++;
+      else if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") bh++;
+      else other++;
+      total++;
+    }
+    let legend, sub, faq;
+    if (!total || other >= total) {
+      legend = "基线是参考值，本地才是你的实测值。";
+      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
+      faq = "基线是参考值（来源未标注），可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
+    } else if (gp === total) {
+      legend = "基线是 Globalping 探针（含中国大陆）的多视点参考值，本地才是你的实测值。";
+      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是 Globalping 全球探针（含中国大陆）从多视点测的参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
+      faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
+    } else if (bh === total) {
+      legend = "基线是构建主机（作者/CI 网络）单视点测的参考值，本地才是你的实测值。";
+      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是作者从构建主机单视点测的参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
+      faq = "基线是构建时单视点探测的快照，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
+    } else {
+      legend = "基线是 Globalping 探针（" + gp + " 个）与构建主机探针（" + bh + " 个）混合的参考值，本地才是你的实测值。";
+      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>由 Globalping 全球探针（" + gp + " 个）与构建主机单视点（" + bh + " 个）混合测得（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
+      faq = "基线由 Globalping 探针（" + gp + " 个）与构建主机单视点（" + bh + " 个）混合测得，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
+    }
+    const legendEl = document.querySelector(".metric-legend");
+    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend;
+    const subEl = document.querySelector(".section-sub");
+    if (subEl) subEl.innerHTML = sub;
+    const faqEl = document.querySelector("#faq-baseline");
+    if (faqEl) faqEl.innerHTML = "<strong>可用性随时变化。</strong>" + faq;
+  }
+
   function localSummary(p) {
     if (!p) return "";
     if (p.throttled) {
@@ -576,7 +629,7 @@
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-meta">' +
-          '<div class="meta-item"><span class="meta-label" title="基线 = Globalping 全球探针（含中国大陆）从多视点测的参考值，不是你现在的网络；以本地实测为准">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="本地 = 你的浏览器此刻实测，只存本机 15 分钟">本地实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
         "</div>" +
@@ -693,13 +746,13 @@
         pillHtml(item.health) +
         '<span class="cell-sub">' + esc(baseSub) + "</span>" +
       "</div>" +
-      '<div class="metric-cell metric-latency" title="延迟越低越好。本地=你的浏览器此刻实测；基线=作者服务器测的参考值（不是你现在的网络）。">' +
+      '<div class="metric-cell metric-latency" title="延迟越低越好。本地=你的浏览器此刻实测；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
         '<span class="m-label">延迟 <small class="m-dir">↓</small></span>' +
         (shownProbe
           ? '<span class="m-main">' + localLat + "</span>" + latRef
           : '<span class="m-main is-ref">' + esc(baseLat) + " <small>参考</small></span>") +
       "</div>" +
-      '<div class="metric-cell metric-speed" title="下载速度越高越好。本地=你的浏览器此刻实测；基线=作者服务器测的参考值（不是你现在的网络）。">' +
+      '<div class="metric-cell metric-speed" title="下载速度越高越好。本地=你的浏览器此刻实测；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
         '<span class="m-label">速度 <small class="m-dir">↑</small></span>' +
         (shownProbe
           ? '<span class="m-main">' + localSpeed + "</span>" + speedRef
