@@ -86,7 +86,7 @@
 
   function probeNoteText() {
     const range = state.autoProbeAll ? "全部候选" : "前 8 个候选";
-    return "打开页面会自动按你的网络实测" + range + "（约 256 KiB/个，结果存此浏览器 15 分钟），粘贴链接后即可直接按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    return "打开页面会自动实测" + range + "（约 256 KiB/个，结果只存本机 15 分钟），粘贴链接后即可按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
   }
 
   /* ---------- Data loading ---------- */
@@ -314,7 +314,7 @@
     metaEl.textContent = "已识别：" + parts.join(" · ");
 
     const baseHint = state.strategy === "auto"
-      ? "自动：下载类链接偏重速度，其余偏重延迟。"
+      ? "自动：按链接类型自动选权重（下载类偏速度，其余偏延迟）。"
       : (core.STRATEGIES[state.strategy] ? core.STRATEGIES[state.strategy].hint + "。" : "");
     if (state.ranking) {
       hintEl.textContent = baseHint + " 实际采用「" + state.ranking.strategyLabel + "」权重（" + core.weightSummary(state.ranking.effectiveStrategy) + "）。";
@@ -443,13 +443,13 @@
           "</div></div></div>";
         return;
       }
-      area.innerHTML = '<div class="empty">正在加载镜像目录，准备候选路线…</div>';
+      area.innerHTML = '<div class="empty">正在加载镜像目录，准备候选线路…</div>';
       return;
     }
 
     const ranking = state.ranking;
     if (!ranking) {
-      area.innerHTML = '<div class="empty">暂无可展示的路线。</div>';
+      area.innerHTML = '<div class="empty">暂无可展示的线路。</div>';
       return;
     }
 
@@ -508,10 +508,11 @@
     area.innerHTML =
       '<div class="reco">' +
         '<div class="reco-top">' +
-          '<span class="reco-label">推荐路线</span>' +
+          '<span class="reco-label">推荐线路</span>' +
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
           '<span class="reco-score">综合得分 <strong>' + rec.score100 + "</strong> / 100</span>" +
+          (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : "") +
         "</div>" +
         '<div class="reco-title">' +
           '<span class="reco-name">' + esc(m.name || m.host || m.id) + "</span>" +
@@ -523,15 +524,20 @@
         "</div>" +
         '<div class="reco-actions">' +
           '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">' + esc(useGoReco ? "打开 go. 自动路由" : "打开镜像链接") + '<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
-          '<button type="button" class="btn" data-action="copy-reco" data-kind="cmd" title="' + esc(cmdText) + '"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>复制命令</button>' +
           '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         "</div>" +
+        (cmdText ? '<div class="reco-cmd">' +
+          '<span class="cmd-label">命令</span>' +
+          '<code>' + esc(cmdText) + "</code>" +
+          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="cmd" title="复制命令"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+        "</div>" : "") +
         (useGoReco
           ? '<div class="golink-row" title="当前推荐的具体镜像站地址；该站若失效，go. 自动路由会改选其它镜像。">' +
               '<span class="golink-label">当前具体镜像（推荐 #1，可能随镜像失效）</span>' +
               '<span class="golink-code">' + esc(rec.url) + "</span>" +
               '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url-mirror" title="复制具体镜像链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
-            "</div>"
+            "</div>" +
+            '<p class="reco-note">主链接是 go. 自动路由：打开时会按你当前网络再选一次最佳镜像，可能与下面「当前具体镜像」不同；也可复制下面这条具体镜像地址直接打开。</p>'
           : '<div class="golink-row" title="' + esc(goHint) + '">' +
               '<span class="golink-label">' + esc(goLabel) + "</span>" +
               '<span class="golink-code">' + esc(go.href) + "</span>" +
@@ -561,7 +567,7 @@
       desc = "这个链接由 GitHub 自己的 CDN（objects / release-assets 等）提供，第三方镜像通常不支持，也不应该改写它。请直接打开原链接。";
     } else {
       title = "这不是 GitHub 地址，直接打开原链接";
-      desc = "MirrorGate 只路由 GitHub 公开链接（github.com、raw.githubusercontent.com、codeload.github.com 等）。为了避免成为任意站点的开放重定向入口，这个地址不会生成镜像路线或 go 短链。";
+      desc = "MirrorGate 只路由 GitHub 公开链接（github.com、raw.githubusercontent.com、codeload.github.com 等）。为了避免成为任意站点的开放重定向入口，这个地址不会生成镜像线路或 go 短链。";
     }
     $("reco-area").innerHTML =
       '<div class="reco-fallback">' +
@@ -763,9 +769,15 @@
     const enabled = !state.probing && !!state.data && batchCount > 0;
     btn.disabled = !enabled;
     labelEl.textContent = state.probing ? "探测中…" : (batchCount > 0 ? "本地测速前 " + batchCount + " 个候选" : "本地测速");
+    btn.title = state.probing
+      ? "正在探测中"
+      : (!state.data
+          ? "镜像目录尚未加载完成，暂时无法测速"
+          : (batchCount === 0 ? "没有支持该链接类型的候选可测速" : "在本地浏览器实测前 " + batchCount + " 个候选（约 256 KiB/个）"));
     if (allBtn && allLabelEl) {
-      allBtn.disabled = !state.probing && !!state.data;
+      allBtn.disabled = state.probing || !state.data;
       allLabelEl.textContent = state.probing ? "测速中…" : "一键测速（全部）";
+      allBtn.title = state.probing ? "正在探测中" : (state.data ? "在本地浏览器实测全部候选（约 256 KiB/个）" : "镜像目录尚未加载完成，暂时无法测速");
     }
     cancel.hidden = !state.probing;
     if (progress) {
@@ -903,7 +915,7 @@
    * latency/speed results are ready (and cached for 15 min) before they even
    * paste a link. Polite: concurrency 4, 15-min TTL, 10-min backoff, saveData
    * skips speed sampling. Range is selectable: Top 8 by default, or the whole
-   * catalog via the "自动测速范围" control. When a link is already open we
+   * catalog via the "打开时自动测速" control. When a link is already open we
    * probe its top 8; otherwise we probe by baseline status/priority.
    */
   async function autoProbeWarmup() {

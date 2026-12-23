@@ -78,11 +78,11 @@
               <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
               <span>生成路由</span>
             </button>
-            <button type="button" class="btn btn-lg" id="smart-route-btn" title="按你的网络实测排序后，直接跳到得分最高的镜像">
+            <button type="button" class="btn btn-ghost btn-lg" id="smart-route-btn" title="按你的网络实测排序后，直接跳到得分最高的镜像（会离开本页）">
               <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
               <span>智能路由</span>
             </button>
-            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析与排序都在你的浏览器里完成。</span>
+            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本地实测都在你的浏览器完成。智能路由会直接跳到得分最高的镜像。</span>
           </div>
         </form>
 
@@ -99,8 +99,8 @@
 
       <ul class="trust-row">
         <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>仅路由 GitHub 公开地址，拒绝内嵌凭据</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不托管、不缓存、不代理文件与登录态</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，最多采样 256 KiB</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不存储文件本体，不中转内容，不接触登录态</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地实测只在你浏览器完成，结果仅存本机 15 分钟</li>
       </ul>
     </section>
 
@@ -122,7 +122,7 @@
         <div class="workspace-head">
           <div class="workspace-title">
             <p class="kicker">路由结果</p>
-            <h2 class="section-title">选择一条路线</h2>
+            <h2 class="section-title">选择一条线路</h2>
             <p class="workspace-sub" id="route-meta"></p>
           </div>
           <div class="strategy-block">
@@ -134,7 +134,7 @@
               <button type="button" class="seg" data-strategy="speed" aria-pressed="false">高速度</button>
               <button type="button" class="seg" data-strategy="reliability" aria-pressed="false">稳定优先</button>
             </div>
-            <p class="hint" id="strategy-hint">自动：下载类链接偏重速度，其余偏重延迟。</p>
+            <p class="hint" id="strategy-hint">自动：按链接类型自动选权重（下载类偏速度，其余偏延迟）。</p>
           </div>
         </div>
 
@@ -160,8 +160,8 @@
                 <span>停止</span>
               </button>
               <label class="probe-range">
-                <span>自动测速范围</span>
-                <select id="auto-probe-range" aria-label="自动测速范围">
+                <span>打开时自动测速</span>
+                <select id="auto-probe-range" aria-label="打开时自动测速范围">
                   <option value="8">前 8 个</option>
                   <option value="all">全部</option>
                 </select>
