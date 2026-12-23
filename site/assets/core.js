@@ -49,8 +49,8 @@
 
   const STATUS_LABELS = {
     ok: "可用",
-    degraded: "部分可用",
-    throttled: "被限流",
+    degraded: "时好时坏",
+    throttled: "暂时限流",
     failed: "不可用",
     unknown: "未探测",
     unprobed: "未探测",
@@ -71,10 +71,10 @@
   };
 
   const WEIGHTS = {
-    balanced: { lat: 0.35, speed: 0.4, rel: 0.2, prio: 0.05 },
-    latency: { lat: 0.65, speed: 0.1, rel: 0.2, prio: 0.05 },
-    speed: { lat: 0.15, speed: 0.6, rel: 0.2, prio: 0.05 },
-    reliability: { lat: 0.15, speed: 0.15, rel: 0.65, prio: 0.05 },
+    balanced: { lat: 0.37, speed: 0.42, rel: 0.21 },
+    latency: { lat: 0.68, speed: 0.11, rel: 0.21 },
+    speed: { lat: 0.16, speed: 0.63, rel: 0.21 },
+    reliability: { lat: 0.16, speed: 0.16, rel: 0.68 },
   };
 
   const TEMPLATE_RE = /\{([^{}]*)\}/g;
@@ -497,10 +497,8 @@
     const w = WEIGHTS[effectiveStrategy];
 
     const rows = [];
-    let maxPriority = 0;
     for (const m of mirrors) {
       if (!m || m.offlineSince) continue;
-      if (m.priority > maxPriority) maxPriority = m.priority;
       let url = null;
       try {
         url = mirrorURL(m, info);
@@ -592,12 +590,11 @@
     for (const r of rows) {
       const latScore = r.latencyMs > 0 && minLatency > 0 ? Math.min(1, minLatency / r.latencyMs) : 0;
       const speedScore = r.speedBps > 0 && maxSpeed > 0 ? Math.min(1, r.speedBps / maxSpeed) : 0;
-      const prioScore = maxPriority > 0 ? Math.min(1, r.mirror.priority / maxPriority) : 0;
-      let score = w.lat * latScore + w.speed * speedScore + w.rel * r.reliability + w.prio * prioScore;
+      let score = w.lat * latScore + w.speed * speedScore + w.rel * r.reliability;
       if (!r.usable) score *= 0.05;
       r.score = score;
       r.score100 = Math.round(score * 100);
-      r.parts = { lat: latScore, speed: speedScore, rel: r.reliability, prio: prioScore };
+      r.parts = { lat: latScore, speed: speedScore, rel: r.reliability };
     }
 
     rows.sort(function (a, b) {
@@ -741,7 +738,7 @@
 
   function weightSummary(strategy) {
     const w = WEIGHTS[strategy] || WEIGHTS.balanced;
-    return "延迟 " + Math.round(w.lat * 100) + "% · 速度 " + Math.round(w.speed * 100) + "% · 稳定 " + Math.round(w.rel * 100) + "% · 优先级 " + Math.round(w.prio * 100) + "%";
+    return "延迟 " + Math.round(w.lat * 100) + "% · 速度 " + Math.round(w.speed * 100) + "% · 稳定 " + Math.round(w.rel * 100) + "%";
   }
 
   return {

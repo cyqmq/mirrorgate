@@ -81,7 +81,7 @@
   }
 
   function probeNoteText() {
-    return "本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。范围由「前 8 个 / 全部」下拉控制；智能路由固定只测前 8 个。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    return "本地测速在你点击后触发（约 256 KB/个，很小流量，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。范围由「前 8 个 / 全部」下拉控制；智能路由固定只测前 8 个。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
   }
 
   /* ---------- Data loading ---------- */
@@ -293,14 +293,17 @@
     const hintEl = $("strategy-hint");
     const metaEl = $("route-meta");
     const cands = $("cands-area");
+    const advanced = $("advanced");
 
     if (info.directOnly) {
       metaEl.textContent = "已识别：" + info.host + "（不走镜像）";
       hintEl.textContent = "该链接不需要选择排序策略。";
       cands.hidden = true;
+      if (advanced) advanced.hidden = true;
       renderRecoDirectOnly();
       return;
     }
+    if (advanced) advanced.hidden = false;
 
     const label = core.KIND_LABELS[info.kind] || info.kind;
     const parts = [label];
@@ -335,12 +338,19 @@
 
   /* ---------- Recommendation ---------- */
 
+  function editBadge(priority) {
+    return (priority || 0) >= 70
+      ? '<span class="badge badge-star"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>编辑推荐</span>'
+      : "";
+  }
+
   function pillHtml(status) {
     const label = core.STATUS_LABELS[status] || status || "未探测";
     let cls = "pill-muted";
     if (status === "ok") cls = "pill-ok";
     else if (status === "degraded") cls = "pill-warn";
-    else if (status === "throttled" || status === "failed") cls = "pill-bad";
+    else if (status === "throttled") cls = "pill-warn";
+    else if (status === "failed") cls = "pill-bad";
     return '<span class="pill ' + cls + '">' + esc(label) + "</span>";
   }
 
@@ -465,7 +475,7 @@
     const localText = freshLocal
       ? localSummary(freshLocal) + "（" + core.formatRelative(freshLocal.at) + "）"
       : "尚未在本地探测（点击“本地测速”或对单个镜像点击“测速”）";
-    const reasonText = "在「" + ranking.strategyLabel + "」策略下得分最高（" + rec.score100 + " / 100）。";
+    const reasonText = "在「" + ranking.strategyLabel + "」策略下推荐指数最高（" + rec.score100 + "）。在你的网络下预计最快。" + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "，仍可按你的网络实测重排。");
 
     const goAuto = goLinkFor(info, null);
     const primaryHref = safeHttp(rec.url);
@@ -481,11 +491,12 @@
           '<span class="reco-label">推荐线路</span>' +
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
-          '<span class="reco-score">综合得分 <strong>' + rec.score100 + "</strong> / 100<span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
+          '<span class="reco-score">推荐指数 <strong>' + rec.score100 + "</strong><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
           (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : "") +
         "</div>" +
         '<div class="reco-title">' +
           '<span class="reco-name">' + esc(m.name || m.host || m.id) + "</span>" +
+          editBadge(m.priority) +
           '<span class="reco-sub">' + esc(subParts.join(" · ")) + "</span>" +
         "</div>" +
         '<div class="urlbar">' +
@@ -507,8 +518,8 @@
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-meta">' +
-          '<div class="meta-item"><span class="meta-label">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
-          '<div class="meta-item"><span class="meta-label">本地实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="基线 = 作者从服务器测的参考值，不是你现在的网络；以本地实测为准">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="本地 = 你的浏览器此刻实测，只存本机 15 分钟">本地实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
         "</div>" +
       "</div>";
@@ -545,34 +556,32 @@
     let text;
     if (p.throttled) {
       cls += " is-bad";
-      text = "本地 " + (p.latencyMs > 0 ? core.formatLatency(p.latencyMs) + "（被限流）" : "被限流");
+      text = (p.latencyMs > 0 ? core.formatLatency(p.latencyMs) + "（限流）" : "限流");
     } else if (!p.reachable) {
       cls += " is-bad";
-      text = "本地 不可达";
+      text = "不可达";
     } else if (!p.ok && p.status > 0) {
       cls += " is-bad";
-      text = "本地 HTTP " + p.status;
+      text = "HTTP " + p.status;
     } else if (!p.ok) {
       cls += " is-bad";
-      text = "本地 失败";
+      text = "失败";
     } else {
-      cls += " is-ok";
-      text = "本地 " + core.formatLatency(p.latencyMs);
+      text = core.formatLatency(p.latencyMs);
     }
     if (stale) cls += " is-stale";
-    return '<span class="' + cls + '">' + esc(text) + (stale ? "（已过期）" : "") + "</span>";
+    return '<span class="' + cls + '">' + esc(text) + (stale ? "（过期）" : "") + "</span>";
   }
 
   function localSpeedCell(p, stale) {
     if (p.canSpeed && p.speedBps > 0) {
-      let cls = "m-local is-ok" + (stale ? " is-stale" : "");
-      return '<span class="' + cls + '" title="' + esc(core.formatSpeed(p.speedBps) + "，本地采样 " + (p.speedBytes || p.bytes || 0) + " 字节") + '">本地 ' + esc(core.formatSpeed(p.speedBps)) + (stale ? "（已过期）" : "") + "</span>";
+      const cls = "m-local" + (stale ? " is-stale" : "");
+      return '<span class="' + cls + '" title="' + esc("本地采样 " + (p.speedBytes || p.bytes || 0) + " 字节") + '">' + esc(core.formatSpeed(p.speedBps)) + (stale ? "（过期）" : "") + "</span>";
     }
     if (p.throttled || !p.reachable || !p.ok) return "";
-    let note = "本地 仅延迟";
-    if (p.speedError) note = "本地 未测速";
-    const cls = "m-local is-stale" + (stale ? " is-stale" : "");
-    return '<span class="' + cls + '" title="' + esc(p.speedError || "") + '">' + esc(note) + "</span>";
+    let note = "仅延迟";
+    if (p.speedError) note = "未测速";
+    return '<span class="m-local is-stale" title="' + esc(p.speedError || "") + '">' + esc(note) + "</span>";
   }
 
   function candHref(url) {
@@ -609,29 +618,36 @@
       : "无基线数据";
 
     const probeDisabled = state.probing ? " disabled" : "";
-    const probeTitle = "在本地浏览器探测此镜像：最多约 256 KiB 流量";
+    const probeTitle = "在本地浏览器探测此镜像：约 256 KB（很小流量）";
+
+    const localLat = shownProbe ? localLatencyCell(shownProbe, stale) : "";
+    const localSpeed = shownProbe ? localSpeedCell(shownProbe, stale) : "";
+    const latRef = shownProbe ? '<span class="m-ref">基线 ' + esc(baseLat) + "</span>" : "";
+    const speedRef = shownProbe ? '<span class="m-ref">基线 ' + esc(baseSpeed) + "</span>" : "";
 
     return '<article class="cand-row" data-id="' + esc(m.id) + '"' + (recoId === m.id ? ' data-reco="true"' : "") + ">" +
       '<div class="cand-rank">#' + item.rank + "</div>" +
       '<div class="cand-main">' +
-        '<div class="cand-name">' + (recoId === m.id ? '<span class="badge badge-accent">推荐</span> ' : "") + esc(name) + "</div>" +
-        '<div class="cand-meta">' + sourceBadges.join("") + hostExtra + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
+        '<div class="cand-name">' + (recoId === m.id ? '<span class="badge badge-accent"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>推荐</span> ' : "") + esc(name) + "</div>" +
+        '<div class="cand-meta">' + sourceBadges.join("") + editBadge(m.priority) + hostExtra + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
       "</div>" +
       '<div class="health-cell">' +
         pillHtml(item.health) +
         '<span class="cell-sub">' + esc(baseSub) + "</span>" +
       "</div>" +
-      '<div class="metric-cell metric-latency" title="站点基线与本地实测的延迟">' +
-        '<span class="m-label">延迟</span>' +
-        '<span class="m-base" title="站点基线延迟">' + esc(baseLat) + "</span>" +
-        (shownProbe ? localLatencyCell(shownProbe, stale) : "") +
+      '<div class="metric-cell metric-latency" title="延迟越低越好。本地=你的浏览器此刻实测；基线=作者服务器测的参考值（不是你现在的网络）。">' +
+        '<span class="m-label">延迟 <small class="m-dir">↓</small></span>' +
+        (shownProbe
+          ? '<span class="m-main">' + localLat + "</span>" + latRef
+          : '<span class="m-main is-ref">' + esc(baseLat) + " <small>参考</small></span>") +
       "</div>" +
-      '<div class="metric-cell metric-speed" title="站点基线速度与本地采样速度">' +
-        '<span class="m-label">速度</span>' +
-        '<span class="m-base" title="站点基线速度">' + esc(baseSpeed) + "</span>" +
-        (shownProbe ? localSpeedCell(shownProbe, stale) : "") +
+      '<div class="metric-cell metric-speed" title="下载速度越高越好。本地=你的浏览器此刻实测；基线=作者服务器测的参考值（不是你现在的网络）。">' +
+        '<span class="m-label">速度 <small class="m-dir">↑</small></span>' +
+        (shownProbe
+          ? '<span class="m-main">' + localSpeed + "</span>" + speedRef
+          : '<span class="m-main is-ref">' + esc(baseSpeed) + " <small>参考</small></span>") +
       "</div>" +
-      '<div class="score-cell" title="' + esc("综合得分 " + item.score100 + "（延迟 " + Math.round(item.parts.lat * 100) + "% · 速度 " + Math.round(item.parts.speed * 100) + "% · 稳定 " + Math.round(item.parts.rel * 100) + "% · 优先级 " + Math.round(item.parts.prio * 100) + "%）") + '"><span class="score-num">' + item.score100 + "<small>分</small></span><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(item.score100) + "\" style=\"width:" + item.score100 + "%\"></i></span></div>" +
+      '<div class="score-cell" title="推荐指数：越高越好（相对本批候选归一，不含编辑偏好）"><span class="score-num">' + item.score100 + "<small>指数</small></span><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(item.score100) + "\" style=\"width:" + item.score100 + "%\"></i></span></div>" +
       '<div class="row-actions">' +
         '<a class="btn btn-sm btn-open" href="' + esc(candHref(item.url)) + '" target="_blank" rel="noopener noreferrer" title="在新标签页打开镜像链接">打开</a>' +
         '<button type="button" class="btn btn-sm" data-action="copy-cand" data-id="' + esc(m.id) + '" title="复制镜像链接">复制</button>' +
@@ -729,7 +745,7 @@
           ? "镜像目录尚未加载完成，暂时无法测速"
           : (count === 0
               ? (all ? "没有可探测的候选镜像" : "没有支持该链接类型的候选可测速")
-              : "在本地浏览器实测" + (all ? "全部候选" : "前 " + count + " 个候选") + "（约 256 KiB/个）"));
+              : "在本地浏览器实测" + (all ? "全部候选" : "前 " + count + " 个候选") + "（约 256 KB/个，很小流量）"));
     if (rangeSel) {
       rangeSel.value = state.probeRange;
       rangeSel.disabled = state.probing || !state.data;
@@ -851,7 +867,16 @@
     const rec = state.ranking && state.ranking.recommended;
     // Never navigate to a non-https target (defense-in-depth): a crafted mirror
     // base could otherwise become a javascript:/data: navigation.
-    window.location.href = safeHttp((rec && rec.url) || "", state.info.full);
+    const dest = safeHttp((rec && rec.url) || "", state.info.full);
+    if (rec) {
+      const p = state.probes[rec.mirror.id];
+      const speedBps = (p && p.speedBps > 0) ? p.speedBps : (rec.baseline && rec.baseline.speedBps > 0 ? rec.baseline.speedBps : 0);
+      const speed = speedBps > 0 ? core.formatSpeed(speedBps) : "";
+      toast("已选择 " + (rec.mirror.name || rec.mirror.host || rec.mirror.id) + (speed ? "（预计 " + speed + "）" : "") + "，正在打开…", "ok");
+    } else {
+      toast("已选择 GitHub 直连，正在打开…", "ok");
+    }
+    setTimeout(function () { window.location.href = dest; }, 900);
   }
 
   async function probeSingle(id) {
@@ -987,13 +1012,13 @@
     }
     statsEl.innerHTML =
       '<span class="stat-chip"><strong>' + mirrors.length + "</strong>个镜像</span>" +
-      '<span class="stat-chip is-accent" title="基线状态为可用或部分可用"><strong>' + (ok + degraded) + "</strong>基线可用</span>" +
-      '<span class="stat-chip" title="基线采样到速度的镜像"><strong>' + speedMeasured + "</strong>有速度数据</span>" +
+      '<span class="stat-chip is-accent" title="基线状态为可用或时好时坏"><strong>' + (ok + degraded) + "</strong>基线可用</span>" +
       '<span class="stat-chip"><strong>' + curated + "</strong>本站精选</span>" +
       '<span class="stat-chip"><strong>' + hiwikiOnly + "</strong>hiwiki 种子</span>" +
-      (throttled > 0 ? '<span class="stat-chip is-warn"><strong>' + throttled + "</strong>被限流</span>" : "") +
+      (throttled > 0 ? '<span class="stat-chip is-warn"><strong>' + throttled + "</strong>暂时限流</span>" : "") +
       (failed > 0 ? '<span class="stat-chip is-bad"><strong>' + failed + "</strong>不可用</span>" : "") +
-      (unknown > 0 ? '<span class="stat-chip"><strong>' + unknown + "</strong>未探测</span>" : "");
+      (unknown > 0 ? '<span class="stat-chip"><strong>' + unknown + "</strong>未探测</span>" : "") +
+      '<span class="dir-stats-note">本站精选 / hiwiki 种子是来源口径（同一镜像可属多个来源），其余是健康统计。</span>';
 
     const q = $("dir-search").value.trim().toLowerCase();
     const status = $("dir-status").value;

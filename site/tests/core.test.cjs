@@ -303,12 +303,14 @@ test("rank: reliability strategy prefers the historically stable mirror", () => 
   assert.equal(r.recommended.mirror.id, "steady");
 });
 
-test("rank: priority breaks ties and zero-metric rows still score deterministically", () => {
+test("rank: priority breaks ties (tiebreak) and zero-metric rows still score deterministically", () => {
   const low = mirror("low", { priority: 10 });
   const high = mirror("high", { priority: 90 });
   const tie = core.rankCandidates(baseInput({ mirrors: [low, high], info: infoOf("https://github.com/o/r/raw/main/x") }));
+  // Priority no longer contributes to the score (it is an editor preference,
+  // surfaced separately as an "编辑推荐" badge); it only breaks equal scores.
   assert.equal(tie.items[0].mirror.id, "high");
-  assert.ok(tie.items[0].score > tie.items[1].score);
+  assert.ok(tie.items[0].score >= tie.items[1].score);
 
   const bare = mirror("bare", { priority: 20, baseline: null });
   const unprobed = core.rankCandidates(baseInput({ mirrors: [bare], strategy: "balanced" }));
@@ -506,7 +508,7 @@ test("formatting helpers", () => {
   assert.equal(core.formatRelative(1_700_000_000_000, 1_700_000_000_000 + 3 * 3600_000), "3 小时前");
   assert.equal(core.toTime("garbage"), 0);
   assert.equal(core.fileFromURL("https://m.example/a/b%20c.zip?x=1"), "b c.zip");
-  assert.equal(core.weightSummary("speed"), "延迟 15% · 速度 60% · 稳定 20% · 优先级 5%");
+  assert.equal(core.weightSummary("speed"), "延迟 16% · 速度 63% · 稳定 21%");
   assert.equal(core.mirrorKindLabel("host"), "路径前缀");
   assert.equal(core.isGitHubHost("WWW.GitHub.com."), true);
   assert.equal(core.isGitHubHost("evilgithub.com"), false);

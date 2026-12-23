@@ -30,6 +30,8 @@
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15m0 5v-5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7 9 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.3.9-4.5 4.4 1.1 6.1L12 17l-5.6 3 1.1-6.1L3 9.5l6.3-.9L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   </svg>
 
   <header class="site-header">
@@ -64,7 +66,7 @@
 
       <div class="hero-copy">
         <h1>把 GitHub 链接，路由到<span class="hl">当下更快</span>的镜像。</h1>
-        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，它会在浏览器里识别链接类型，结合站点基线探测与你的本地实测，把候选镜像排个序，然后打开推荐镜像，或复制一条分享链接交给他人。</p>
+        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，它会用你自己的网络实测候选镜像，把最快、最稳的排到最前——点一下就能打开，或复制一条分享链接交给别人。</p>
       </div>
 
       <div class="console-card" id="console">
@@ -103,7 +105,7 @@
       <ul class="trust-row">
         <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>仅路由 GitHub 公开地址，拒绝内嵌凭据</li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不存储文件本体，不中转内容，不接触登录态</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，最多采样 256 KiB</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，最多采样约 256 KB（很小流量）</li>
       </ul>
     </section>
 
@@ -128,66 +130,74 @@
             <h2 class="section-title">选择一条线路</h2>
             <p class="workspace-sub" id="route-meta"></p>
           </div>
-          <div class="strategy-block">
-            <span class="control-label" id="strategy-label">排序策略</span>
-            <div class="segmented" role="group" aria-labelledby="strategy-label">
-              <button type="button" class="seg" data-strategy="auto" aria-pressed="true">自动</button>
-              <button type="button" class="seg" data-strategy="balanced" aria-pressed="false">均衡</button>
-              <button type="button" class="seg" data-strategy="latency" aria-pressed="false">低延迟</button>
-              <button type="button" class="seg" data-strategy="speed" aria-pressed="false">高速度</button>
-              <button type="button" class="seg" data-strategy="reliability" aria-pressed="false">稳定优先</button>
-            </div>
-            <p class="hint" id="strategy-hint">自动：按链接类型自动选权重（下载类偏速度，其余偏延迟）。</p>
-          </div>
         </div>
 
         <div id="reco-area" class="reco-area"></div>
 
-        <div id="cands-area" class="cands-area">
-          <div class="cands-bar">
-            <div>
-              <h3 class="sub-title">候选镜像</h3>
-              <p class="cands-meta" id="ranking-meta"></p>
-            </div>
-            <div class="probe-controls">
-              <button type="button" class="btn btn-ghost btn-sm" id="probe-btn">
-                <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
-                <span id="probe-btn-label">本地测速</span>
-              </button>
-              <label class="probe-range">
-                <span class="sr-only">本地测速范围</span>
-                <select id="probe-range" aria-label="本地测速范围">
-                  <option value="8">前 8 个</option>
-                  <option value="all">全部</option>
-                </select>
-              </label>
-              <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel" hidden>
-                <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
-                <span>停止</span>
-              </button>
-            </div>
-          </div>
-          <p class="probe-line">
-            <progress id="probe-progress" max="1" value="0" hidden></progress>
-            <span id="probe-status" role="status" aria-live="polite"></span>
-            <span class="probe-note" id="probe-note">本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。范围由「前 8 个 / 全部」下拉控制；智能路由固定只测前 8 个。限流（429/403）的镜像进入 10 分钟冷却。</span>
-          </p>
-
-          <div class="list-head cand-head" aria-hidden="true">
-            <span>#</span>
-            <span>镜像</span>
-            <span>健康</span>
-            <span>延迟（基线 / 本地）</span>
-            <span>速度（基线 / 本地）</span>
-            <span>综合分</span>
-            <span>操作</span>
-          </div>
-          <div id="candidate-list" class="candidate-list"></div>
-          <div class="toggle-wrap" id="toggle-wrap" hidden>
-            <button type="button" class="btn btn-quiet" id="toggle-candidates"></button>
-          </div>
-          <div id="direct-row" class="direct-row"></div>
+        <div class="probe-controls default-probe">
+          <button type="button" class="btn btn-ghost btn-sm" id="probe-btn">
+            <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
+            <span id="probe-btn-label">本地测速</span>
+          </button>
+          <label class="probe-range">
+            <span class="sr-only">本地测速范围</span>
+            <select id="probe-range" aria-label="本地测速范围">
+              <option value="8">前 8 个</option>
+              <option value="all">全部</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
+            <span>停止</span>
+          </button>
         </div>
+        <p class="probe-line">
+          <progress id="probe-progress" max="1" value="0" hidden></progress>
+          <span id="probe-status" role="status" aria-live="polite"></span>
+          <span class="probe-note" id="probe-note">本地测速在你点击后触发（约 256 KB/个，很小流量，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。范围由「前 8 个 / 全部」下拉控制；智能路由固定只测前 8 个。限流（429/403）的镜像进入 10 分钟冷却。</span>
+        </p>
+
+        <details class="advanced" id="advanced">
+          <summary class="advanced-toggle">
+            查看全部候选 / 高级选项<span class="deploy-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="advanced-body">
+            <div class="strategy-block">
+              <span class="control-label" id="strategy-label">排序策略</span>
+              <div class="segmented" role="group" aria-labelledby="strategy-label">
+                <button type="button" class="seg" data-strategy="auto" aria-pressed="true">自动</button>
+                <button type="button" class="seg" data-strategy="balanced" aria-pressed="false">均衡</button>
+                <button type="button" class="seg" data-strategy="latency" aria-pressed="false">低延迟</button>
+                <button type="button" class="seg" data-strategy="speed" aria-pressed="false">高速度</button>
+                <button type="button" class="seg" data-strategy="reliability" aria-pressed="false">稳定优先</button>
+              </div>
+              <p class="hint" id="strategy-hint">自动：按链接类型自动选权重（下载类偏速度，其余偏延迟）。</p>
+            </div>
+            <div id="cands-area" class="cands-area">
+              <div class="cands-bar">
+                <div>
+                  <h3 class="sub-title">候选镜像</h3>
+                  <p class="cands-meta" id="ranking-meta"></p>
+                </div>
+              </div>
+              <p class="metric-legend">延迟 ↓ 越低越好 · 速度 ↑ 越高越好 · 推荐指数 ↑ 越高越好（相对本批候选）。基线是参考值，本地才是你的实测。</p>
+              <div class="list-head cand-head" aria-hidden="true">
+                <span>#</span>
+                <span>镜像</span>
+                <span>健康</span>
+                <span>延迟 ↓</span>
+                <span>速度 ↑</span>
+                <span>推荐指数 ↑</span>
+                <span>操作</span>
+              </div>
+              <div id="candidate-list" class="candidate-list"></div>
+              <div class="toggle-wrap" id="toggle-wrap" hidden>
+                <button type="button" class="btn btn-quiet" id="toggle-candidates"></button>
+              </div>
+              <div id="direct-row" class="direct-row"></div>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -195,15 +205,15 @@
       <ol class="steps">
         <li class="step">
           <span class="step-num">01</span>
-          <div><h3>本地解析</h3><p>识别 Release 附件、源码归档、Raw 文件、Git 克隆、仓库页、Gist 与 Codeload；非 GitHub 链接不会被重定向。</p></div>
+          <div><h3>粘贴链接</h3><p>把公开的 GitHub 链接贴进来，我们会认出它是下载、源码还是仓库页，非 GitHub 链接不会走镜像。</p></div>
         </li>
         <li class="step">
           <span class="step-num">02</span>
-          <div><h3>按策略排序</h3><p>用站点基线（延迟、速度、可用率、优先级）与你点击产生的本地实测一起打分；限流、超时与不支持的镜像会被降权或移出推荐。</p></div>
+          <div><h3>选出最快</h3><p>用你自己的网络实测候选镜像，把最快、最稳的排到最前——你看到的推荐就是此刻最适合你的那一个。</p></div>
         </li>
         <li class="step">
           <span class="step-num">03</span>
-          <div><h3>打开或分享</h3><p>直接打开镜像链接、复制 URL / curl / git 命令，或复制一条分享链接交给他人（打开时会按对方网络再选一次最佳镜像）；任何线路失败都可以回退 GitHub 直连。</p></div>
+          <div><h3>打开或分享</h3><p>点「打开推荐镜像」直接下载；或复制一条分享链接交给别人，对方打开时会按他自己的网络再选一次。</p></div>
         </li>
       </ol>
     </section>
@@ -213,7 +223,7 @@
         <div>
           <p class="kicker">镜像目录</p>
           <h2 class="section-title">所有候选，摊开来看</h2>
-          <p class="section-sub">这里展示的是数据快照，不是实时保证：基线来自最近一次构建探测与 hiwiki 公开数据，实际可用性取决于你的网络和镜像当时的限流策略。</p>
+          <p class="section-sub">这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是作者从服务器测的参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。</p>
         </div>
       </div>
 

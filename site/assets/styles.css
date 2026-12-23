@@ -1224,6 +1224,66 @@ details[open] .deploy-chevron {
   margin-top: 22px;
 }
 
+.advanced {
+  margin-top: 22px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+}
+
+.advanced-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.advanced-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.advanced-body {
+  margin-top: 14px;
+}
+
+.strategy-block {
+  margin-bottom: 4px;
+}
+
+.metric-legend {
+  margin: 12px 0 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.badge-star {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--warn-strong, #b98a1e);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.badge-star .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.dir-stats-note {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .cands-bar {
   display: flex;
   align-items: center;
@@ -1251,6 +1311,10 @@ details[open] .deploy-chevron {
   flex-wrap: wrap;
   gap: 7px;
   align-items: center;
+}
+
+.default-probe {
+  margin-top: 16px;
 }
 
 .probe-range {
@@ -1632,8 +1696,41 @@ details[open] .deploy-chevron {
   white-space: nowrap;
 }
 
+.m-main {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.m-main.is-ref {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.m-main.is-ref small,
+.m-ref {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.m-ref {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.m-dir {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
 .m-local {
-  color: var(--accent-strong);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
@@ -1648,10 +1745,6 @@ details[open] .deploy-chevron {
 
 .m-local.is-bad {
   color: var(--danger-ink);
-}
-
-.m-local.is-ok {
-  color: var(--ok-ink);
 }
 
 .score-cell {
