@@ -238,12 +238,18 @@ function buildLocations(intl) {
 
 // Aggregate one Globalping http measurement into per-region + national metrics.
 // Each probe result carries probe.location.city, which we map to a region.
-// Speed is a rough proxy from the ~10KB truncated body's download timing
-// (only when the download phase is long enough to be meaningful), because
+// Speed is a rough proxy from the response-body download timing, because
 // Globalping cannot measure download throughput; the visitor's own 256KB
 // browser probe remains the authoritative speed.
-const SPEED_BODY_BYTES = 10000;
-const SPEED_MIN_DL_MS = 150;
+//
+// Globalping's Acceptable Use Policy caps a single http measurement at 2 MB
+// (2,097,152 bytes) of response body: the probe downloads up to that much and
+// timings.download is the time to fetch the sampled range. rawBody is only
+// returned truncated to 10,000 characters (verified), so its length is NOT the
+// byte count — the sampled bytes are the 2 MB AUP cap (our probe URL is a
+// multi-MB zip, so the cap is always reached).
+const SPEED_BODY_BYTES = 2097152;   // 2 MB AUP sampling cap
+const SPEED_MIN_DL_MS = 10;         // below 10 ms (2 MB in 10 ms = 200 MB/s) is noise
 function aggregateRegions(results) {
   const buckets = {};
   const nat = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], dls: [] };
