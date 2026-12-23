@@ -81,9 +81,21 @@ const authHeaders = TOKEN
 async function gpFetch(url, opts) {
   let last;
   for (let i = 0; i < RETRIES; i++) {
-    const r = await fetch(url, opts);
-    if (r.status === 429) { last = "429 rate limit"; await sleep(RETRY_BACKOFF_MS); continue; }
+    let r;
+    try { r = await fetch(url, opts); }
+    catch (e) { last = "network: " + e.message; await sleep(RETRY_BACKOFF_MS); continue; }
     const t = await r.text();
+    if (r.status === 429) {
+      last = "429 rate limit" + (t ? ": " + t.slice(0, 140) : "");
+      // The anonymous/hourly quota is not worth waiting out mid-batch: if the
+      // API says the HOURLY limit is exhausted, every subsequent POST will fail
+      // too, so abort this batch cleanly instead of burning time on retries.
+      // The caller (main) sees GLOBALPING_QUOTA and stops scheduling mirrors,
+      // then writes whatever already succeeded.
+      if (/hourly/i.test(t)) throw new Error("GLOBALPING_QUOTA: " + last);
+      await sleep(RETRY_BACKOFF_MS);
+      continue;
+    }
     if (!r.ok) { last = r.status + " " + t.slice(0, 160); await sleep(4000); continue; }
     return JSON.parse(t);
   }
@@ -275,6 +287,7 @@ async function main() {
 
   const results = {};
   let done = 0;
+  let quotaExhausted = false;
   const runOne = async (m) => {
     const url = probeUrl(m, infoFor(ARCHIVE_PROBE, ARCHIVE_KIND));
     if (!url) { results[m.id] = { skip: true }; done++; return; }
@@ -289,7 +302,8 @@ async function main() {
       const d = await pollMeasurement(post.id);
       results[m.id] = { agg: aggregate(d.results) };
     } catch (e) {
-      results[m.id] = { err: e.message };
+      if (/GLOBALPING_QUOTA/.test(e.message || "")) { quotaExhausted = true; results[m.id] = { err: e.message, quota: true }; }
+      else results[m.id] = { err: e.message };
     }
     done++;
     const r = results[m.id];
@@ -298,6 +312,8 @@ async function main() {
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id +
         " probes=" + r.agg.probes + " ok=" + r.agg.okCount + " thr=" + r.agg.throttled +
         " lat=" + Math.round(r.agg.latencyMs) + "ms -> " + st.status);
+    } else if (r.quota) {
+      console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " QUOTA EXHAUSTED — stopping batch");
     } else {
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " " + (r.skip ? "skip" : "ERR " + r.err));
     }
@@ -307,6 +323,7 @@ async function main() {
   let running = 0;
   const pump = async () => {
     while (queue.length) {
+      if (quotaExhausted) { queue.length = 0; break; }
       if (running >= CONCURRENCY) { await sleep(400); continue; }
       const m = queue.shift();
       running++;
@@ -321,8 +338,11 @@ async function main() {
   for (const m of mirrors) {
     const p = preById.get(m.id);
     const r = results[m.id];
-    // Clear-cut dead: Cloudflare's edge cannot reach it. Mark failed, no quota spent.
-    if (p && !p.reachable) {
+    // Clear-cut dead: Cloudflare's edge cannot resolve/connect at all (a DNS
+    // failure or connection refused is a strong down signal). A timeout is
+    // ambiguous (the mirror may just be slow for the edge), so we do not flip
+    // it to failed on a single miss — we skip it and keep the previous state.
+    if (p && !p.reachable && p.error !== "timeout") {
       const prev = m.baseline || {};
       m.baseline = {
         source: "globalping",
@@ -337,7 +357,7 @@ async function main() {
         speedStatus: prev.speedStatus,
         probes: 0,
         reliability: 0,
-        globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, precheck: { reachable: false, status: p.status, ms: p.ms } },
+        globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, precheck: { reachable: false, status: p.status, ms: p.ms, error: p.error } },
       };
       failed++;
       continue;
@@ -374,6 +394,7 @@ async function main() {
     kept++;
   }
   console.log("baselines: failed(precheck-dead)=" + failed, "| updated(globalping)=" + updated, "| kept=" + kept);
+  if (quotaExhausted) console.log("NOTE: Globalping hourly quota exhausted mid-batch; run again later (or set GLOBALPING_TOKEN) to cover the rest.");
 
   if (dryRun) { console.log("(dry-run; not writing)"); return; }
 
