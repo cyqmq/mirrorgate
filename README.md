@@ -327,6 +327,8 @@ window.MIRRORGATE_CONFIG = {
 
 `goBase` 为空时会按主机自动推导：在 `mirror.<域名>` 页面上生成的 `go.` 链接指向对应的 `go.<域名>`，GitHub Pages 等其它来源用 `goBaseFallback`；只有两者都为空时，`go.` 链接才退化为同站 `go.html?url=...&via=...` 的**纯前端预览跳转**（不做真实 302）。
 
+> 实际部署（2026-12-23）：静态站已同时上线于 GitHub Pages `https://cyqmq.github.io/mirrorgate/` 与 Cloudflare Pages 各 `mirror.<域名>`（`mirror.clc.ccwu.cc`、`mirror.cctd.kdns.fr`、`mirror.myeeee.de5.net`、`mirror.神了.cn`、`mirror.8385838.xyz`）；`go.<域名>` 短链 Worker 已部署并通过 zone 级 Worker route 绑定到上述 5 个域名的 `go.*` 子域（`go.clc.ccwu.cc` 等，均返回 302）。Cloudflare 账户级 `workers/domains`（自定义域名）接口对 API Token 返回 405，因此 Worker/静态站都改用 **zone 级 `workers/routes` + 代理 DNS 记录**方式绑定；静态站 `_headers`（CSP 等）在新版 Cloudflare Pages（已并入 Workers）上仍生效。更新静态站用 `wrangler pages deploy site --project-name mirrorgate`，更新重定向 Worker 用 `cd edge && wrangler deploy`。
+
 ### 本地预览与测试
 
 ```powershell
