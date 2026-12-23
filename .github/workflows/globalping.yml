@@ -5,13 +5,12 @@
 # site/data/mirrors.json + edge/src/mirrors.generated.js, and (if a
 # CLOUDFLARE_API_TOKEN secret is configured) redeploys static + go. Worker.
 #
-# Cadence: every 6 hours. The console flags a baseline older than 24h as
+# Cadence: hourly. The console flags a baseline older than 24h as
 # "可能已过期" (bad at 72h), and mirror availability genuinely changes on the
-# timescale of hours, so a daily refresh would leave the snapshot right at the
-# staleness boundary. One full run is ~39 measurements (one POST per mirror,
+# timescale of hours. One full run is ~39 measurements (one POST per mirror,
 # every region covered in a single POST), far below the anonymous Globalping
-# limit of 250/hour, so a 6h cadence costs nothing and keeps every mirror's
-# baseline under ~6h old. --wait-quota rides out the hourly window if a run
+# limit of 250/hour, so an hourly run costs nothing and keeps every mirror's
+# baseline under ~1h old. --wait-quota rides out the hourly window if a run
 # happens to hit it, instead of committing a partial snapshot.
 #
 # Secrets:
@@ -23,8 +22,8 @@ name: Globalping baseline refresh
 
 on:
   schedule:
-    # every 6 hours: 03:15 / 09:15 / 15:15 / 21:15 UTC
-    - cron: "15 */6 * * *"
+    # hourly at :15 UTC
+    - cron: "15 * * * *"
   workflow_dispatch:
 
 permissions:
