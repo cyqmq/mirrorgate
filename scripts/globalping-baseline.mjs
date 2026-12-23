@@ -463,6 +463,7 @@ function applyMeasured(m, p, agg) {
     speedStatus: prev.speedStatus,
     probes: agg.national.probes,
     reliability: Math.round(agg.national.reliability * 100) / 100,
+    precheckFails: 0,
     regions: regions,
     globalping: {
       probes: agg.national.probes,
@@ -474,6 +475,57 @@ function applyMeasured(m, p, agg) {
       precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms } : null,
     },
   };
+}
+
+// ---- queue / curl-gate -----------------------------------------------------
+//
+// The anonymous Globalping quota is limited (~250 probe-locations/hour), so it
+// should only be spent on mirrors that are likely alive. The free edge curl
+// (/ _precheck) answers "通不通" for every mirror at zero quota cost; a mirror
+// that does not answer at all (timeout / network error) is moved to the end of
+// the round's queue and NOT measured — it gets a strike instead, and only after
+// PRECHECK_FAILS_THRESHOLD consecutive misses is it marked failed (a single
+// transient edge blip must never falsely kill a mirror).
+
+// Classify a /_precheck result for one mirror.
+function classifyPrecheck(p) {
+  if (!p) return "none";                        // no precheck data: measure anyway
+  if (p.reachable && p.ok) return "alive";      // 2xx: definitely worth quota
+  if (p.reachable) return "warn";               // 4xx/5xx: reachable, ambiguous
+  if (p.error === "timeout") return "timeout";  // no answer, ambiguous
+  return "dead";                                // DNS/refused: strong down signal
+}
+
+// Count a miss for a deferred mirror. Returns true if this miss crosses the
+// threshold and the mirror is newly marked failed.
+function strikeMirror(m, p, cls) {
+  const b = m.baseline || (m.baseline = {});
+  const next = (b.precheckFails || 0) + 1;
+  b.precheckFails = next;
+  // Network errors are a strong signal (threshold 2); timeouts are ambiguous
+  // (threshold 3) so a slow-but-alive mirror gets more chances.
+  const threshold = cls === "dead" ? 2 : 3;
+  if (next >= threshold && b.status !== "failed") {
+    applyPrecheckFailed(m, p);
+    return true;
+  }
+  return false;
+}
+
+// Order the round's queue: qualified mirrors first (alive, then warn, then
+// unknown), deferred (timeout/dead) last; within a tier, oldest baseline first
+// so every mirror gets a turn over successive rounds (fair rotation).
+function queueOrder(mirrors, preById) {
+  const rank = { alive: 0, warn: 1, none: 2, timeout: 3, dead: 4 };
+  return mirrors.slice().sort((a, b) => {
+    const ca = classifyPrecheck(preById.get(a.id));
+    const cb = classifyPrecheck(preById.get(b.id));
+    if (rank[ca] !== rank[cb]) return rank[ca] - rank[cb];
+    const ta = a.baseline && a.baseline.checkedAt ? Date.parse(a.baseline.checkedAt) : 0;
+    const tb = b.baseline && b.baseline.checkedAt ? Date.parse(b.baseline.checkedAt) : 0;
+    if (ta !== tb) return (ta || 1e15) - (tb || 1e15);
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
 }
 
 // ---- main ------------------------------------------------------------------
@@ -510,37 +562,42 @@ async function main() {
     console.log("precheck unavailable (" + e.message + "); proceeding without it");
   }
   const preById = new Map(precheck.map((p) => [p.id, p]));
+  const locsDesc = locations.map((l) => l.city || l.country).join(",");
   console.log("precheck:", precheck.length, "mirrors | reachable:", precheck.filter((p) => p.reachable).length,
     "| 2xx:", precheck.filter((p) => p.ok).length);
 
-  // ---- Stage 2: Globalping fine measurement ("快不快") ----
-  const batch = mirrors.slice(offset, limit > 0 ? offset + limit : mirrors.length);
-  const toMeasure = batch.filter((m) => {
+  // ---- Stage 2: queue + Globalping fine measurement ("快不快") ----
+  // Strike non-qualified mirrors (timeout / network error) from the free edge
+  // curl so the limited Globalping quota is only spent on likely-alive mirrors.
+  // Deferred mirrors are re-checked by the free curl on a later round (they
+  // stay at the end of the age queue), and only a mirror with enough
+  // consecutive misses is marked failed — a transient edge blip never kills it.
+  let failed = 0, updated = 0, kept = 0;
+  for (const m of mirrors) {
     const p = preById.get(m.id);
-    // Reachability gate: a mirror that Cloudflare's edge cannot reach at all is
-    // dead — do not spend Globalping quota on it. Anything that returned an
-    // HTTP response (even 429/5xx) is still measured, because a single edge
-    // vantage 429/5xx is ambiguous and the multi-probe answer is authoritative.
-    return !p || p.reachable;
+    const cls = classifyPrecheck(p);
+    if (cls === "dead" || cls === "timeout") {
+      if (strikeMirror(m, p, cls)) failed++;
+    } else if (m.baseline) {
+      m.baseline.precheckFails = 0;
+    }
+  }
+  if (!dryRun && failed) persist(data, mirrors);
+
+  // Order the queue and measure the qualified mirrors (alive / warn / unknown),
+  // oldest baseline first so every mirror takes a turn over successive rounds.
+  const ordered = queueOrder(mirrors, preById);
+  const qualified = ordered.filter((m) => {
+    const cls = classifyPrecheck(preById.get(m.id));
+    return cls === "alive" || cls === "warn" || cls === "none";
   });
-  const locsDesc = locations.map((l) => l.city || l.country).join(",");
-  console.log("batch:", batch.length, "| to measure (reachable):", toMeasure.length, "| locations:", locsDesc);
+  const toMeasure = limit > 0 ? qualified.slice(offset, offset + limit) : qualified.slice(offset);
+  console.log("queue:", ordered.length, "| qualified:", qualified.length, "| deferred:", ordered.length - qualified.length,
+    "| to measure:", toMeasure.length, "| locations:", locsDesc);
 
   const results = {};
   let done = 0;
   let quotaExhausted = false;
-  let failed = 0, updated = 0, kept = 0;
-  // Mark clear-cut dead mirrors (the edge could not resolve/connect at all)
-  // as failed once, before spending any quota on the reachable ones. A
-  // pre-check timeout is ambiguous and is left as-is (kept).
-  for (const m of mirrors) {
-    const p = preById.get(m.id);
-    if (p && !p.reachable && p.error !== "timeout") {
-      applyPrecheckFailed(m, p);
-      failed++;
-    }
-  }
-  if (!dryRun && failed) persist(data, mirrors);
 
   const runOne = async (m) => {
     const url = probeUrl(m, infoFor(ARCHIVE_PROBE, ARCHIVE_KIND));
@@ -594,15 +651,14 @@ async function main() {
   while (done < toMeasure.length) await sleep(400);
 
   // ---- Stage 3: summary. Baselines were applied incrementally in runOne and
-  // for precheck-dead mirrors; here we only count the mirrors we left as-is.
+  // for struck-failed mirrors; here we only count the mirrors we left as-is.
   for (const m of mirrors) {
-    const p = preById.get(m.id);
     const r = results[m.id];
-    if (p && !p.reachable && p.error !== "timeout") continue; // already failed
+    if (m.baseline && m.baseline.status === "failed") continue; // struck to failed
     if (r && r.agg && r.agg.national && r.agg.national.probes) continue; // already updated
     kept++;
   }
-  console.log("baselines: failed(precheck-dead)=" + failed, "| updated(globalping)=" + updated, "| kept=" + kept);
+  console.log("baselines: failed(struck)=" + failed, "| updated(globalping)=" + updated, "| kept=" + kept);
   if (quotaExhausted) console.log("NOTE: Globalping hourly quota exhausted mid-batch; run again later (or set GLOBALPING_TOKEN) to cover the rest.");
 
   if (dryRun) { console.log("(dry-run; not writing)"); return; }
