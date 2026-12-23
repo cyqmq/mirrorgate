@@ -467,19 +467,34 @@
     return p;
   }
 
-  function normalizeMirror(m) {
+  function normalizeMirror(m, region) {
     const b = m.baseline || null;
     const status = b && b.status ? b.status : "unknown";
-    const rel = b && typeof b.reliability === "number" && b.reliability > 0
+    // Region-aware baseline: prefer the visitor's region metrics when the data
+    // has a per-region breakdown (and the region is one we measured). Regions
+    // with no probes (e.g. 东北 today) fall back to the national aggregate.
+    let rgLat = 0, rgRel = null, rgSpeed = 0;
+    if (region && region !== "全国" && b && b.regions) {
+      const rg = b.regions[region];
+      if (rg) {
+        if (rg.latencyOk && rg.latencyMs > 0) rgLat = rg.latencyMs;
+        if (typeof rg.reliability === "number" && rg.reliability > 0) rgRel = rg.reliability;
+        if (rg.speedOk && rg.speedBps > 0) rgSpeed = rg.speedBps;
+      }
+    }
+    const natLat = b && b.latencyOk && b.latencyMs > 0 ? b.latencyMs : ((status === "ok" || status === "degraded") && b && b.latencyMs > 0 ? b.latencyMs : 0);
+    const natRel = b && typeof b.reliability === "number" && b.reliability > 0
       ? b.reliability
       : (status === "ok" ? 1 : status === "degraded" ? 0.55 : status === "unknown" ? 0.3 : 0);
     return {
       mirror: m,
       baseline: b,
       baseStatus: status,
-      rel: rel,
-      lat: b && b.latencyOk && b.latencyMs > 0 ? b.latencyMs : (status === "ok" || status === "degraded") && b && b.latencyMs > 0 ? b.latencyMs : 0,
-      speed: b && b.speedBps > 0 ? b.speedBps : 0,
+      rel: rgRel != null ? rgRel : natRel,
+      lat: rgLat > 0 ? rgLat : natLat,
+      speed: rgSpeed > 0 ? rgSpeed : (b && b.speedBps > 0 ? b.speedBps : 0),
+      // Track which baseline was actually used (for the "region" label).
+      baselineRegion: rgLat > 0 || rgRel != null || rgSpeed > 0 ? region : (b && b.regions ? "全国" : ""),
     };
   }
 
@@ -507,7 +522,7 @@
       }
       if (!url) continue;
 
-      const n = normalizeMirror(m);
+      const n = normalizeMirror(m, input.region);
       let { baseStatus, rel, lat, speed } = n;
       let health = baseStatus;
       let localUsed = false;

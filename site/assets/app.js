@@ -32,6 +32,11 @@
     deepLinkHandled: false,
     dirPage: 1,
     probeRange: "8",
+    // Visitor's mainland-China region (华北/东北/.../西北) from /_region, or
+    // "" when unknown / non-CN. Used to show the baseline measured by the
+    // Globalping probes in the visitor's own region.
+    region: "",
+    regionReady: false,
   };
 
   function esc(v) {
@@ -86,6 +91,26 @@
   }
 
   /* ---------- Data loading ---------- */
+
+  // Fetch the visitor's mainland-China region from /_region (Cloudflare geo).
+  // Best-effort: if it fails (or the visitor is outside CN), stay on the
+  // national baseline. Once known, re-render so ranking/display use the
+  // visitor's region metrics.
+  async function loadRegion() {
+    try {
+      const r = await fetch("./_region", { cache: "no-store", signal: AbortSignal.timeout(6000) });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.region) state.region = d.region;
+      }
+    } catch (e) { /* region is a nice-to-have; fall back to national */ }
+    state.regionReady = true;
+    if (state.data) {
+      applyBaselineLabeling();
+      rerankAndRender();
+      renderDirectory();
+    }
+  }
 
   async function loadData() {
     // Guard against overlapping loads (retry spam / double init): cancel the
@@ -284,6 +309,7 @@
       strategy: state.strategy,
       probes: state.probes,
       now: Date.now(),
+      region: state.region || undefined,
     });
     $("workspace").hidden = false;
     renderWorkspace(opts || {});
@@ -362,14 +388,31 @@
     return '<span class="pill ' + cls + '">' + esc(label) + "</span>";
   }
 
+  // The per-region baseline metrics for the visitor's region (or the national
+  // aggregate when the visitor's region is unknown / has no probes).
+  function regionBaseline(b) {
+    if (!b || !b.regions) return null;
+    if (state.region && state.region !== "全国") {
+      const rg = b.regions[state.region];
+      if (rg && (rg.latencyOk || (typeof rg.reliability === "number" && rg.reliability > 0))) return rg;
+    }
+    return b.regions["全国"] || null;
+  }
+
   function baselineSummary(b) {
     if (!b) return "尚未完成基线探测";
     const parts = [core.STATUS_LABELS[b.status] || b.status || "未探测"];
-    if (b.latencyMs > 0) {
-      parts.push("延迟 " + core.formatLatency(b.latencyMs) + (b.latencyOk ? "" : "（未确认）"));
+    const rb = regionBaseline(b);
+    // Prefer the visitor's region metrics (measured by Globalping probes in
+    // that region) over the national ones.
+    const latMs = rb && rb.latencyOk && rb.latencyMs > 0 ? rb.latencyMs : b.latencyMs;
+    if (latMs > 0) {
+      parts.push("延迟 " + core.formatLatency(latMs) + (b.latencyOk ? "" : "（未确认）"));
     }
-    if (b.speedBps > 0 && b.speedOk) {
-      parts.push("速度 " + core.formatSpeed(b.speedBps));
+    const spdBps = rb && rb.speedOk && rb.speedBps > 0 ? rb.speedBps : b.speedBps;
+    const spdOk = rb && rb.speedOk && rb.speedBps > 0 ? true : b.speedOk;
+    if (spdBps > 0 && spdOk) {
+      parts.push("速度 " + core.formatSpeed(spdBps) + (rb && rb.speedOk && rb.speedBps > 0 ? "（探针代理）" : ""));
     } else if (b.speedFallback) {
       parts.push("仅延迟探测，未测速");
     } else if (b.speedError) {
@@ -426,9 +469,12 @@
       faq = "基线由 Globalping 探针（" + gp + " 个）与构建主机单视点（" + bh + " 个）混合测得，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
     }
     const legendEl = document.querySelector(".metric-legend");
-    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend;
+    const regionNote = state.region && gp > 0
+      ? " 当前地区：" + state.region + "（基线按该地区 Globalping 探针测速）。"
+      : "";
+    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend + regionNote;
     const subEl = document.querySelector(".section-sub");
-    if (subEl) subEl.innerHTML = sub;
+    if (subEl) subEl.innerHTML = sub + (state.region && gp > 0 ? " 当前地区：" + state.region + "。" : "");
     const faqEl = document.querySelector("#faq-baseline");
     if (faqEl) faqEl.innerHTML = "<strong>可用性随时变化。</strong>" + faq;
   }
@@ -719,10 +765,13 @@
       : "";
     const net = [m.network, m.region].filter(Boolean).join(" · ");
 
-    const baseLat = base && base.latencyMs > 0 ? core.formatLatency(base.latencyMs) : "—";
-    const baseSpeed = base && base.speedBps > 0 && base.speedOk
-      ? core.formatSpeed(base.speedBps)
-      : (base && base.speedFallback ? "仅延迟" : "—");
+    // Region-aware baseline reference: the visitor's region metrics when the
+    // data has a per-region breakdown, else the national ones.
+    const rb = regionBaseline(base);
+    const baseLatMs = rb && rb.latencyOk && rb.latencyMs > 0 ? rb.latencyMs : (base && base.latencyMs > 0 ? base.latencyMs : 0);
+    const baseSpd = rb && rb.speedOk && rb.speedBps > 0 ? rb.speedBps : (base && base.speedBps > 0 ? base.speedBps : 0);
+    const baseLat = baseLatMs > 0 ? core.formatLatency(baseLatMs) : "—";
+    const baseSpeed = baseSpd > 0 ? core.formatSpeed(baseSpd) : (base && base.speedFallback ? "仅延迟" : "—");
 
     const baseSub = base
       ? "基线 " + (core.STATUS_LABELS[base.status] || base.status || "未探测") + (base.source === "hiwiki" ? " · hiwiki 快照" : " · " + core.formatRelative(base.checkedAt))
@@ -1239,8 +1288,9 @@
         const full = kindCount > 2 ? '<span class="kind-full" hidden>' + esc(kindLabels.join(" / ")) + "</span>" : "";
         kindBadge = '<span class="dir-kinds" tabindex="0" role="button" aria-expanded="false" data-action="dir-kinds" aria-label="支持类型：' + esc(kindLabels.join(" / ")) + '">' + shown + more + full + "</span>";
       }
-      const baseLat = b && b.latencyMs > 0 ? core.formatLatency(b.latencyMs) : "—";
-      const baseSpeed = b && b.speedBps > 0 && b.speedOk ? core.formatSpeed(b.speedBps) : (b && b.speedFallback ? "仅延迟" : "—");
+      const rb = regionBaseline(b);
+      const baseLat = rb && rb.latencyOk && rb.latencyMs > 0 ? core.formatLatency(rb.latencyMs) : (b && b.latencyMs > 0 ? core.formatLatency(b.latencyMs) : "—");
+      const baseSpeed = rb && rb.speedOk && rb.speedBps > 0 ? core.formatSpeed(rb.speedBps) : (b && b.speedBps > 0 && b.speedOk ? core.formatSpeed(b.speedBps) : (b && b.speedFallback ? "仅延迟" : "—"));
       const sub = b ? (b.source === "hiwiki" ? "hiwiki 观测 · " : "基线 · ") + core.formatRelative(b.checkedAt) : "无基线数据";
       const homepage = isHttpUrl(m.homepage) ? m.homepage : "";
       const openAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
@@ -1538,6 +1588,7 @@
     }
     renderDeployState();
     loadData();
+    loadRegion();
   }
 
   init();

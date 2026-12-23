@@ -6,6 +6,8 @@
     "enabled": true
   },
   "assets": {
-    "directory": "site"
-  }
+    "directory": "site",
+    "binding": "ASSETS"
+  },
+  "main": "edge/src/console-worker.js"
 }

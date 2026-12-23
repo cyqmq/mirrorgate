@@ -470,8 +470,13 @@ function isUsableMirror(m) {
  *   mirror  mirror id, or "direct"
  *   mode    "auto" | "via" | "direct"
  *   reason  short machine-readable cause (useful for direct fallbacks)
+ *
+ * When a visitor region (华北/东北/... or "全国") is provided, auto picks the
+ * usable mirror with the best score for THAT region (a visitor in 华东 is routed
+ * by 华东 probes' latency), falling back to the national score when the region
+ * is unknown or has no per-region data.
  */
-export function resolveTarget(info, mirrors, viaRaw) {
+export function resolveTarget(info, mirrors, viaRaw, region) {
   const list = Array.isArray(mirrors) ? mirrors : [];
   const via = typeof viaRaw === "string" ? viaRaw.trim() : "";
   const lowerVia = via.toLowerCase();
@@ -493,6 +498,23 @@ export function resolveTarget(info, mirrors, viaRaw) {
     return { target: url, mirror: chosen.id, mode: "via", reason: "explicit-via" };
   }
 
+  // auto: best usable mirror for the visitor's region (or national fallback).
+  const scoreOf = function (m) {
+    if (region && m.regions && m.regions[region] && typeof m.regions[region].score === "number") return m.regions[region].score;
+    return typeof m.score === "number" ? m.score : 0;
+  };
+  let best = null;
+  for (const m of list) {
+    if (!isUsableMirror(m)) continue;
+    if (!best) { best = m; continue; }
+    const a = scoreOf(m), b = scoreOf(best);
+    if (a > b) best = m;
+  }
+  if (best) {
+    const url = mirrorURL(best, info);
+    if (url) return { target: url, mirror: best.id, mode: "auto", reason: "ranked-first" };
+  }
+  // Fallback: first usable mirror that yields a URL (covers URL-style errors).
   for (const m of list) {
     if (!isUsableMirror(m)) continue;
     const url = mirrorURL(m, info);

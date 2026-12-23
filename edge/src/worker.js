@@ -12,6 +12,7 @@
 
 import { MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
 import { parseGoRequest, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
+import { regionForCf } from "./regions.js";
 
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
@@ -292,6 +293,26 @@ export async function handleRequest(request, env) {
     }, {}, head);
   }
 
+  // Visitor's mainland-China region (华北/东北/.../西北), derived from
+  // Cloudflare request.cf geo metadata, used for region-aware routing and by
+  // the console to show the baseline measured by probes in the visitor's region.
+  if (endpoint === "/_region") {
+    const cf = request.cf || {};
+    return jsonResponse(200, {
+      ok: true,
+      ip: request.headers.get("CF-Connecting-IP") || "",
+      country: cf.country || "",
+      region: regionForCf(cf) || "",
+      province: cf.region || "",
+      provinceCode: cf.regionCode || "",
+      city: cf.city || "",
+      timezone: cf.timezone || "",
+      colo: cf.colo || "",
+      asn: cf.asn || 0,
+      asOrganization: cf.asOrganization || "",
+    }, {}, head);
+  }
+
   // Bare root without ?url=: send people to the console (or the project home).
   if ((pathname === "/" || pathname === "") && !requestURL.searchParams.has("url")) {
     const headers = Object.assign(baseHeaders(), {
@@ -322,7 +343,8 @@ export async function handleRequest(request, env) {
     if (probe) return probe;
   }
 
-  const decision = resolveTarget(parsed.info, MIRRORS, parsed.via);
+  const visitorRegion = regionForCf(request.cf || {}) || "全国";
+  const decision = resolveTarget(parsed.info, MIRRORS, parsed.via, visitorRegion);
   return redirectResponse(parsed.info, decision, head);
 }
 

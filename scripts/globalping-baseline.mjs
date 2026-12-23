@@ -2,37 +2,46 @@
 // Globalping baseline probe for MirrorGate.
 //
 // Replaces the single-vantage build-host probe (author/CI machine) with a
-// two-stage baseline:
+// two-stage, region-aware baseline:
 //
 //   1. Free reachability gate ("通不通"): call the edge Worker's /_precheck,
 //      which HEADs every mirror's archive probe URL from Cloudflare's edge and
 //      returns status + time. Mirrors that are unreachable here (network error
 //      / timeout) are dead and are marked failed WITHOUT spending any
 //      Globalping quota.
-//   2. Fine measurement ("快不快"): for the reachable mirrors, run a
-//      Globalping http measurement from mainland-China probes (the target
-//      audience), optionally adding HK/SG/JP/TW with --intl. Globalping
-//      truncates the body to ~10KB so its download timing is too noisy to be a
-//      speed source; we take health + latency (firstByte median) and KEEP the
-//      last known speed (the visitor's own 256KB browser probe is authoritative
-//      for speed).
+//   2. Fine measurement ("快不快"): for the reachable mirrors, run ONE
+//      Globalping http measurement per mirror that requests probes in the key
+//      cities of each mainland-China region (华北/东北/华东/华中/华南/西南/
+//      西北). The results are aggregated PER REGION (a visitor in 华东 sees the
+//      baseline measured by 华东 probes), plus a national aggregate as fallback.
+//      Globalping truncates the body to ~10KB so its download timing is too
+//      noisy to be a speed source; we take health + latency (firstByte median)
+//      and KEEP the last known speed (the visitor's own 256KB browser probe is
+//      authoritative for speed).
 //
-// It writes site/data/mirrors.json baselines (source="globalping") and
-// regenerates edge/src/mirrors.generated.js with the sitegen ranking, so the
-// go. Worker routes on refreshed health.
+// GET /v1/limits is called before the batch as a free self-check of the current
+// IP's rate limit (it does not consume quota), so the script can wait for the
+// hourly window to reset instead of burning retries.
+//
+// It writes site/data/mirrors.json baselines (source="globalping", with a
+// per-region breakdown in baseline.regions) and regenerates
+// edge/src/mirrors.generated.js with per-region scores so the go. Worker can
+// route a visitor to the mirror that is best for THEIR region.
 //
 // Usage:
-//   node scripts/globalping-baseline.mjs             # all reachable mirrors, CN
-//   node scripts/globalping-baseline.mjs --intl      # + HK/SG/JP/TW
+//   node scripts/globalping-baseline.mjs             # all reachable mirrors, CN regions
+//   node scripts/globalping-baseline.mjs --intl      # + HK/SG/JP/TW probes
 //   node scripts/globalping-baseline.mjs --limit 12 --offset 0   # batch 1
 //   node scripts/globalping-baseline.mjs --limit 12 --offset 12  # batch 2
 //   node scripts/globalping-baseline.mjs --dry-run   # probe + print, no write
 //   node scripts/globalping-baseline.mjs --wait-quota # wait out the hourly limit
+//   node scripts/globalping-baseline.mjs --no-check-limits # skip the limits self-check
 //   GLOBALPING_TOKEN=<token> node scripts/...        # higher rate limits
 //   WORKER_BASE=https://go.example.com node scripts/...
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { REGION_ORDER, REGION_PROBE_CITIES, regionForProbeCity } from "../edge/src/regions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, "..");
@@ -47,18 +56,23 @@ const WORKER_BASE = (process.env.WORKER_BASE || "https://go.clc.ccwu.cc").replac
 // canonical probe for both the Worker pre-check and the Globalping measurement.
 const ARCHIVE_PROBE = "https://github.com/git/git/archive/refs/tags/v2.43.0.zip";
 const ARCHIVE_KIND = "archive";
-// Domestic probes are the main signal (the target audience). A per-location
-// limit keeps the median meaningful without hammering the mirror.
-const DOMESTIC = [{ country: "CN", limit: 5 }];
-const INTL = [
+
+// Probe budget per region: request the region's key cities (see
+// edge/src/regions.js REGION_PROBE_CITIES) so the measurement covers every
+// region in ONE POST. 东北 has no CN probes today, but its cities are requested
+// anyway in case probes appear; a region with no results simply falls back to
+// the national aggregate at the consumer.
+const PER_CITY_LIMIT = 2;
+const INTL_LOCATIONS = [
   { country: "HK", limit: 2 },
   { country: "SG", limit: 2 },
   { country: "JP", limit: 2 },
   { country: "TW", limit: 2 },
 ];
+
 const CONCURRENCY = 1;
-// Anonymous Globalping is heavily rate limited (~2-5 POSTs/min), so pace far
-// apart and retry with a long backoff. A GLOBALPING_TOKEN lifts this a lot.
+// Anonymous Globalping is heavily rate limited, so pace far apart and retry
+// with a long backoff. A GLOBALPING_TOKEN lifts this a lot.
 const POST_GAP_MS = 15000;
 const POLL_MAX_MS = 90000;
 const RETRIES = 6;
@@ -67,6 +81,7 @@ const RETRY_BACKOFF_MS = 10000;
 // to this long instead of aborting the batch, so a single long background run
 // can resume once the window resets.
 const WAIT_QUOTA = process.argv.includes("--wait-quota");
+const CHECK_LIMITS = !process.argv.includes("--no-check-limits");
 const HOURLY_WAIT_MAX_MS = 80 * 60 * 1000;
 
 // ---- helpers ---------------------------------------------------------------
@@ -83,6 +98,36 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const authHeaders = TOKEN
   ? { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + TOKEN }
   : { "Content-Type": "application/json", "Accept": "application/json" };
+
+// Free self-check: GET /v1/limits does not consume measurement quota and tells
+// us exactly how many POSTs the current IP may still create and when the window
+// resets. Returns the create limit object or null.
+async function checkLimits() {
+  try {
+    const r = await fetch(GP + "/v1/limits", { headers: { "Accept": "application/json" } });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const c = d && d.rateLimit && d.rateLimit.measurements && d.rateLimit.measurements.create;
+    if (c) console.log("limits: type=" + c.type + " limit=" + c.limit + " remaining=" + c.remaining + " reset=" + Math.round((c.reset || 0) / 60) + "min");
+    return c;
+  } catch (e) {
+    console.log("limits unavailable:", e.message.slice(0, 80));
+    return null;
+  }
+}
+
+// Wait for the hourly window to reset (poll /v1/limits every 60s) when the
+// caller opted into --wait-quota and the remaining quota is 0.
+async function waitForQuota(limits) {
+  let l = limits;
+  while (l && l.remaining <= 0 && l.reset > 0) {
+    const wait = Math.min(60000, (l.reset || 60) * 1000);
+    console.log("  (hourly quota exhausted; waiting " + Math.round(wait / 60000) + "min for reset, remaining=" + l.remaining + ")");
+    await sleep(wait);
+    l = await checkLimits();
+    if (!l) return;
+  }
+}
 
 async function gpFetch(url, opts) {
   let last;
@@ -157,31 +202,76 @@ function infoFor(original, kind) {
   return { original, pathname: u.pathname, kind, query: "", fragment: "", directOnly: false };
 }
 
-// Aggregate one Globalping http measurement into per-mirror metrics.
-function aggregate(results) {
-  const lat = [];
-  let probes = 0, okCount = 0, throttled = 0, failed = 0;
+// The locations array for a measurement: one entry per region city, so a single
+// POST covers every region. Optional --intl appends HK/SG/JP/TW probes.
+function buildLocations(intl) {
+  const locs = [];
+  for (const r of REGION_ORDER) {
+    for (const city of (REGION_PROBE_CITIES[r] || [])) {
+      locs.push({ city: city, limit: PER_CITY_LIMIT });
+    }
+  }
+  if (intl) locs.push(...INTL_LOCATIONS);
+  return locs;
+}
+
+// Aggregate one Globalping http measurement into per-region + national metrics.
+// Each probe result carries probe.location.city, which we map to a region.
+// Speed is a rough proxy from the ~10KB truncated body's download timing
+// (only when the download phase is long enough to be meaningful), because
+// Globalping cannot measure download throughput; the visitor's own 256KB
+// browser probe remains the authoritative speed.
+const SPEED_BODY_BYTES = 10000;
+const SPEED_MIN_DL_MS = 150;
+function aggregateRegions(results) {
+  const buckets = {};
+  const nat = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], dls: [] };
   for (const r of results || []) {
     const res = r && r.result;
     if (!res || !res.statusCode) continue;
-    probes++;
+    const city = r.probe && r.probe.location && r.probe.location.city;
+    const region = regionForProbeCity(city) || null;
     const code = res.statusCode;
-    if (code >= 200 && code < 300) okCount++;
-    else if (code === 429 || code === 403) throttled++;
-    else failed++;
-    if (code >= 200 && code < 300) {
-      const fb = (res.timings && res.timings.firstByte) || 0;
-      if (fb > 0) lat.push(fb);
+    const isOk = code >= 200 && code < 300;
+    const fb = isOk ? ((res.timings && res.timings.firstByte) || 0) : 0;
+    const dl = isOk ? ((res.timings && res.timings.download) || 0) : 0;
+    nat.probes++;
+    if (isOk) nat.ok++;
+    else if (code === 429 || code === 403) nat.throttled++;
+    else nat.failed++;
+    if (isOk && fb > 0) nat.lats.push(fb);
+    if (isOk && dl >= SPEED_MIN_DL_MS) nat.dls.push(dl);
+    if (region) {
+      const g = buckets[region] || (buckets[region] = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], dls: [] });
+      g.probes++;
+      if (isOk) g.ok++;
+      else if (code === 429 || code === 403) g.throttled++;
+      else g.failed++;
+      if (isOk && fb > 0) g.lats.push(fb);
+      if (isOk && dl >= SPEED_MIN_DL_MS) g.dls.push(dl);
     }
   }
-  return {
-    probes,
-    okCount,
-    throttled,
-    failed,
-    reliability: probes ? okCount / probes : 0,
-    latencyMs: median(lat),
+  const summarize = (g) => {
+    const latMs = median(g.lats);
+    const speedMs = median(g.dls);
+    const speedBps = speedMs > 0 ? SPEED_BODY_BYTES / (speedMs / 1000) : 0;
+    return {
+      probes: g.probes,
+      ok: g.ok,
+      throttled: g.throttled,
+      failed: g.failed,
+      reliability: g.probes ? g.ok / g.probes : 0,
+      latencyMs: latMs,
+      latencyOk: g.probes ? g.ok / g.probes >= 0.8 : false,
+      speedBps: speedBps,
+      speedOk: speedBps > 0,
+    };
   };
+  const regions = {};
+  for (const r of REGION_ORDER) {
+    if (buckets[r] && buckets[r].probes) regions[r] = summarize(buckets[r]);
+  }
+  return { national: summarize(nat), regions };
 }
 
 function statusFrom(agg) {
@@ -194,50 +284,113 @@ function statusFrom(agg) {
   return { status: "ok", ok: true };
 }
 
-// ---- ranking (port of cmd/sitegen/worker.go rankMirrorsForWorker) ----------
+// Round a region summary for persistence.
+function roundRegion(g) {
+  return {
+    probes: g.probes,
+    ok: g.ok,
+    throttled: g.throttled,
+    failed: g.failed,
+    reliability: Math.round(g.reliability * 100) / 100,
+    latencyMs: Math.round(g.latencyMs * 100) / 100,
+    latencyOk: g.latencyOk,
+    speedBps: Math.round(g.speedBps * 100) / 100,
+    speedOk: g.speedOk,
+  };
+}
+
+// ---- ranking (port of cmd/sitegen/worker.go rankMirrorsForWorker, region-aware)
+//
+// Each mirror gets a score per region (latency/reliability from that region's
+// probes) plus a "全国" (national) score used as fallback when the visitor's
+// region is unknown or has no probes. Speed is global (kept from the last
+// measurement) because Globalping cannot measure download speed reliably.
 
 function rankForWorker(mirrors) {
-  const entries = [];
-  let minLatency = 0, maxSpeed = 0, maxPriority = 0;
   const usable = (st) => ["ok", "degraded", "unknown", "unprobed", ""].includes(st || "");
+  const entries = [];
+  let maxPriority = 0;
+  const regionMinLat = {};
+  const regionMaxSpeed = {};
+  const speedOf = (b, regs, r) => {
+    if (r !== "全国") {
+      const rg = regs[r];
+      if (rg && rg.speedOk && rg.speedBps > 0) return rg.speedBps;
+    }
+    return b && b.speedOk && b.speedBps > 0 ? b.speedBps : 0;
+  };
   for (const m of mirrors) {
     if (m.offlineSince) continue;
     const b = m.baseline || null;
-    const rel = b ? (b.reliability || 0) : 0.3;
-    const latOK = b && b.latencyOk && b.latencyMs > 0;
-    const spdOK = b && b.speedOk && b.speedBps > 0;
     const u = usable(b ? b.status : "");
     if (m.priority > maxPriority) maxPriority = m.priority;
-    if (latOK && (minLatency === 0 || b.latencyMs < minLatency)) minLatency = b.latencyMs;
-    if (spdOK && b.speedBps > maxSpeed) maxSpeed = b.speedBps;
-    entries.push({ m, b, rel, latOK, spdOK, u, latencyMs: latOK ? b.latencyMs : 0, speedBps: spdOK ? b.speedBps : 0 });
+    const regs = (b && b.regions) || {};
+    if (b && b.latencyOk && b.latencyMs > 0 && (regionMinLat["全国"] === undefined || b.latencyMs < regionMinLat["全国"])) {
+      regionMinLat["全国"] = b.latencyMs;
+    }
+    for (const r of REGION_ORDER) {
+      const rg = regs[r];
+      if (rg && rg.latencyOk && rg.latencyMs > 0 && (regionMinLat[r] === undefined || rg.latencyMs < regionMinLat[r])) {
+        regionMinLat[r] = rg.latencyMs;
+      }
+      const spd = speedOf(b, regs, r);
+      if (spd > 0 && (regionMaxSpeed[r] === undefined || spd > regionMaxSpeed[r])) regionMaxSpeed[r] = spd;
+    }
+    const natSpd = speedOf(b, regs, "全国");
+    if (natSpd > 0 && (regionMaxSpeed["全国"] === undefined || natSpd > regionMaxSpeed["全国"])) regionMaxSpeed["全国"] = natSpd;
+    entries.push({ m, b, u, regs, speed: (key) => speedOf(b, regs, key) });
   }
-  const scored = entries.map((x) => {
-    let latScore = 0, speedScore = 0, prioScore = 0;
-    if (x.latencyMs > 0 && minLatency > 0) latScore = minLatency / x.latencyMs;
-    if (x.speedBps > 0 && maxSpeed > 0) speedScore = x.speedBps / maxSpeed;
-    if (maxPriority > 0) prioScore = Math.min(1, x.m.priority / maxPriority);
-    let s = 0.35 * latScore + 0.40 * speedScore + 0.20 * x.rel + 0.05 * prioScore;
-    if (!x.u) s *= 0.05;
-    return { x, score: Math.round(s * 10000) / 10000 };
-  });
-  scored.sort((a, b) => {
-    if (a.x.u !== b.x.u) return a.x.u ? -1 : 1;
-    if (a.score !== b.score) return b.score - a.score;
-    if (a.x.m.priority !== b.x.m.priority) return b.x.m.priority - a.x.m.priority;
-    return a.x.m.id < b.x.m.id ? -1 : a.x.m.id > b.x.m.id ? 1 : 0;
-  });
-  return scored.map((o) => {
-    const x = o.x, m = x.m;
+  const out = entries.map((e) => {
+    const { m, b, u, regs, speed } = e;
+    const natRel = b ? (b.reliability || 0) : 0.3;
+    const prioScore = maxPriority > 0 ? Math.min(1, m.priority / maxPriority) : 0;
+    const regions = {};
+    for (const r of REGION_ORDER.concat(["全国"])) {
+      let latOK, latMs, rel, spd;
+      if (r === "全国") {
+        latOK = !!(b && b.latencyOk && b.latencyMs > 0);
+        latMs = b ? (b.latencyMs || 0) : 0;
+        rel = natRel;
+        spd = speed("全国");
+      } else {
+        const rg = regs[r];
+        latOK = !!(rg && rg.latencyOk && rg.latencyMs > 0);
+        latMs = rg ? (rg.latencyMs || 0) : 0;
+        rel = rg ? (rg.reliability || 0) : 0;
+        spd = speed(r);
+      }
+      const minLat = regionMinLat[r] != null ? regionMinLat[r] : (regionMinLat["全国"] || 0);
+      const maxSpd = regionMaxSpeed[r] || regionMaxSpeed["全国"] || 0;
+      const latScore = latOK && latMs > 0 && minLat > 0 ? Math.min(1, minLat / latMs) : 0;
+      const speedScore = spd > 0 && maxSpd > 0 ? Math.min(1, spd / maxSpd) : 0;
+      let s = 0.35 * latScore + 0.40 * speedScore + 0.20 * rel + 0.05 * prioScore;
+      if (!u) s *= 0.05;
+      regions[r] = {
+        latencyMs: Math.round(latMs * 100) / 100,
+        latencyOk: latOK,
+        speedBps: Math.round(spd * 100) / 100,
+        speedOk: spd > 0,
+        score: Math.round(s * 10000) / 10000,
+      };
+    }
     return {
       id: m.id, name: m.name, host: m.host, style: m.style,
       base: m.base || "", template: m.template || "", kinds: (m.kinds || []).slice(),
-      status: x.b ? (x.b.status || "") : "", priority: m.priority,
-      score: o.score,
-      latencyMs: Math.round(x.latencyMs * 100) / 100,
-      speedBps: Math.round(x.speedBps * 100) / 100,
+      status: b ? (b.status || "") : "", priority: m.priority,
+      score: regions["全国"].score,
+      latencyMs: regions["全国"].latencyMs,
+      speedBps: regions["全国"].speedBps,
+      regions: regions,
     };
   });
+  out.sort((a, b) => {
+    const ua = usable(a.status), ub = usable(b.status);
+    if (ua !== ub) return ua ? -1 : 1;
+    if (a.score !== b.score) return b.score - a.score;
+    if (b.priority !== a.priority) return b.priority - a.priority;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  return out;
 }
 
 function writeWorkerModule(data, ranked) {
@@ -272,7 +425,14 @@ async function main() {
   };
   const limit = get("--limit", 0);
   const offset = get("--offset", 0);
-  const locations = intl ? DOMESTIC.concat(INTL) : DOMESTIC;
+  const locations = buildLocations(intl);
+
+  // ---- Stage 0: free rate-limit self-check (GET /v1/limits) ----
+  let limits = null;
+  if (CHECK_LIMITS) {
+    limits = await checkLimits();
+    if (WAIT_QUOTA && limits && limits.remaining <= 0) await waitForQuota(limits);
+  }
 
   const data = JSON.parse(fs.readFileSync(MIRRORS_PATH, "utf8"));
   const mirrors = data.mirrors.filter((m) => !m.offlineSince);
@@ -299,7 +459,8 @@ async function main() {
     // vantage 429/5xx is ambiguous and the multi-probe answer is authoritative.
     return !p || p.reachable;
   });
-  console.log("batch:", batch.length, "| to measure (reachable):", toMeasure.length, "| locations:", locations.map((l) => l.country).join(","));
+  const locsDesc = locations.map((l) => l.city || l.country).join(",");
+  console.log("batch:", batch.length, "| to measure (reachable):", toMeasure.length, "| locations:", locsDesc);
 
   const results = {};
   let done = 0;
@@ -312,11 +473,11 @@ async function main() {
       const post = await postMeasurement({
         type: "http",
         target: u.host,
-        locations,
+        locations: locations,
         measurementOptions: { request: { method: "GET", path: u.pathname } },
       });
       const d = await pollMeasurement(post.id);
-      results[m.id] = { agg: aggregate(d.results) };
+      results[m.id] = { agg: aggregateRegions(d.results) };
     } catch (e) {
       if (/GLOBALPING_QUOTA/.test(e.message || "")) { quotaExhausted = true; results[m.id] = { err: e.message, quota: true }; }
       else results[m.id] = { err: e.message };
@@ -324,10 +485,11 @@ async function main() {
     done++;
     const r = results[m.id];
     if (r.agg) {
-      const st = statusFrom(r.agg);
+      const st = statusFrom(r.agg.national);
+      const regs = Object.keys(r.agg.regions).map((k) => k + ":" + r.agg.regions[k].probes).join(" ");
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id +
-        " probes=" + r.agg.probes + " ok=" + r.agg.okCount + " thr=" + r.agg.throttled +
-        " lat=" + Math.round(r.agg.latencyMs) + "ms -> " + st.status);
+        " probes=" + r.agg.national.probes + " ok=" + r.agg.national.ok + " lat=" + Math.round(r.agg.national.latencyMs) + "ms -> " + st.status +
+        " | " + regs);
     } else if (r.quota) {
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " QUOTA EXHAUSTED — stopping batch");
     } else {
@@ -344,6 +506,7 @@ async function main() {
       const m = queue.shift();
       running++;
       runOne(m).catch((e) => { console.log("  ERR " + m.id + ": " + e.message); done++; }).finally(() => { running--; });
+      if (running === 0 && queue.length) await sleep(POST_GAP_MS);
     }
   };
   await pump();
@@ -373,34 +536,39 @@ async function main() {
         speedStatus: prev.speedStatus,
         probes: 0,
         reliability: 0,
-        globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, precheck: { reachable: false, status: p.status, ms: p.ms, error: p.error } },
+        regions: prev.regions || {},
+        globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: { reachable: false, status: p.status, ms: p.ms, error: p.error } },
       };
       failed++;
       continue;
     }
     // Fine measurement from Globalping (only for this batch).
-    if (r && r.agg && r.agg.probes) {
+    if (r && r.agg && r.agg.national && r.agg.national.probes) {
       const prev = m.baseline || {};
-      const st = statusFrom(r.agg);
+      const st = statusFrom(r.agg.national);
+      const regions = {};
+      for (const k of Object.keys(r.agg.regions)) regions[k] = roundRegion(r.agg.regions[k]);
       m.baseline = {
         source: "globalping",
         checkedAt: new Date().toISOString(),
         status: st.status,
         ok: st.ok,
-        latencyOk: st.ok || st.status === "degraded",
-        latencyMs: Math.round(r.agg.latencyMs * 100) / 100,
+        latencyOk: r.agg.national.latencyOk,
+        latencyMs: Math.round(r.agg.national.latencyMs * 100) / 100,
         latencyStatus: 200,
         speedOk: prev.speedOk,
         speedBps: prev.speedBps || 0,
         speedStatus: prev.speedStatus,
-        probes: r.agg.probes,
-        reliability: Math.round(r.agg.reliability * 100) / 100,
+        probes: r.agg.national.probes,
+        reliability: Math.round(r.agg.national.reliability * 100) / 100,
+        regions: regions,
         globalping: {
-          probes: r.agg.probes,
-          ok: r.agg.okCount,
-          throttled: r.agg.throttled,
-          failed: r.agg.failed,
-          reliability: Math.round(r.agg.reliability * 100) / 100,
+          probes: r.agg.national.probes,
+          ok: r.agg.national.ok,
+          throttled: r.agg.national.throttled,
+          failed: r.agg.national.failed,
+          reliability: Math.round(r.agg.national.reliability * 100) / 100,
+          regions: regions,
           precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms } : null,
         },
       };
