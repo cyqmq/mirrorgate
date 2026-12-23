@@ -159,11 +159,19 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
                 <span>停止</span>
               </button>
+              <label class="probe-range">
+                <span>自动测速范围</span>
+                <select id="auto-probe-range" aria-label="自动测速范围">
+                  <option value="8">前 8 个</option>
+                  <option value="all">全部</option>
+                </select>
+              </label>
             </div>
           </div>
           <p class="probe-line">
+            <progress id="probe-progress" max="1" value="0" hidden></progress>
             <span id="probe-status" role="status" aria-live="polite"></span>
-            <span class="probe-note" id="probe-note">本地探测完全由你触发：每个候选最多发 2 个跨域请求（约 256 KiB），结果只存在此浏览器 15 分钟。限流（429/403）的镜像进入 10 分钟冷却。</span>
+            <span class="probe-note" id="probe-note">打开页面会自动按你的网络实测前 8 个候选（约 256 KiB/个，结果存此浏览器 15 分钟），粘贴链接后即可直接按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。</span>
           </p>
 
           <div class="list-head cand-head" aria-hidden="true">

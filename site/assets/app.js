@@ -11,7 +11,7 @@
   const BATCH_LIMIT = 8;
   const PROBE_CONCURRENCY = 4;
   const STRATEGY_KEY = "mirrorgate:strategy";
-  const DEFAULT_PROBE_NOTE = "打开页面会自动按你的网络实测前 8 个候选（约 256 KiB/个，结果存此浏览器 15 分钟），粘贴链接后即可直接按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。";
+  const AUTOPROBE_KEY = "mirrorgate:autoprobe";
 
   const state = {
     data: null,
@@ -28,6 +28,7 @@
     ranking: null,
     deepLinkHandled: false,
     warmupDone: false,
+    autoProbeAll: false,
     goProbeMode: false,
     probeN: 8,
     probeTimeout: 4500,
@@ -81,7 +82,8 @@
   }
 
   function probeNoteText() {
-    return DEFAULT_PROBE_NOTE + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    const range = state.autoProbeAll ? "全部候选" : "前 8 个候选";
+    return "打开页面会自动按你的网络实测" + range + "（约 256 KiB/个，结果存此浏览器 15 分钟），粘贴链接后即可直接按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
   }
 
   /* ---------- Data loading ---------- */
@@ -733,6 +735,8 @@
     const cancel = $("probe-cancel");
     const statusEl = $("probe-status");
     const noteEl = $("probe-note");
+    const progress = $("probe-progress");
+    const rangeSel = $("auto-probe-range");
     if (!btn || !labelEl || !cancel || !statusEl || !noteEl) return;
 
     const items = state.ranking && state.info && !state.info.directOnly ? state.ranking.items : [];
@@ -745,6 +749,20 @@
       allLabelEl.textContent = state.probing ? "测速中…" : "一键测速（全部）";
     }
     cancel.hidden = !state.probing;
+    if (progress) {
+      if (state.probing) {
+        progress.hidden = false;
+        progress.max = Math.max(1, state.progress.total || 1);
+        progress.value = state.progress.done || 0;
+      } else {
+        progress.hidden = true;
+        progress.value = 0;
+      }
+    }
+    if (rangeSel) {
+      rangeSel.value = state.autoProbeAll ? "all" : "8";
+      rangeSel.disabled = state.probing;
+    }
     noteEl.textContent = probeNoteText();
 
     if (state.probing) {
@@ -753,7 +771,7 @@
       statusEl.textContent = state.probeStatusText;
     } else {
       const cached = freshProbeCount(Date.now());
-      statusEl.textContent = cached > 0 ? "已载入本机缓存的 " + cached + " 条本地探测结果（15 分钟内有效）。" : (state.data ? "页面已按你的网络自动实测前 8 个候选，结果存本机 15 分钟。" : "");
+      statusEl.textContent = cached > 0 ? "已载入本机缓存的 " + cached + " 条本地探测结果（15 分钟内有效）。" : (state.data ? "页面已按你的网络自动实测前 " + (state.autoProbeAll ? "全部" : "8 个") + " 候选，结果存本机 15 分钟。" : "");
     }
   }
 
@@ -860,37 +878,39 @@
   }
 
   /**
-   * Auto-probe the top candidates once the console opens, so the visitor's own
+   * Auto-probe candidates once the console opens, so the visitor's own
    * latency/speed results are ready (and cached for 15 min) before they even
    * paste a link. Polite: concurrency 4, 15-min TTL, 10-min backoff, saveData
-   * skips speed sampling. When a link is already open we probe its top 8;
-   * otherwise we probe the top 8 by baseline status/priority. "一键测速（全部）"
-   * covers every candidate on demand.
+   * skips speed sampling. Range is selectable: Top 8 by default, or the whole
+   * catalog via the "自动测速范围" control. When a link is already open we
+   * probe its top 8; otherwise we probe by baseline status/priority.
    */
   async function autoProbeWarmup() {
     if (state.probing || !state.data) return;
     if (state.warmupDone) return;
     state.warmupDone = true;
     const now = Date.now();
-    let top = [];
-    if (state.ranking && state.info && !state.info.directOnly) {
+    const sorted = (state.data.mirrors || [])
+      .filter(function (m) { return !m.offlineSince; })
+      .slice()
+      .sort(function (a, b) {
+        const sa = directorySortStatus(a), sb = directorySortStatus(b);
+        if (sa !== sb) return sa - sb;
+        return (b.priority || 0) - (a.priority || 0);
+      });
+    let top;
+    if (state.autoProbeAll) {
+      top = sorted;
+    } else if (state.ranking && state.info && !state.info.directOnly) {
       top = state.ranking.items.slice(0, BATCH_LIMIT).map(function (it) { return it.mirror; });
     } else {
-      top = (state.data.mirrors || [])
-        .filter(function (m) { return !m.offlineSince; })
-        .slice()
-        .sort(function (a, b) {
-          const sa = directorySortStatus(a), sb = directorySortStatus(b);
-          if (sa !== sb) return sa - sb;
-          return (b.priority || 0) - (a.priority || 0);
-        })
-        .slice(0, BATCH_LIMIT);
+      top = sorted.slice(0, BATCH_LIMIT);
     }
     const need = top.filter(function (m) {
       return !core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS) && skipReason(m.id, now) !== "backoff";
     }).map(function (m) { return m.id; });
     if (!need.length) return;
-    setProbeStatus("正在自动按你的网络实测前 " + need.length + " 个候选…");
+    setProbeStatus("正在自动按你的网络实测" + (state.autoProbeAll ? "全部" : "前 " + need.length + " 个") + "候选…");
     renderProbeControls();
     await runProbes(need, "auto");
   }
@@ -1293,6 +1313,12 @@
     $("probe-btn").addEventListener("click", function () { startBatchProbe(); });
     const allBtn = $("probe-all-btn");
     if (allBtn) allBtn.addEventListener("click", function () { startProbeAll(); });
+    const rangeSel = $("auto-probe-range");
+    if (rangeSel) rangeSel.addEventListener("change", function () {
+      state.autoProbeAll = rangeSel.value === "all";
+      try { localStorage.setItem(AUTOPROBE_KEY, state.autoProbeAll ? "all" : "8"); } catch (e) { /* storage may be blocked */ }
+      renderProbeControls();
+    });
     $("probe-cancel").addEventListener("click", function () {
       if (state.abort) {
         state.abort.abort();
@@ -1337,6 +1363,10 @@
       if (saved && core.STRATEGIES[saved]) state.strategy = saved;
     } catch (e) { /* localStorage unavailable */ }
     state.probes = probeLib.loadCache(window.localStorage);
+    try {
+      const a = localStorage.getItem(AUTOPROBE_KEY);
+      state.autoProbeAll = a === "all";
+    } catch (e) { /* localStorage unavailable */ }
     try {
       const s = JSON.parse(localStorage.getItem("mirrorgate:go-probe") || "null");
       if (s) {
