@@ -513,7 +513,14 @@ function applyMeasured(m, p, agg) {
 function classifyPrecheck(p) {
   if (!p) return "none";                        // no precheck data: measure anyway
   if (p.reachable && p.ok) return "alive";      // 2xx: definitely worth quota
-  if (p.reachable) return "warn";               // 4xx/5xx: reachable, ambiguous
+  if (p.reachable) {
+    // HTTP 5xx (incl. a Cloudflare error page such as 1027 = origin
+    // unreachable / 回源失败) means the ORIGIN is down even though the edge
+    // answered. A broken origin is not worth Globalping quota, so treat it as
+    // dead, not warn. Only <5xx (4xx = path/rate-limit, host alive) is "warn".
+    if (p.status && p.status >= 500) return "dead";
+    return "warn";                               // 4xx/5xx? (5xx handled above)
+  }
   if (p.error === "timeout") return "timeout";  // no answer, ambiguous
   return "dead";                                // DNS/refused: strong down signal
 }
@@ -600,7 +607,9 @@ async function ghPrecheck(mirrors, preById) {
     try {
       const r = await fetch(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(GH_MIRROR_TIMEOUT_MS) });
       await r.text().catch(() => {});  // drain so the socket is released
-      gh.set(m.id, { reachable: true, ok: r.ok, status: r.status, ms: Date.now() - t0 });
+      // 5xx (incl. a Cloudflare error page like 1027 = origin down) is NOT a
+      // reachable mirror: the origin is broken even though some edge answered.
+      gh.set(m.id, { reachable: r.status < 500, ok: r.ok, status: r.status, ms: Date.now() - t0 });
     } catch (e) {
       gh.set(m.id, { reachable: false, error: e.name === "TimeoutError" ? "timeout" : e.message });
       double++;
@@ -633,10 +642,13 @@ async function gpCnVerify(doubleDead, preById) {
       });
       const d = await pollMeasurement(post.id);
       const res = d.results && d.results[0] && d.results[0].result;
-      if (res && res.statusCode) {
-        console.log("  gp-cn verify " + m.id + " @" + city + " status=" + res.statusCode + " -> alive (mainland-only), measuring normally");
+      const code = res && res.statusCode;
+      // A probe response <500 means the origin served something (2xx/4xx):
+      // alive. 5xx (or no response) means the origin is down -> confirmed dead.
+      if (code && code > 0 && code < 500) {
+        console.log("  gp-cn verify " + m.id + " @" + city + " status=" + code + " -> alive (mainland-only), measuring normally");
       } else {
-        console.log("  gp-cn verify " + m.id + " @" + city + " no response -> confirmed dead (3 vantages + GitHub up)");
+        console.log("  gp-cn verify " + m.id + " @" + city + (code ? " status=" + code + " (origin down)" : " no response") + " -> confirmed dead (3 vantages + GitHub up)");
         GP_DEAD.add(m.id);
         applyPrecheckFailed(m, null);
         confirmed++;
