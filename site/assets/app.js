@@ -28,6 +28,7 @@
     progress: { done: 0, total: 0 },
     probeStatusText: "",
     ranking: null,
+    recoChanged: null,
     deepLinkHandled: false,
     dirPage: 1,
     probeRange: "8",
@@ -232,6 +233,12 @@
       return;
     }
     state.info = parsed.info;
+    // A different link resets any "your network changed the result" note; the
+    // same link re-routed keeps it (the measurement is still the explanation).
+    if (state.recoChanged && parsed.info.full !== (state._prevFull || "")) {
+      state.recoChanged = null;
+    }
+    state._prevFull = parsed.info.full;
     if (!state.data && !state.dataError) {
       setParseMessage("链接已识别，正在等待镜像目录加载…", "info");
     } else {
@@ -394,6 +401,33 @@
     return s;
   }
 
+  // Compact "how fast on MY network" label for a mirror, preferring a fresh
+  // local probe and falling back to the baseline (clearly marked) when there
+  // is no local measurement yet.
+  function rateTextFor(id) {
+    const p = state.probes[id];
+    if (p) {
+      if (p.throttled) return "本地被限流";
+      if (!p.reachable) return "本地不可达";
+      if (p.speedBps > 0) return "速度 " + core.formatSpeed(p.speedBps);
+      if (p.latencyMs > 0) return "延迟 " + core.formatLatency(p.latencyMs);
+      return "本地可达";
+    }
+    const item = state.ranking && state.ranking.items.find(function (x) { return x.mirror.id === id; });
+    const b = item && item.baseline;
+    if (b && b.speedBps > 0) return "基线速度 " + core.formatSpeed(b.speedBps);
+    if (b && b.latencyMs > 0) return "基线延迟 " + core.formatLatency(b.latencyMs);
+    return "无数据";
+  }
+
+  // Build the "your network changed the result" line after a local probe
+  // re-ranks the recommendation away from the baseline guess.
+  function changeNoteText(fromId, fromName, toId, toName) {
+    return "实测后推荐由 " + fromName + " 改为 " + toName +
+      "：你的网络下 " + fromName + " " + rateTextFor(fromId) +
+      "，" + toName + " " + rateTextFor(toId) + "。";
+  }
+
   function goLinkFor(info, id) {
     const link = core.buildGoLink(configuredGoBase(), info, id);
     let href = link.href;
@@ -472,10 +506,15 @@
     if (m.network) subParts.push(m.network);
 
     const baselineText = baselineSummary(rec.baseline);
+    const measured = !!freshLocal;
     const localText = freshLocal
       ? localSummary(freshLocal) + "（" + core.formatRelative(freshLocal.at) + "）"
       : "尚未在本地探测（点击下方「本地测速」）";
-    const reasonText = "按当前排序方式推荐指数最高（" + rec.score100 + "）。在你的网络下预计最快。" + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "，仍可按你的网络实测重排。");
+    const reasonText = measured
+      ? "在你的网络下实测最快（" + localSummary(freshLocal) + "）。"
+      : "按站点基线预估（作者网络），未实测你的网络；点「本地测速」用你的网络重排。"
+        + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。");
+    const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
 
     const goAuto = goLinkFor(info, null);
     const primaryHref = safeHttp(rec.url);
@@ -485,6 +524,24 @@
 
     const cmdText = core.commandFor(info, rec.url);
 
+    // Decision-first CTA: before any local measurement the green button must
+    // measure first (smartRoute), because the baseline guess is the author's
+    // network, not yours. Once measured, opening the recommended mirror is the
+    // trustworthy default and smart-route is redundant.
+    let actions;
+    if (state.probing) {
+      actions = '<button type="button" class="btn btn-primary" disabled>测速中…<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>' +
+        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「帮我选最快的」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+        '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
+    } else if (!measured) {
+      actions = '<button type="button" class="btn btn-primary" data-action="smart-route" title="先在你自己的网络实测候选，再打开最快的那一个">帮我选最快的（测速后打开）<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>' +
+        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「帮我选最快的」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+        '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
+    } else {
+      actions = '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+        '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
+    }
+
     area.innerHTML =
       '<div class="reco">' +
         '<div class="reco-top">' +
@@ -492,7 +549,7 @@
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
           '<span class="reco-score">推荐指数 <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
-          (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : "") +
+          (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : (!measured ? '<span class="badge badge-unmeasured">按基线预估 · 未实测你的网络</span>' : "")) +
         "</div>" +
         '<div class="reco-title">' +
           '<span class="reco-name">' + esc(m.name || m.host || m.id) + "</span>" +
@@ -504,9 +561,9 @@
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url" title="复制推荐镜像链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-actions">' +
-          '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
-          '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+          actions +
         "</div>" +
+        (changed ? '<div class="reco-change">' + esc(changed.text) + "</div>" : "") +
         (cmdText ? '<div class="reco-cmd">' +
           '<span class="cmd-label">命令</span>' +
           '<code>' + esc(cmdText) + "</code>" +
@@ -867,15 +924,24 @@
     // Never navigate to a non-https target (defense-in-depth): a crafted mirror
     // base could otherwise become a javascript:/data: navigation.
     const dest = safeHttp((rec && rec.url) || "", state.info.full);
+    let navDelay = 900;
     if (rec) {
       const p = state.probes[rec.mirror.id];
       const speedBps = (p && p.speedBps > 0) ? p.speedBps : (rec.baseline && rec.baseline.speedBps > 0 ? rec.baseline.speedBps : 0);
       const speed = speedBps > 0 ? core.formatSpeed(speedBps) : "";
-      toast("已选择 " + (rec.mirror.name || rec.mirror.host || rec.mirror.id) + (speed ? "（预计 " + speed + "）" : "") + "，正在打开…", "ok");
+      const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
+      if (changed) {
+        // The visitor's own network overturned the baseline guess: show the
+        // before/after comparison and give it enough time to read.
+        toast(changed.text + " 正在打开" + (rec.mirror.name || rec.mirror.host || rec.mirror.id) + "…", "ok");
+        navDelay = 2400;
+      } else {
+        toast("已选择 " + (rec.mirror.name || rec.mirror.host || rec.mirror.id) + (speed ? "（预计 " + speed + "）" : "") + "，正在打开…", "ok");
+      }
     } else {
       toast("已选择 GitHub 直连，正在打开…", "ok");
     }
-    setTimeout(function () { window.location.href = dest; }, 900);
+    setTimeout(function () { window.location.href = dest; }, navDelay);
   }
 
   async function probeSingle(id) {
@@ -905,6 +971,9 @@
     state.progress = { done: 0, total: ids.length };
     state.probeStatusText = "";
     state.probingIds = new Set(ids);
+    // Remember the pre-probe recommendation so we can tell the user when their
+    // own network overturns the baseline guess.
+    const beforeRec = state.ranking && state.ranking.recommended ? state.ranking.recommended : null;
     const saveData = connectionInfo().saveData;
     const queue = ids.slice();
     const mirrorsById = new Map(data.mirrors.map(function (m) { return [m.id, m]; }));
@@ -951,6 +1020,25 @@
     state.abort = null;
     state.probingIds = new Set();
     state.progress = { done: completed, total: ids.length };
+
+    // Detect whether the visitor's own network overturned the baseline guess
+    // BEFORE re-rendering, so the comparison note appears in the same paint.
+    const afterRec = state.ranking && state.ranking.recommended ? state.ranking.recommended : null;
+    const afterId = afterRec ? afterRec.mirror.id : null;
+    const beforeId = beforeRec ? beforeRec.mirror.id : null;
+    if (beforeId && afterId && beforeId !== afterId) {
+      const fromName = beforeRec.mirror.name || beforeRec.mirror.host || beforeRec.mirror.id;
+      const toName = afterRec.mirror.name || afterRec.mirror.host || afterRec.mirror.id;
+      state.recoChanged = {
+        fromId: beforeId,
+        toId: afterId,
+        text: changeNoteText(beforeId, fromName, afterId, toName),
+      };
+    } else if (state.recoChanged && state.recoChanged.toId !== afterId) {
+      // The recommendation drifted away from the previously flagged change.
+      state.recoChanged = null;
+    }
+
     rerankAndRender();
 
     if (aborted) {
@@ -1052,11 +1140,13 @@
     filtered.sort(function (a, b) {
       const sa = directorySortStatus(a), sb = directorySortStatus(b);
       if (sa !== sb) return sa - sb;
-      if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
+      const va = (a.baseline && a.baseline.speedBps) || 0;
+      const vb = (b.baseline && b.baseline.speedBps) || 0;
+      if (vb !== va) return vb - va;
       return String(a.name || a.host || "").localeCompare(String(b.name || b.host || ""));
     });
 
-    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按推荐优先排序";
+    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按速度排序";
 
     if (!filtered.length) {
       listEl.innerHTML = '<div class="empty">没有符合筛选条件的镜像。可以放宽状态或来源条件再试。</div>';
@@ -1070,7 +1160,7 @@
     if (state.dirPage < 1) state.dirPage = 1;
     const pageStart = (state.dirPage - 1) * DIR_PAGE_SIZE;
     const pageItems = filtered.slice(pageStart, pageStart + DIR_PAGE_SIZE);
-    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按推荐优先排序";
+    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按速度排序";
 
     listEl.innerHTML = pageItems.map(function (m) {
       const b = m.baseline || null;

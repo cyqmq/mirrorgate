@@ -1573,6 +1573,24 @@ details[open] .deploy-chevron {
   50% { opacity: 0.55; }
 }
 
+.badge-unmeasured {
+  border-color: transparent;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.reco-change {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--warn-strong, #b98a1e);
+  border-left-width: 3px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 .reco-cmd {
   display: flex;
   align-items: center;
