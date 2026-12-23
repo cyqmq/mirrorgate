@@ -1,12 +1,21 @@
 # MirrorGate Globalping baseline refresh.
 #
 # Runs the two-stage baseline (Worker /_precheck reachability gate + Globalping
-# mainland-China fine measurement), commits the refreshed
+# region-aware mainland-China fine measurement), commits the refreshed
 # site/data/mirrors.json + edge/src/mirrors.generated.js, and (if a
 # CLOUDFLARE_API_TOKEN secret is configured) redeploys static + go. Worker.
 #
+# Cadence: every 6 hours. The console flags a baseline older than 24h as
+# "可能已过期" (bad at 72h), and mirror availability genuinely changes on the
+# timescale of hours, so a daily refresh would leave the snapshot right at the
+# staleness boundary. One full run is ~39 measurements (one POST per mirror,
+# every region covered in a single POST), far below the anonymous Globalping
+# limit of 250/hour, so a 6h cadence costs nothing and keeps every mirror's
+# baseline under ~6h old. --wait-quota rides out the hourly window if a run
+# happens to hit it, instead of committing a partial snapshot.
+#
 # Secrets:
-#   GLOBALPING_TOKEN       optional; anonymous Globalping is heavily rate limited
+#   GLOBALPING_TOKEN       optional; lifts the anonymous Globalping rate limit
 #                          (free token: https://globalping.io -> account -> API)
 #   CLOUDFLARE_API_TOKEN   optional; enables the deploy steps
 #   WORKER_BASE            optional; default https://go.clc.ccwu.cc
@@ -14,7 +23,8 @@ name: Globalping baseline refresh
 
 on:
   schedule:
-    - cron: "15 3 * * *"
+    # every 6 hours: 03:15 / 09:15 / 15:15 / 21:15 UTC
+    - cron: "15 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,7 +44,7 @@ jobs:
         env:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
           WORKER_BASE: ${{ secrets.WORKER_BASE || 'https://go.clc.ccwu.cc' }}
-        run: node scripts/globalping-baseline.mjs
+        run: node scripts/globalping-baseline.mjs --wait-quota
 
       - name: Commit data snapshot
         run: |
