@@ -12,6 +12,7 @@
   const PROBE_CONCURRENCY = 4;
   const STRATEGY_KEY = "mirrorgate:strategy";
   const AUTOPROBE_KEY = "mirrorgate:autoprobe";
+  const RECOGO_KEY = "mirrorgate:recogo";
 
   const state = {
     data: null,
@@ -29,6 +30,7 @@
     deepLinkHandled: false,
     warmupDone: false,
     autoProbeAll: false,
+    recoGo: true,
     goProbeMode: false,
     probeN: 8,
     probeTimeout: 4500,
@@ -472,7 +474,6 @@
     const m = rec.mirror;
     const now = Date.now();
     const freshLocal = core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS);
-    const target = safeHttp(rec.url);
     const subParts = [core.mirrorKindLabel(m.style)];
     const sources = m.sources || [];
     if (sources.includes("mirrorgate")) subParts.push("本站精选");
@@ -486,6 +487,9 @@
     const reasonText = "策略「" + ranking.strategyLabel + "」下综合得分最高（" + rec.score100 + " 分）。权重：" + core.weightSummary(ranking.effectiveStrategy) + "。";
 
     const go = goLinkFor(info, m.id);
+    const goAuto = goLinkFor(info, null);
+    const useGoReco = state.recoGo && goAuto.kind === "worker";
+    const primaryHref = safeHttp(primaryRecoHref()) || safeHttp(rec.url);
     const goLabel = go.kind === "worker" ? "分享短链（go. Worker 302）" : "静态分享短链（浏览器跳转预览）";
     const goHint = go.kind === "worker"
       ? "由已配置的 go. Worker 返回 302；via 参数让 Worker 复用这里的推荐镜像。"
@@ -506,21 +510,28 @@
           '<span class="reco-sub">' + esc(subParts.join(" · ")) + "</span>" +
         "</div>" +
         '<div class="urlbar">' +
-          "<code>" + esc(rec.url) + "</code>" +
-          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url" title="复制镜像链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+          "<code>" + esc(primaryHref) + "</code>" +
+          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url" title="' + esc(useGoReco ? "复制 go. 自动路由链接" : "复制镜像链接") + '"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-actions">' +
-          '<a class="btn btn-primary" href="' + esc(target) + '" target="_blank" rel="noopener noreferrer">打开镜像链接<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+          '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">' + esc(useGoReco ? "打开 go. 自动路由" : "打开镜像链接") + '<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
           '<button type="button" class="btn" data-action="copy-reco" data-kind="cmd" title="' + esc(cmdText) + '"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>复制命令</button>' +
           '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         "</div>" +
-        '<div class="golink-row" title="' + esc(goHint) + '">' +
-          '<span class="golink-label">' + esc(goLabel) + "</span>" +
-          '<span class="golink-code">' + esc(go.href) + "</span>" +
-          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享短链"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
-        "</div>" +
-        (go.kind === "worker"
-          ? '<label class="golink-opt"><input type="checkbox" data-action="go-probe-toggle"' + (state.goProbeMode ? " checked" : "") + '> 探测页模式（不带 via，访问者自行测速）</label>' +
+        (useGoReco
+          ? '<div class="golink-row" title="当前推荐的具体镜像站地址；该站若失效，go. 自动路由会改选其它镜像。">' +
+              '<span class="golink-label">当前具体镜像（推荐 #1，可能随镜像失效）</span>' +
+              '<span class="golink-code">' + esc(rec.url) + "</span>" +
+              '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url-mirror" title="复制具体镜像链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+            "</div>"
+          : '<div class="golink-row" title="' + esc(goHint) + '">' +
+              '<span class="golink-label">' + esc(goLabel) + "</span>" +
+              '<span class="golink-code">' + esc(go.href) + "</span>" +
+              '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享短链"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+            "</div>") +
+        (goAuto.kind === "worker"
+          ? '<label class="golink-opt"><input type="checkbox" data-action="reco-go-toggle"' + (state.recoGo ? " checked" : "") + '> 推荐用 go. 自动路由（每次解析当前最佳）</label>' +
+            '<label class="golink-opt"><input type="checkbox" data-action="go-probe-toggle"' + (state.goProbeMode ? " checked" : "") + '> 携带测速参数（候选/超时）</label>' +
             '<span class="golink-opts" data-probe-opts' + (state.goProbeMode ? "" : " hidden") + ">" +
               '<label>候选 <select data-action="go-probe-n">' + probeNOptions(state.probeN) + "</select></label>" +
               '<label>超时 <select data-action="go-probe-timeout">' + probeTimeoutOptions(state.probeTimeout) + "</select></label>" +
@@ -1204,10 +1215,28 @@
     if (kind === "direct") return state.info.full;
     if (!ranking || !ranking.recommended) return "";
     const rec = ranking.recommended;
-    if (kind === "url") return rec.url;
+    if (kind === "url") return primaryRecoHref() || rec.url;
+    if (kind === "url-mirror") return rec.url;
     if (kind === "cmd") return core.commandFor(state.info, rec.url);
     if (kind === "go") return goLinkFor(state.info, rec.mirror.id).href;
     return "";
+  }
+
+  /**
+   * The primary recommended URL. When "推荐用 go. 自动路由" is on (default)
+   * this is the stable go.<domain> link with via=auto, which the edge Worker
+   * re-resolves to the current best mirror on every visit (probe page for
+   * browsers, instant 302 for curl/CLI). Otherwise it is the concrete mirror
+   * URL for the current recommendation.
+   */
+  function primaryRecoHref() {
+    const rec = state.ranking && state.ranking.recommended;
+    if (!rec) return "";
+    if (state.recoGo) {
+      const g = goLinkFor(state.info, null);
+      if (g.kind === "worker") return g.href;
+    }
+    return rec.url;
   }
 
   /* ---------- Events ---------- */
@@ -1276,6 +1305,10 @@
     } else if (action === "go-probe-toggle") {
       state.goProbeMode = !!t.checked;
       persistGoSettings();
+      renderReco();
+    } else if (action === "reco-go-toggle") {
+      state.recoGo = !!t.checked;
+      try { localStorage.setItem(RECOGO_KEY, state.recoGo ? "go" : "mirror"); } catch (e) { /* storage may be blocked */ }
       renderReco();
     } else if (action === "retry") {
       loadData();
@@ -1366,6 +1399,11 @@
     try {
       const a = localStorage.getItem(AUTOPROBE_KEY);
       state.autoProbeAll = a === "all";
+    } catch (e) { /* localStorage unavailable */ }
+    try {
+      const r = localStorage.getItem(RECOGO_KEY);
+      if (r === "mirror") state.recoGo = false;
+      else state.recoGo = true;
     } catch (e) { /* localStorage unavailable */ }
     try {
       const s = JSON.parse(localStorage.getItem("mirrorgate:go-probe") || "null");

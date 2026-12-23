@@ -260,7 +260,7 @@ MirrorGate 同时提供一个**公开路由控制台**（`site/`）与一个 **`
 | --- | --- |
 | 粘贴解析 | 识别 `github.com` / `raw.githubusercontent.com` / `gist` / `codeload` / `api` 等主机与 URL 类型（release / archive / raw / git / web / gist / codeload / api / other） |
 | 候选排序 | 按内置基线评分排序；`release`/`archive`/`codeload` 用速度权重，其余用延迟权重；浏览器内再做一次本地探测修正 |
-| 推荐卡片 | 给出最优镜像 URL、复制按钮、`curl`/`git clone` 命令、`go.` 短链、直连对照 |
+| 推荐卡片 | 默认给出 **go. 自动路由链接**（`go.<域名>/owner/repo?via=auto`，每次访问重新解析到当前最佳镜像；浏览器走测速页、CLI 立即 302），可切回具体镜像 URL；另含 `curl`/`git clone` 命令与直连对照 |
 | 候选列表 | 每个候选的实测延迟/吞吐/健康/来源/状态，以及“不可用/熔断/不支持”原因 |
 | 本地探测 | 打开页面自动按你的网络实测 Top 8（并发 4、256 KiB 速度采样），结果缓存 15 分钟、限流镜像冷却 10 分钟；「一键测速（全部）」手动扩展到全部候选；`saveData`/`2g` 连接跳过速度采样 |
 | 镜像目录 | 展示全部镜像、基线时间戳与过期警告（>24h 黄色、>72h 红色） |
