@@ -5,13 +5,15 @@
 # site/data/mirrors.json + edge/src/mirrors.generated.js, and (if a
 # CLOUDFLARE_API_TOKEN secret is configured) redeploys static + go. Worker.
 #
-# Cadence: hourly. The console flags a baseline older than 24h as
-# "可能已过期" (bad at 72h), and mirror availability genuinely changes on the
-# timescale of hours. One full run is ~39 measurements (one POST per mirror,
-# every region covered in a single POST), far below the anonymous Globalping
-# limit of 250/hour, so an hourly run costs nothing and keeps every mirror's
-# baseline under ~1h old. --wait-quota rides out the hourly window if a run
-# happens to hit it, instead of committing a partial snapshot.
+# Cadence: hourly, rotating a 10-mirror batch by the UTC hour so a full pass
+# over all mirrors completes every 4 hours. The console flags a baseline older
+# than 24h as "可能已过期" (bad at 72h), so 4h per-mirror freshness is ample.
+# Why not a full run every hour: the anonymous Globalping quota is ~250
+# probe-locations/hour and one mirror uses ~20 (all seven regions in a single
+# POST), so ~12 mirrors fit per hour — a 39-mirror pass needs ~780 and would
+# only refresh the first dozen every hour while the rest went stale. A free
+# GLOBALPING_TOKEN lifts the limit enough for a true full hourly pass.
+# --wait-quota rides out the hourly window if a batch is interrupted.
 #
 # Secrets:
 #   GLOBALPING_TOKEN       optional; lifts the anonymous Globalping rate limit
@@ -43,7 +45,15 @@ jobs:
         env:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
           WORKER_BASE: ${{ secrets.WORKER_BASE || 'https://go.clc.ccwu.cc' }}
-        run: node scripts/globalping-baseline.mjs --wait-quota
+        run: |
+          # Anonymous Globalping quota is ~250 probe-locations/hour and one
+          # mirror uses ~20 (all regions in one POST), so ~12 mirrors fit per
+          # hour. Rotate a 10-mirror batch by the UTC hour so a full pass over
+          # all mirrors completes every 4 hours (offset = (hour % 4) * 10), and
+          # --wait-quota rides out the hourly window if the batch is interrupted.
+          OFFSET=$(( ( $(date -u +%H) % 4 ) * 10 ))
+          echo "batch offset=$OFFSET limit=10"
+          node scripts/globalping-baseline.mjs --limit 10 --offset "$OFFSET" --wait-quota
 
       - name: Commit data snapshot
         run: |
