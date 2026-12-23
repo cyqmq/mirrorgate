@@ -181,6 +181,8 @@ addEventListener("fetch", (event) => {
 });
 ```
 
+仓库已提供现成适配器：**`edge/edgeone-entry.js`**（从 `./src/worker.js` 导入 `handleRequest`）。
+
 > 若 EdgeOne 运行时不支持 `import`，可先用 esbuild 把 `worker.js` 打包成单文件再作为边缘函数上传（`npx esbuild edge/src/worker.js --bundle --format=esm`），再包一层 `addEventListener("fetch", …)`。
 
 ### 5.4 绑定自定义域名
