@@ -313,7 +313,7 @@
       <div class="deploy-note">
         <div>
           <h3>当前部署状态</h3>
-          <p id="deploy-state">静态站可以直接打开；<code>go.</code> 短链需要在 <code>site/site-config.js</code> 里填入 <code>goBase</code> 并部署 <code>edge/</code> Worker 后生效。未配置时，控制台会退回到静态 <code>go.html</code> 在浏览器内跳转（仅用于预览，不是服务端 302）。</p>
+          <p id="deploy-state"><code>go.</code> 短链由部署在 Cloudflare 的 <code>edge/</code> Worker 提供（HTTP 302）。控制台会自动按当前主机选择 <code>go.&lt;域名&gt;</code>：在 <code>mirror.&lt;域名&gt;</code> 上生成对应的 <code>go.&lt;域名&gt;</code>，GitHub Pages 等其它来源使用 <code>site-config.js</code> 的 <code>goBaseFallback</code>。可显式用 <code>goBase</code> 覆盖；都为空时退回静态 <code>go.html</code> 预览跳转。</p>
         </div>
         <div class="deploy-links">
           <a class="btn btn-ghost btn-sm" href="https://github.com/cyqmq/mirrorgate" target="_blank" rel="noopener noreferrer"><span>项目源码</span><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>

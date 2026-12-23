@@ -57,7 +57,17 @@
 
   function configuredGoBase() {
     const b = String(cfg.goBase || "").trim();
-    return /^https?:\/\//i.test(b) ? b : "";
+    if (/^https?:\/\//i.test(b)) return b;
+    // Auto-derive from the page host so each mirror.<domain> pairs with its own
+    // go.<domain>; on a go.<domain> host use the current origin.
+    try {
+      const h = String(window.location.hostname || "").toLowerCase();
+      if (h.indexOf("mirror.") === 0 && h.length > 7) return "https://go." + h.slice(7);
+      if (h.indexOf("go.") === 0) return window.location.origin;
+    } catch (e) { /* fall through */ }
+    // GitHub Pages / unknown hosts: use the configured canonical go.<domain>.
+    const fb = String(cfg.goBaseFallback || "").trim();
+    return /^https?:\/\//i.test(fb) ? fb : "";
   }
 
   function connectionInfo() {

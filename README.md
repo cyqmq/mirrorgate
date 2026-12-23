@@ -315,13 +315,17 @@ npx wrangler deploy            # 需要 Cloudflare 账号与 token
 
 ```js
 window.MIRRORGATE_CONFIG = {
-  goBase: "",                 // 例如 "https://go.example.com"；留空时“go 短链”退化为 go.html 静态预览
+  // 显式 go.<域名> 基址；留空则按当前主机自动推导：
+  //   mirror.<域名> -> https://go.<域名>，go.<域名> -> 当前源
+  goBase: "",
+  // GitHub Pages 等无法推导时使用的兜底 go.<域名>
+  goBaseFallback: "https://go.clc.ccwu.cc",
   repoUrl: "https://github.com/cyqmq/mirrorgate",
   hiwikiUrl: "https://git.hiwiki.org/zh-CN/mirrors",
 };
 ```
 
-当 `goBase` 为空时，页面生成的 `go.` 链接指向同站的 `go.html?url=...&via=...`，这是一个**纯前端预览跳转**（不做真实 302），用于在尚未部署 Worker 时先行体验；配置了 `goBase` 后则直接给出 `https://go.<域名>/<路径>?via=...`。
+`goBase` 为空时会按主机自动推导：在 `mirror.<域名>` 页面上生成的 `go.` 链接指向对应的 `go.<域名>`，GitHub Pages 等其它来源用 `goBaseFallback`；只有两者都为空时，`go.` 链接才退化为同站 `go.html?url=...&via=...` 的**纯前端预览跳转**（不做真实 302）。
 
 ### 本地预览与测试
 
