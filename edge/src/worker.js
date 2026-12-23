@@ -16,11 +16,15 @@ import { parseGoRequest, resolveTarget, countUsableMirrors, DIRECT_URL } from ".
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 const EXPOSE_HEADERS = "X-MirrorGate-Mirror, X-MirrorGate-Mode, X-MirrorGate-Kind, X-MirrorGate-Reason";
-// Successful 302s are deterministic for a given (path, via). Cache them at the
-// Cloudflare edge (and in browsers) so repeat go.<domain> clicks never invoke
-// the Worker. The free tier bills per request (shared across the account), so
-// this is the single biggest quota saver. Staleness is bounded to 5 minutes;
-// a mirror-list redeploy changes the bundle, and the console re-probes locally.
+// Successful 302s are deterministic for a given (path, via), so let BROWSERS
+// cache them: repeat clicks of the same go.<domain> link within 5 minutes are
+// served from the browser HTTP cache and never re-invoke the Worker. This is
+// the single biggest quota saver available in code. Note: Cloudflare does NOT
+// CDN-cache top-level Worker responses (verified: a Cache Everything rule on
+// the zone still yields no cf-cache-status for this route, unlike static
+// assets), and the Cache API does not help because it still invokes the Worker
+// to look up the entry. Staleness is bounded to 5 minutes; a mirror-list
+// redeploy changes the bundle, and the console re-probes locally.
 const REDIRECT_CACHE_CONTROL = "public, max-age=300";
 
 function baseHeaders() {

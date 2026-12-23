@@ -285,7 +285,7 @@ go run ./cmd/sitegen -hiwiki-file site/data/hiwiki-fallback.json
 | `GET /?url=<encoded>&via=...` | 供 `raw.githubusercontent.com` 等非 `github.com` 主机使用 |
 | `GET /<host>/<path>` | 显式指定 GitHub 主机（如 `/raw.githubusercontent.com/o/r/main/x`） |
 | `?via=<id|host|direct|auto>` | 强制指定镜像 / 直连 / 自动 |
-| 安全 | 只接受 GitHub 白名单主机；拒绝凭据、非默认端口、非 http(s)、超长 URL；`Referrer-Policy: no-referrer`、CORS `*`；成功的 302 用 `Cache-Control: public, max-age=300` 让 Cloudflare 边缘/浏览器缓存 |
+| 安全 | 只接受 GitHub 白名单主机；拒绝凭据、非默认端口、非 http(s)、超长 URL；`Referrer-Policy: no-referrer`、CORS `*`；成功的 302 用 `Cache-Control: public, max-age=300` 让**浏览器**缓存 5 分钟（同一 `go.<域名>/<路径>?via=...` 的重复点击不再调用 Worker） |
 | `/_health` | JSON：镜像数、可用数、数据版本 |
 | `/robots.txt` | `Disallow: /` |
 | `OPTIONS` / 其它方法 | 204 预检 / 405 |
@@ -299,7 +299,7 @@ npx wrangler deploy            # 需要 Cloudflare 账号与 token
 # 然后在 Workers -> mirrorgate-go -> Settings -> Domains & Routes 添加 go.<域名>
 ```
 
-> Worker 免费额度按官方文档约为 10 万请求/天、10 ms CPU、50 个子请求/连接（**账户内所有 Worker 共享**）。本 Worker 只做字符串解析与 302：CPU 仅几微秒、0 个子请求、0 KV，额度瓶颈是**请求数**而非 CPU。因此成功的 302 用 `public, max-age=300` 缓存，同一 `go.<域名>/<路径>?via=...` 的重复点击由边缘/浏览器直接返回，不占用 Worker 调用；WASM 对此无益（CPU 本就趋零、无法减少请求数），不必引入。**不要**把 Worker 当作大文件 CDN（Range/重定向/滥用风险）。
+> Worker 免费额度按官方文档约为 10 万请求/天、10 ms CPU、50 个子请求/连接（**账户内所有 Worker 共享**）。本 Worker 只做字符串解析与 302：CPU 仅几微秒、0 个子请求、0 KV，额度瓶颈是**请求数**而非 CPU。因此成功的 302 用 `Cache-Control: public, max-age=300` 让**浏览器**缓存 5 分钟，同一 `go.<域名>/<路径>?via=...` 的重复点击不占用 Worker 调用。实测表明 Cloudflare **不会 CDN 缓存顶层 Worker 响应**（即使给 zone 配 Cache Everything 规则，该路由也始终无 `cf-cache-status`，而静态资源有 `HIT`），Cache API 也无济于事（命中前仍会调用 Worker）；所以 `go.<域名>` 每次重定向都会计一次 Worker 调用，但量级很小、且 10 万/天的预算对个人项目很宽裕。WASM 对节省额度无益（CPU 本就趋零、无法减少请求数），不必引入。**不要**把 Worker 当作大文件 CDN（Range/重定向/滥用风险）。
 
 ### 双宿主与域名
 
