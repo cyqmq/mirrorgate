@@ -11,6 +11,7 @@
   const BATCH_LIMIT = 8;
   const PROBE_CONCURRENCY = 4;
   const STRATEGY_KEY = "mirrorgate:strategy";
+  const PROBE_RANGE_KEY = "mirrorgate:probe-range";
   const DIR_PAGE_SIZE = 12;
 
   const state = {
@@ -30,6 +31,7 @@
     deepLinkHandled: false,
     warmupDone: false,
     dirPage: 1,
+    probeRange: "8",
   };
 
   function esc(v) {
@@ -80,7 +82,7 @@
   }
 
   function probeNoteText() {
-    return "本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    return "本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。范围由「前 8 个 / 全部」下拉控制；智能路由固定只测前 8 个。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
   }
 
   /* ---------- Data loading ---------- */
@@ -430,8 +432,10 @@
         title = "当前没有可用的候选镜像";
         desc = "支持这类链接的 " + total + " 个候选在最近一次基线中都被标记为不可用或被限流。部分镜像可能只对特定网络限流：可以点击“本地测速”在你自己的网络下重试，或直接使用 GitHub。";
       }
+      const all = state.probeRange === "all";
+      const probeLabel = all ? "本地测速全部候选" : "本地测速前 " + Math.min(BATCH_LIMIT, total) + " 个候选";
       const probeBtn = total > 0
-        ? '<button type="button" class="btn btn-ghost" data-action="probe-batch"' + (state.probing ? " disabled" : "") + '><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>本地测速前 ' + Math.min(BATCH_LIMIT, total) + " 个候选</button>"
+        ? '<button type="button" class="btn btn-ghost" data-action="probe-batch"' + (state.probing ? " disabled" : "") + '><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>' + esc(probeLabel) + "</button>"
         : "";
       area.innerHTML = '<div class="reco-fallback">' +
         '<span class="fallback-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>' +
@@ -703,28 +707,29 @@
   function renderProbeControls() {
     const btn = $("probe-btn");
     const labelEl = $("probe-btn-label");
-    const allBtn = $("probe-all-btn");
-    const allLabelEl = $("probe-all-label");
     const cancel = $("probe-cancel");
     const statusEl = $("probe-status");
     const noteEl = $("probe-note");
     const progress = $("probe-progress");
+    const rangeSel = $("probe-range");
     if (!btn || !labelEl || !cancel || !statusEl || !noteEl) return;
 
+    const all = state.probeRange === "all";
     const items = state.ranking && state.info && !state.info.directOnly ? state.ranking.items : [];
-    const batchCount = Math.min(BATCH_LIMIT, items.length);
-    const enabled = !state.probing && !!state.data && batchCount > 0;
+    const count = all ? (state.data ? state.data.mirrors.filter(function (m) { return !m.offlineSince; }).length : 0) : Math.min(BATCH_LIMIT, items.length);
+    const enabled = !state.probing && !!state.data && count > 0;
     btn.disabled = !enabled;
-    labelEl.textContent = state.probing ? "探测中…" : (batchCount > 0 ? "本地测速前 " + batchCount + " 个候选" : "本地测速");
+    labelEl.textContent = state.probing ? "探测中…" : "本地测速";
     btn.title = state.probing
       ? "正在探测中"
       : (!state.data
           ? "镜像目录尚未加载完成，暂时无法测速"
-          : (batchCount === 0 ? "没有支持该链接类型的候选可测速" : "在本地浏览器实测前 " + batchCount + " 个候选（约 256 KiB/个）"));
-    if (allBtn && allLabelEl) {
-      allBtn.disabled = state.probing || !state.data;
-      allLabelEl.textContent = state.probing ? "测速中…" : "一键测速（全部）";
-      allBtn.title = state.probing ? "正在探测中" : (state.data ? "在本地浏览器实测全部候选（约 256 KiB/个）" : "镜像目录尚未加载完成，暂时无法测速");
+          : (count === 0
+              ? (all ? "没有可探测的候选镜像" : "没有支持该链接类型的候选可测速")
+              : "在本地浏览器实测" + (all ? "全部候选" : "前 " + count + " 个候选") + "（约 256 KiB/个）"));
+    if (rangeSel) {
+      rangeSel.value = state.probeRange;
+      rangeSel.disabled = state.probing || !state.data;
     }
     cancel.hidden = !state.probing;
     if (progress) {
@@ -765,33 +770,41 @@
     return "";
   }
 
-  async function startBatchProbe() {
+  async function startLocalProbe() {
     if (state.probing) return;
-    if (!state.data || !state.ranking || !state.info || state.info.directOnly) return;
-    const top = state.ranking.items.slice(0, BATCH_LIMIT);
-    if (!top.length) {
-      setProbeStatus("没有可探测的候选镜像。");
+    if (!state.data) return;
+    const all = state.probeRange === "all";
+    const pool = all
+      ? state.data.mirrors.filter(function (m) { return !m.offlineSince; })
+      : (state.ranking && state.info && !state.info.directOnly
+          ? state.ranking.items.slice(0, BATCH_LIMIT).map(function (it) { return it.mirror; })
+          : []);
+    if (!pool.length) {
+      setProbeStatus(all ? "没有可探测的候选镜像。" : "没有可探测的候选镜像（先粘贴一个 GitHub 链接）。");
       return;
     }
     const now = Date.now();
     const targets = [];
     let skippedBackoff = 0;
-    for (const item of top) {
-      const reason = skipReason(item.mirror.id, now);
+    for (const m of pool) {
+      const reason = skipReason(m.id, now);
       if (reason === "backoff") {
         skippedBackoff += 1;
         continue;
       }
       if (reason === "recent") continue;
-      targets.push(item.mirror.id);
+      targets.push(m.id);
     }
     if (!targets.length) {
+      const scope = all ? "全部候选" : "前 " + pool.length + " 个候选";
       setProbeStatus(skippedBackoff > 0
-        ? "前 " + top.length + " 个候选刚刚探测过，或正处于限流冷却（10 分钟）中，暂不重复请求；已有本地结果仍然有效。"
-        : "前 " + top.length + " 个候选刚刚探测过（1 分钟内），已有本地结果仍然有效。");
+        ? scope + "刚刚探测过，或正处于限流冷却（10 分钟）中，暂不重复请求；已有本地结果仍然有效。"
+        : scope + "刚刚探测过（1 分钟内），已有本地结果仍然有效。");
       return;
     }
-    await runProbes(targets, "batch");
+    setProbeStatus("正在本地测速" + (all ? "全部 " + targets.length + " 个" : "前 " + targets.length + " 个") + "候选…");
+    renderProbeControls();
+    await runProbes(targets, all ? "all" : "batch");
   }
 
   /**
@@ -853,27 +866,6 @@
       return;
     }
     await runProbes([id], "single");
-  }
-
-  /** Probe every candidate in the catalog (excluding offline/backoff). */
-  async function startProbeAll() {
-    if (state.probing) return;
-    if (!state.data) return;
-    const now = Date.now();
-    const ids = [];
-    for (const m of state.data.mirrors) {
-      if (m.offlineSince) continue;
-      const reason = skipReason(m.id, now);
-      if (reason === "backoff" || reason === "recent") continue;
-      ids.push(m.id);
-    }
-    if (!ids.length) {
-      setProbeStatus("没有可探测的候选镜像（或全部处于限流冷却）。");
-      return;
-    }
-    setProbeStatus("正在一键测速全部 " + ids.length + " 个候选…");
-    renderProbeControls();
-    await runProbes(ids, "all");
   }
 
   async function runProbes(ids, source) {
@@ -1247,7 +1239,7 @@
     } else if (action === "probe-cand") {
       probeSingle(t.dataset.id);
     } else if (action === "probe-batch") {
-      startBatchProbe();
+      startLocalProbe();
     } else if (action === "smart-route") {
       smartRoute();
     } else if (action === "dir-page") {
@@ -1304,9 +1296,13 @@
       });
     }
 
-    $("probe-btn").addEventListener("click", function () { startBatchProbe(); });
-    const allBtn = $("probe-all-btn");
-    if (allBtn) allBtn.addEventListener("click", function () { startProbeAll(); });
+    $("probe-btn").addEventListener("click", function () { startLocalProbe(); });
+    const rangeSel = $("probe-range");
+    if (rangeSel) rangeSel.addEventListener("change", function () {
+      state.probeRange = rangeSel.value === "all" ? "all" : "8";
+      try { localStorage.setItem(PROBE_RANGE_KEY, state.probeRange); } catch (e) { /* storage may be blocked */ }
+      renderProbeControls();
+    });
     $("probe-cancel").addEventListener("click", function () {
       if (state.abort) {
         state.abort.abort();
@@ -1339,6 +1335,10 @@
       if (saved && core.STRATEGIES[saved]) state.strategy = saved;
     } catch (e) { /* localStorage unavailable */ }
     state.probes = probeLib.loadCache(window.localStorage);
+    try {
+      const r = localStorage.getItem(PROBE_RANGE_KEY);
+      if (r === "all") state.probeRange = "all";
+    } catch (e) { /* localStorage unavailable */ }
     updateStrategyUI();
     if (isHttpUrl(cfg.repoUrl)) {
       const repo = $("repo-link");

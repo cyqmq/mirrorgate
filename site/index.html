@@ -154,10 +154,13 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
                 <span id="probe-btn-label">本地测速</span>
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" id="probe-all-btn">
-                <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
-                <span id="probe-all-label">一键测速（全部）</span>
-              </button>
+              <label class="probe-range">
+                <span class="sr-only">本地测速范围</span>
+                <select id="probe-range" aria-label="本地测速范围">
+                  <option value="8">前 8 个</option>
+                  <option value="all">全部</option>
+                </select>
+              </label>
               <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel" hidden>
                 <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
                 <span>停止</span>
@@ -167,7 +170,7 @@
           <p class="probe-line">
             <progress id="probe-progress" max="1" value="0" hidden></progress>
             <span id="probe-status" role="status" aria-live="polite"></span>
-            <span class="probe-note" id="probe-note">本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。限流（429/403）的镜像进入 10 分钟冷却。</span>
+            <span class="probe-note" id="probe-note">本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。范围由「前 8 个 / 全部」下拉控制；智能路由固定只测前 8 个。限流（429/403）的镜像进入 10 分钟冷却。</span>
           </p>
 
           <div class="list-head cand-head" aria-hidden="true">
