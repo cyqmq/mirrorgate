@@ -78,13 +78,15 @@ jobs:
           fi
 
       - name: Deploy static console
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        # `secrets` is not allowed in an `if:` — read it into this step's env
+        # and test env.CLOUDFLARE_API_TOKEN instead. Empty (unset) -> skip.
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy
 
       - name: Deploy go. Worker
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy --config edge/wrangler.toml
