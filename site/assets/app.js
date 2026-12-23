@@ -11,8 +11,7 @@
   const BATCH_LIMIT = 8;
   const PROBE_CONCURRENCY = 4;
   const STRATEGY_KEY = "mirrorgate:strategy";
-  const AUTOPROBE_KEY = "mirrorgate:autoprobe";
-  const RECOGO_KEY = "mirrorgate:recogo";
+  const DIR_PAGE_SIZE = 12;
 
   const state = {
     data: null,
@@ -30,11 +29,7 @@
     ranking: null,
     deepLinkHandled: false,
     warmupDone: false,
-    autoProbeAll: false,
-    recoGo: true,
-    goProbeMode: false,
-    probeN: 8,
-    probeTimeout: 4500,
+    dirPage: 1,
   };
 
   function esc(v) {
@@ -85,8 +80,7 @@
   }
 
   function probeNoteText() {
-    const range = state.autoProbeAll ? "全部候选" : "前 8 个候选";
-    return "打开页面会自动实测" + range + "（约 256 KiB/个，结果只存本机 15 分钟），粘贴链接后即可按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    return "本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
   }
 
   /* ---------- Data loading ---------- */
@@ -110,6 +104,7 @@
       }
       if (state.dataAbort !== abort) return; // a newer load superseded us
       state.data = data;
+      state.dirPage = 1;
       setParseMessage("", "error");
     } catch (err) {
       if (abort.signal.aborted || state.dataAbort !== abort) return;
@@ -131,7 +126,6 @@
         }
       } catch (e) { /* malformed query is simply ignored */ }
     }
-    autoProbeWarmup();
   }
 
   function renderFreshness() {
@@ -317,7 +311,11 @@
       ? "自动：按链接类型自动选权重（下载类偏速度，其余偏延迟）。"
       : (core.STRATEGIES[state.strategy] ? core.STRATEGIES[state.strategy].hint + "。" : "");
     if (state.ranking) {
-      hintEl.textContent = baseHint + " 实际采用「" + state.ranking.strategyLabel + "」权重（" + core.weightSummary(state.ranking.effectiveStrategy) + "）。";
+      // "自动" is the mode; explain which weights it resolved to for THIS link
+      // so the control and the explanation never look contradictory.
+      hintEl.textContent = state.strategy === "auto"
+        ? "自动：按链接类型自动选权重（下载类偏速度，其余偏延迟）。本链接类型按「" + state.ranking.strategyLabel + "」权重计分。"
+        : baseHint;
     } else {
       hintEl.textContent = baseHint;
     }
@@ -385,45 +383,13 @@
     return s;
   }
 
-  function selOpt(value, label, current) {
-    return '<option value="' + value + '"' + (value === current ? " selected" : "") + ">" + label + "</option>";
-  }
-
-  function probeNOptions(cur) {
-    return [3, 5, 8].map(function (v) { return selOpt(v, v + " 个", cur); }).join("");
-  }
-
-  function probeTimeoutOptions(cur) {
-    return [[3000, "3 秒"], [4500, "4.5 秒"], [6000, "6 秒"], [8000, "8 秒"]]
-      .map(function (p) { return selOpt(p[0], p[1], cur); }).join("");
-  }
-
   function goLinkFor(info, id) {
     const link = core.buildGoLink(configuredGoBase(), info, id);
     let href = link.href;
     try {
       href = new URL(link.href, location.href).href;
     } catch (e) { /* keep raw href */ }
-    // Probe-page mode: drop the explicit via so the go. Worker serves an inline
-    // page that measures each VISITOR's own latency and picks the fastest one.
-    if (state.goProbeMode && link.kind === "worker") {
-      try {
-        const u = new URL(href);
-        u.searchParams.set("via", "auto");
-        u.searchParams.set("probeN", String(state.probeN));
-        u.searchParams.set("probeTimeout", String(state.probeTimeout));
-        href = u.href;
-      } catch (e) { /* keep the via link */ }
-    }
     return { kind: link.kind, href: href };
-  }
-
-  function persistGoSettings() {
-    try {
-      localStorage.setItem("mirrorgate:go-probe", JSON.stringify({
-        on: state.goProbeMode, n: state.probeN, timeout: state.probeTimeout,
-      }));
-    } catch (e) { /* storage may be blocked */ }
   }
 
   function renderReco() {
@@ -492,16 +458,13 @@
     const localText = freshLocal
       ? localSummary(freshLocal) + "（" + core.formatRelative(freshLocal.at) + "）"
       : "尚未在本地探测（点击“本地测速”或对单个镜像点击“测速”）";
-    const reasonText = "策略「" + ranking.strategyLabel + "」下综合得分最高（" + rec.score100 + " 分）。权重：" + core.weightSummary(ranking.effectiveStrategy) + "。";
+    const reasonText = "在「" + ranking.strategyLabel + "」策略下得分最高（" + rec.score100 + " / 100）。";
 
-    const go = goLinkFor(info, m.id);
     const goAuto = goLinkFor(info, null);
-    const useGoReco = state.recoGo && goAuto.kind === "worker";
-    const primaryHref = safeHttp(primaryRecoHref()) || safeHttp(rec.url);
-    const goLabel = go.kind === "worker" ? "分享短链（go. Worker 302）" : "静态分享短链（浏览器跳转预览）";
-    const goHint = go.kind === "worker"
-      ? "由已配置的 go. Worker 返回 302；via 参数让 Worker 复用这里的推荐镜像。"
-      : "尚未配置 goBase：此链接指向静态 go.html，由浏览器读取同一份镜像数据后跳转，仅用于预览，不是服务端 302。";
+    const primaryHref = safeHttp(rec.url);
+    const goHint = goAuto.kind === "worker"
+      ? "go. Worker 返回 302：打开时按访问者当前网络再选一次最佳镜像，适合分享给他人。"
+      : "静态 go.html 预览：由浏览器读取同一份镜像数据后跳转，仅用于预览，不是服务端 302。";
 
     const cmdText = core.commandFor(info, rec.url);
 
@@ -511,7 +474,7 @@
           '<span class="reco-label">推荐线路</span>' +
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
-          '<span class="reco-score">综合得分 <strong>' + rec.score100 + "</strong> / 100</span>" +
+          '<span class="reco-score">综合得分 <strong>' + rec.score100 + "</strong> / 100<span class=\"score-bar\" aria-hidden=\"true\"><i style=\"width:" + rec.score100 + "%\"></i></span></span>" +
           (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : "") +
         "</div>" +
         '<div class="reco-title">' +
@@ -520,10 +483,10 @@
         "</div>" +
         '<div class="urlbar">' +
           "<code>" + esc(primaryHref) + "</code>" +
-          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url" title="' + esc(useGoReco ? "复制 go. 自动路由链接" : "复制镜像链接") + '"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url" title="复制推荐镜像链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-actions">' +
-          '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">' + esc(useGoReco ? "打开 go. 自动路由" : "打开镜像链接") + '<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+          '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
           '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         "</div>" +
         (cmdText ? '<div class="reco-cmd">' +
@@ -531,26 +494,11 @@
           '<code>' + esc(cmdText) + "</code>" +
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="cmd" title="复制命令"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" : "") +
-        (useGoReco
-          ? '<div class="golink-row" title="当前推荐的具体镜像站地址；该站若失效，go. 自动路由会改选其它镜像。">' +
-              '<span class="golink-label">当前具体镜像（推荐 #1，可能随镜像失效）</span>' +
-              '<span class="golink-code">' + esc(rec.url) + "</span>" +
-              '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="url-mirror" title="复制具体镜像链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
-            "</div>" +
-            '<p class="reco-note">主链接是 go. 自动路由：打开时会按你当前网络再选一次最佳镜像，可能与下面「当前具体镜像」不同；也可复制下面这条具体镜像地址直接打开。</p>'
-          : '<div class="golink-row" title="' + esc(goHint) + '">' +
-              '<span class="golink-label">' + esc(goLabel) + "</span>" +
-              '<span class="golink-code">' + esc(go.href) + "</span>" +
-              '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享短链"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
-            "</div>") +
-        (goAuto.kind === "worker"
-          ? '<label class="golink-opt"><input type="checkbox" data-action="reco-go-toggle"' + (state.recoGo ? " checked" : "") + '> 推荐用 go. 自动路由（每次解析当前最佳）</label>' +
-            '<label class="golink-opt"><input type="checkbox" data-action="go-probe-toggle"' + (state.goProbeMode ? " checked" : "") + '> 携带测速参数（候选/超时）</label>' +
-            '<span class="golink-opts" data-probe-opts' + (state.goProbeMode ? "" : " hidden") + ">" +
-              '<label>候选 <select data-action="go-probe-n">' + probeNOptions(state.probeN) + "</select></label>" +
-              '<label>超时 <select data-action="go-probe-timeout">' + probeTimeoutOptions(state.probeTimeout) + "</select></label>" +
-            "</span>"
-          : "") +
+        '<div class="golink-row" title="' + esc(goHint) + '">' +
+          '<span class="golink-label">分享链接</span>' +
+          '<span class="golink-code">' + esc(goAuto.href) + "</span>" +
+          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+        "</div>" +
         '<div class="reco-meta">' +
           '<div class="meta-item"><span class="meta-label">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">本地实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
@@ -659,7 +607,7 @@
     return '<article class="cand-row" data-id="' + esc(m.id) + '"' + (recoId === m.id ? ' data-reco="true"' : "") + ">" +
       '<div class="cand-rank">#' + item.rank + "</div>" +
       '<div class="cand-main">' +
-        '<div class="cand-name">' + esc(name) + "</div>" +
+        '<div class="cand-name">' + (recoId === m.id ? '<span class="badge badge-accent">推荐</span> ' : "") + esc(name) + "</div>" +
         '<div class="cand-meta">' + sourceBadges.join("") + hostExtra + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
       "</div>" +
       '<div class="health-cell">' +
@@ -676,7 +624,7 @@
         '<span class="m-base" title="站点基线速度">' + esc(baseSpeed) + "</span>" +
         (shownProbe ? localSpeedCell(shownProbe, stale) : "") +
       "</div>" +
-      '<div class="score-cell" title="' + esc("综合得分 " + item.score100 + "（延迟 " + Math.round(item.parts.lat * 100) + "% · 速度 " + Math.round(item.parts.speed * 100) + "% · 稳定 " + Math.round(item.parts.rel * 100) + "% · 优先级 " + Math.round(item.parts.prio * 100) + "%）") + '">' + item.score100 + "<small>分</small></div>" +
+      '<div class="score-cell" title="' + esc("综合得分 " + item.score100 + "（延迟 " + Math.round(item.parts.lat * 100) + "% · 速度 " + Math.round(item.parts.speed * 100) + "% · 稳定 " + Math.round(item.parts.rel * 100) + "% · 优先级 " + Math.round(item.parts.prio * 100) + "%）") + '"><span class="score-num">' + item.score100 + "<small>分</small></span><span class=\"score-bar\" aria-hidden=\"true\"><i style=\"width:" + item.score100 + "%\"></i></span></div>" +
       '<div class="row-actions">' +
         '<a class="btn btn-sm btn-open" href="' + esc(candHref(item.url)) + '" target="_blank" rel="noopener noreferrer" title="在新标签页打开镜像链接">打开</a>' +
         '<button type="button" class="btn btn-sm" data-action="copy-cand" data-id="' + esc(m.id) + '" title="复制镜像链接">复制</button>' +
@@ -761,7 +709,6 @@
     const statusEl = $("probe-status");
     const noteEl = $("probe-note");
     const progress = $("probe-progress");
-    const rangeSel = $("auto-probe-range");
     if (!btn || !labelEl || !cancel || !statusEl || !noteEl) return;
 
     const items = state.ranking && state.info && !state.info.directOnly ? state.ranking.items : [];
@@ -790,10 +737,6 @@
         progress.value = 0;
       }
     }
-    if (rangeSel) {
-      rangeSel.value = state.autoProbeAll ? "all" : "8";
-      rangeSel.disabled = state.probing;
-    }
     noteEl.textContent = probeNoteText();
 
     if (state.probing) {
@@ -802,7 +745,9 @@
       statusEl.textContent = state.probeStatusText;
     } else {
       const cached = freshProbeCount(Date.now());
-      statusEl.textContent = cached > 0 ? "已载入本机缓存的 " + cached + " 条本地探测结果（15 分钟内有效）。" : (state.data ? "页面已按你的网络自动实测前 " + (state.autoProbeAll ? "全部" : "8 个") + " 候选，结果存本机 15 分钟。" : "");
+      statusEl.textContent = cached > 0
+        ? "已载入本机缓存的 " + cached + " 条本地探测结果（15 分钟内有效）。"
+        : (state.data ? "尚未进行本地测速；当前顺序基于站点基线。点击“本地测速”用你当前的网络重排。" : "");
     }
   }
 
@@ -908,44 +853,6 @@
       return;
     }
     await runProbes([id], "single");
-  }
-
-  /**
-   * Auto-probe candidates once the console opens, so the visitor's own
-   * latency/speed results are ready (and cached for 15 min) before they even
-   * paste a link. Polite: concurrency 4, 15-min TTL, 10-min backoff, saveData
-   * skips speed sampling. Range is selectable: Top 8 by default, or the whole
-   * catalog via the "打开时自动测速" control. When a link is already open we
-   * probe its top 8; otherwise we probe by baseline status/priority.
-   */
-  async function autoProbeWarmup() {
-    if (state.probing || !state.data) return;
-    if (state.warmupDone) return;
-    state.warmupDone = true;
-    const now = Date.now();
-    const sorted = (state.data.mirrors || [])
-      .filter(function (m) { return !m.offlineSince; })
-      .slice()
-      .sort(function (a, b) {
-        const sa = directorySortStatus(a), sb = directorySortStatus(b);
-        if (sa !== sb) return sa - sb;
-        return (b.priority || 0) - (a.priority || 0);
-      });
-    let top;
-    if (state.autoProbeAll) {
-      top = sorted;
-    } else if (state.ranking && state.info && !state.info.directOnly) {
-      top = state.ranking.items.slice(0, BATCH_LIMIT).map(function (it) { return it.mirror; });
-    } else {
-      top = sorted.slice(0, BATCH_LIMIT);
-    }
-    const need = top.filter(function (m) {
-      return !core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS) && skipReason(m.id, now) !== "backoff";
-    }).map(function (m) { return m.id; });
-    if (!need.length) return;
-    setProbeStatus("正在自动按你的网络实测" + (state.autoProbeAll ? "全部" : "前 " + need.length + " 个") + "候选…");
-    renderProbeControls();
-    await runProbes(need, "auto");
   }
 
   /** Probe every candidate in the catalog (excluding offline/backoff). */
@@ -1134,10 +1041,19 @@
 
     if (!filtered.length) {
       listEl.innerHTML = '<div class="empty">没有符合筛选条件的镜像。可以放宽状态或来源条件再试。</div>';
+      const pagerEl = $("dir-pager");
+      if (pagerEl) pagerEl.innerHTML = "";
       return;
     }
 
-    listEl.innerHTML = filtered.map(function (m) {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / DIR_PAGE_SIZE));
+    if (state.dirPage > totalPages) state.dirPage = totalPages;
+    if (state.dirPage < 1) state.dirPage = 1;
+    const pageStart = (state.dirPage - 1) * DIR_PAGE_SIZE;
+    const pageItems = filtered.slice(pageStart, pageStart + DIR_PAGE_SIZE);
+    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按基线状态与优先级排序";
+
+    listEl.innerHTML = pageItems.map(function (m) {
       const b = m.baseline || null;
       const s = b && b.status ? b.status : "unknown";
       const src = m.sources || [];
@@ -1151,30 +1067,47 @@
         ? '<span class="cand-host">' + esc(m.host) + "</span>"
         : "";
       const net = [m.network, m.region].filter(Boolean).join(" · ");
-      const kinds = (m.kinds || []).map(function (k) { return core.KIND_LABELS[k] || k; }).join(" / ");
+      const kindCount = (m.kinds || []).length;
+      const kindBadge = kindCount > 0
+        ? '<span class="badge badge-muted dir-kinds" title="支持：' + esc((m.kinds || []).map(function (k) { return core.KIND_LABELS[k] || k; }).join(" / ")) + '">支持 ' + kindCount + ' 类</span>'
+        : "";
       const baseLat = b && b.latencyMs > 0 ? core.formatLatency(b.latencyMs) : "—";
       const baseSpeed = b && b.speedBps > 0 && b.speedOk ? core.formatSpeed(b.speedBps) : (b && b.speedFallback ? "仅延迟" : "—");
       const sub = b ? (b.source === "hiwiki" ? "hiwiki 观测 · " : "基线 · ") + core.formatRelative(b.checkedAt) : "无基线数据";
       const homepage = isHttpUrl(m.homepage) ? m.homepage : "";
+      const openAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
       const copyAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
       const latTitle = b ? baselineSummary(b) : "无基线数据";
       return '<article class="cand-row dir-row" data-id="' + esc(m.id) + '">' +
         '<div class="cand-main">' +
           '<div class="cand-name">' + esc(name) + "</div>" +
-          '<div class="cand-meta">' + badges.join("") + hostExtra + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
-          '<div class="dir-extra">支持：' + esc(kinds) + (b && b.note ? " · " + esc(b.note) : "") + "</div>" +
+          '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
+          (b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
         "</div>" +
         '<div class="health-cell">' + pillHtml(s) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +
         '<div class="metric-cell metric-latency" title="' + esc(latTitle) + '"><span class="m-label">延迟</span><span class="m-base">' + esc(baseLat) + "</span></div>" +
         '<div class="metric-cell metric-speed" title="站点基线速度"><span class="m-label">速度</span><span class="m-base">' + esc(baseSpeed) + "</span></div>" +
         '<div class="row-actions">' +
-          (homepage
-            ? '<a class="btn btn-sm btn-open" href="' + esc(homepage) + '" target="_blank" rel="noopener noreferrer" title="打开镜像主页">主页<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>'
+          (openAddr
+            ? '<a class="btn btn-sm btn-open" href="' + esc(openAddr) + '" target="_blank" rel="noopener noreferrer" title="打开该镜像站点">打开镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>'
             : "") +
+          '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="在本地浏览器实测该镜像">测速</button>' +
           '<button type="button" class="btn btn-sm" data-action="copy-dir" data-id="' + esc(m.id) + '" title="复制镜像地址" data-addr="' + esc(copyAddr) + '">复制地址</button>' +
         "</div>" +
       "</article>";
     }).join("");
+
+    const pagerEl = $("dir-pager");
+    if (pagerEl) {
+      if (totalPages > 1) {
+        let ph = '<button type="button" class="btn btn-sm" data-action="dir-page" data-page="' + (state.dirPage - 1) + '"' + (state.dirPage <= 1 ? " disabled" : "") + ">‹ 上一页</button>";
+        ph += '<span class="dir-pageinfo">第 ' + state.dirPage + " / " + totalPages + " 页</span>";
+        ph += '<button type="button" class="btn btn-sm" data-action="dir-page" data-page="' + (state.dirPage + 1) + '"' + (state.dirPage >= totalPages ? " disabled" : "") + ">下一页 ›</button>";
+        pagerEl.innerHTML = ph;
+      } else {
+        pagerEl.innerHTML = "";
+      }
+    }
   }
 
   /* ---------- Copy actions ---------- */
@@ -1237,28 +1170,21 @@
     if (kind === "direct") return state.info.full;
     if (!ranking || !ranking.recommended) return "";
     const rec = ranking.recommended;
-    if (kind === "url") return primaryRecoHref() || rec.url;
+    if (kind === "url") return rec.url;
     if (kind === "url-mirror") return rec.url;
     if (kind === "cmd") return core.commandFor(state.info, rec.url);
-    if (kind === "go") return goLinkFor(state.info, rec.mirror.id).href;
+    if (kind === "go") return goLinkFor(state.info, null).href;
     return "";
   }
 
   /**
-   * The primary recommended URL. When "推荐用 go. 自动路由" is on (default)
-   * this is the stable go.<domain> link with via=auto, which the edge Worker
-   * re-resolves to the current best mirror on every visit (probe page for
-   * browsers, instant 302 for curl/CLI). Otherwise it is the concrete mirror
-   * URL for the current recommendation.
+   * The primary recommended URL: always the concrete mirror for this visit.
+   * The go. short link (which re-resolves on the Worker) is a secondary
+   * "share link", never the primary action.
    */
   function primaryRecoHref() {
     const rec = state.ranking && state.ranking.recommended;
-    if (!rec) return "";
-    if (state.recoGo) {
-      const g = goLinkFor(state.info, null);
-      if (g.kind === "worker") return g.href;
-    }
-    return rec.url;
+    return rec ? rec.url : "";
   }
 
   /* ---------- Events ---------- */
@@ -1308,7 +1234,7 @@
     const action = t.dataset.action;
     if (action === "copy-reco") {
       const kind = t.dataset.kind;
-      const labels = { url: "已复制镜像链接。", cmd: "已复制命令。", go: "已复制分享短链。", direct: "已复制 GitHub 链接。" };
+      const labels = { url: "已复制镜像链接。", cmd: "已复制命令。", go: "已复制分享链接。", direct: "已复制 GitHub 链接。" };
       copyText(recoCopyText(kind), labels[kind]);
     } else if (action === "copy-cand") {
       const id = t.dataset.id;
@@ -1324,14 +1250,12 @@
       startBatchProbe();
     } else if (action === "smart-route") {
       smartRoute();
-    } else if (action === "go-probe-toggle") {
-      state.goProbeMode = !!t.checked;
-      persistGoSettings();
-      renderReco();
-    } else if (action === "reco-go-toggle") {
-      state.recoGo = !!t.checked;
-      try { localStorage.setItem(RECOGO_KEY, state.recoGo ? "go" : "mirror"); } catch (e) { /* storage may be blocked */ }
-      renderReco();
+    } else if (action === "dir-page") {
+      const p = parseInt(t.dataset.page, 10);
+      if (!isNaN(p) && p >= 1) {
+        state.dirPage = p;
+        renderDirectory();
+      }
     } else if (action === "retry") {
       loadData();
     }
@@ -1365,15 +1289,24 @@
       btn.addEventListener("click", function () { selectStrategy(btn.dataset.strategy); });
     });
 
+    const navToggle = $("nav-toggle");
+    const nav = $("site-nav");
+    if (navToggle && nav) {
+      navToggle.addEventListener("click", function () {
+        const open = nav.classList.toggle("open");
+        navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      nav.addEventListener("click", function (ev) {
+        if (ev.target.closest("a")) {
+          nav.classList.remove("open");
+          navToggle.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
     $("probe-btn").addEventListener("click", function () { startBatchProbe(); });
     const allBtn = $("probe-all-btn");
     if (allBtn) allBtn.addEventListener("click", function () { startProbeAll(); });
-    const rangeSel = $("auto-probe-range");
-    if (rangeSel) rangeSel.addEventListener("change", function () {
-      state.autoProbeAll = rangeSel.value === "all";
-      try { localStorage.setItem(AUTOPROBE_KEY, state.autoProbeAll ? "all" : "8"); } catch (e) { /* storage may be blocked */ }
-      renderProbeControls();
-    });
     $("probe-cancel").addEventListener("click", function () {
       if (state.abort) {
         state.abort.abort();
@@ -1386,24 +1319,12 @@
     });
     $("retry-data").addEventListener("click", function () { loadData(); });
 
-    $("dir-search").addEventListener("input", renderDirectory);
-    $("dir-status").addEventListener("change", renderDirectory);
-    $("dir-source").addEventListener("change", renderDirectory);
-    $("dir-kind").addEventListener("change", renderDirectory);
+    $("dir-search").addEventListener("input", function () { state.dirPage = 1; renderDirectory(); });
+    $("dir-status").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
+    $("dir-source").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
+    $("dir-kind").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
 
     document.addEventListener("click", onClick);
-    document.addEventListener("change", function (ev) {
-      const t = ev.target.closest("[data-action]");
-      if (!t) return;
-      const a = t.dataset.action;
-      if (a === "go-probe-n" || a === "go-probe-timeout") {
-        const v = parseInt(t.value, 10);
-        if (a === "go-probe-n") state.probeN = v || 8;
-        else state.probeTimeout = v || 4500;
-        persistGoSettings();
-        renderReco();
-      }
-    });
     const smartBtn = $("smart-route-btn");
     if (smartBtn) smartBtn.addEventListener("click", function () { smartRoute(); });
     window.addEventListener("pagehide", function () {
@@ -1418,23 +1339,6 @@
       if (saved && core.STRATEGIES[saved]) state.strategy = saved;
     } catch (e) { /* localStorage unavailable */ }
     state.probes = probeLib.loadCache(window.localStorage);
-    try {
-      const a = localStorage.getItem(AUTOPROBE_KEY);
-      state.autoProbeAll = a === "all";
-    } catch (e) { /* localStorage unavailable */ }
-    try {
-      const r = localStorage.getItem(RECOGO_KEY);
-      if (r === "mirror") state.recoGo = false;
-      else state.recoGo = true;
-    } catch (e) { /* localStorage unavailable */ }
-    try {
-      const s = JSON.parse(localStorage.getItem("mirrorgate:go-probe") || "null");
-      if (s) {
-        state.goProbeMode = !!s.on;
-        state.probeN = [3, 5, 8].indexOf(s.n) >= 0 ? s.n : 8;
-        state.probeTimeout = [3000, 4500, 6000, 8000].indexOf(s.timeout) >= 0 ? s.timeout : 4500;
-      }
-    } catch (e) { /* storage may be blocked */ }
     updateStrategyUI();
     if (isHttpUrl(cfg.repoUrl)) {
       const repo = $("repo-link");

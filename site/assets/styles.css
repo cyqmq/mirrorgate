@@ -11,7 +11,7 @@
   --bg-input: #ffffff;
   --ink: #101a17;
   --ink-2: #384a44;
-  --muted: #62756e;
+  --muted: #52665f;
   --line: #dde5df;
   --line-soft: #edf1ed;
   --line-strong: #c6d3cb;
@@ -235,6 +235,7 @@ code {
 }
 
 .header-inner {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -340,6 +341,54 @@ code {
 .nav-github:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg-elev);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.nav-burger,
+.nav-burger::before,
+.nav-burger::after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  position: relative;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.nav-burger::before,
+.nav-burger::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+
+.nav-burger::before { top: -6px; }
+.nav-burger::after { top: 6px; }
+
+.nav-toggle[aria-expanded="true"] .nav-burger {
+  background: transparent;
+}
+
+.nav-toggle[aria-expanded="true"] .nav-burger::before {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.nav-toggle[aria-expanded="true"] .nav-burger::after {
+  transform: translateY(-6px) rotate(-45deg);
 }
 
 /* ---------- Hero ---------- */
@@ -751,6 +800,38 @@ code {
   margin-top: 56px;
 }
 
+.deploy-toggle {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+}
+
+.deploy-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.deploy-toggle .section-head {
+  align-items: flex-start;
+}
+
+.deploy-chevron {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.18s ease;
+}
+
+details[open] .deploy-chevron {
+  transform: rotate(180deg);
+}
+
+.deploy-body {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
 .how {
   margin-top: 38px;
 }
@@ -905,10 +986,17 @@ code {
 }
 
 .reco-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
+}
+
+.reco-score .score-bar {
+  width: 48px;
 }
 
 .reco-score strong {
@@ -1246,7 +1334,7 @@ code {
 .dir-row,
 .dir-head {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) 112px 132px 132px minmax(132px, auto);
+  grid-template-columns: minmax(0, 2fr) 112px 124px 124px minmax(178px, auto);
   gap: 14px;
   align-items: center;
 }
@@ -1521,6 +1609,10 @@ code {
 }
 
 .score-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 15px;
@@ -1534,6 +1626,22 @@ code {
   color: var(--muted);
   font-size: 9.5px;
   font-weight: 500;
+}
+
+.score-bar {
+  display: block;
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.score-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 .row-actions {
@@ -1825,8 +1933,31 @@ code {
   line-height: 1.5;
 }
 
+.dir-kinds {
+  cursor: help;
+}
+
 .directory-list .empty {
   padding: 30px 12px;
+}
+
+.dir-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.dir-pager .btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dir-pageinfo {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Deploy ---------- */
@@ -2362,12 +2493,38 @@ code {
     width: min(1140px, calc(100% - 28px));
   }
 
-  .nav-link {
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav {
     display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px;
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .nav.open {
+    display: flex;
+  }
+
+  .nav-link {
+    padding: 11px 12px;
+    font-size: 14px;
   }
 
   .nav-github {
     margin-left: 0;
+    justify-content: center;
   }
 
   .hero {
@@ -2484,10 +2641,12 @@ code {
 
   .segmented {
     display: flex;
+    flex-wrap: wrap;
   }
 
   .seg {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    white-space: normal;
   }
 
   .cand-row {

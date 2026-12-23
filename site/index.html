@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MirrorGate · GitHub 下载加速路由台</title>
-  <meta name="description" content="MirrorGate 是一个 GitHub 链接路由台：粘贴公开的 GitHub 链接，按健康状态与速度排序候选镜像，给出可用线路与 go. 短链。不托管、不缓存任何文件。">
+  <meta name="description" content="MirrorGate 是一个 GitHub 链接路由台：粘贴公开的 GitHub 链接，按健康状态与速度排序候选镜像，给出可用线路与一条分享链接。不托管、不缓存任何文件。">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0a1215" media="(prefers-color-scheme: dark)">
@@ -40,7 +40,7 @@
         </span>
         <span class="brand-text"><strong>MirrorGate</strong><small>GitHub 加速路由台</small></span>
       </a>
-      <nav class="nav" aria-label="主导航">
+      <nav class="nav" id="site-nav" aria-label="主导航">
         <a class="nav-link" href="#console">路由台</a>
         <a class="nav-link" href="#directory">镜像目录</a>
         <a class="nav-link" href="#deploy">部署与边界</a>
@@ -49,6 +49,9 @@
           <svg class="icon" aria-hidden="true"><use href="#i-open"/></svg>
         </a>
       </nav>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="打开菜单">
+        <span class="nav-burger" aria-hidden="true"></span>
+      </button>
     </div>
   </header>
 
@@ -60,8 +63,8 @@
       </div>
 
       <div class="hero-copy">
-        <h1>把 GitHub 链接，<br>路由到<span class="hl">当下更快</span>的镜像。</h1>
-        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，它会在浏览器里识别链接类型，结合站点基线探测与你的本地实测，把候选镜像排个序，然后交给镜像或 <code>go.</code> 短链去完成跳转。</p>
+        <h1>把 GitHub 链接，路由到<span class="hl">当下更快</span>的镜像。</h1>
+        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，它会在浏览器里识别链接类型，结合站点基线探测与你的本地实测，把候选镜像排个序，然后打开推荐镜像，或复制一条分享链接交给他人。</p>
       </div>
 
       <div class="console-card" id="console">
@@ -69,7 +72,7 @@
           <label class="sr-only" for="url-input">GitHub 链接</label>
           <div class="url-field">
             <span class="url-icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
-            <input id="url-input" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="粘贴 GitHub 链接，例如 https://github.com/owner/repo/releases/download/…" aria-describedby="input-help">
+            <input id="url-input" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="粘贴 GitHub 链接…" aria-describedby="input-help">
             <button type="button" id="paste-btn" class="field-btn" title="从剪贴板粘贴并识别">粘贴</button>
             <button type="button" id="clear-btn" class="field-btn field-btn-quiet" title="清空输入">清空</button>
           </div>
@@ -100,7 +103,7 @@
       <ul class="trust-row">
         <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>仅路由 GitHub 公开地址，拒绝内嵌凭据</li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不存储文件本体，不中转内容，不接触登录态</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地实测只在你浏览器完成，结果仅存本机 15 分钟</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，最多采样 256 KiB</li>
       </ul>
     </section>
 
@@ -159,19 +162,12 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
                 <span>停止</span>
               </button>
-              <label class="probe-range">
-                <span>打开时自动测速</span>
-                <select id="auto-probe-range" aria-label="打开时自动测速范围">
-                  <option value="8">前 8 个</option>
-                  <option value="all">全部</option>
-                </select>
-              </label>
             </div>
           </div>
           <p class="probe-line">
             <progress id="probe-progress" max="1" value="0" hidden></progress>
             <span id="probe-status" role="status" aria-live="polite"></span>
-            <span class="probe-note" id="probe-note">打开页面会自动按你的网络实测前 8 个候选（约 256 KiB/个，结果存此浏览器 15 分钟），粘贴链接后即可直接按你的实测排序；也可一键测速全部。限流（429/403）的镜像进入 10 分钟冷却。</span>
+            <span class="probe-note" id="probe-note">本地测速在你点击后触发（约 256 KiB/个，结果只存本机 15 分钟），不会在打开页面时自动请求镜像。限流（429/403）的镜像进入 10 分钟冷却。</span>
           </p>
 
           <div class="list-head cand-head" aria-hidden="true">
@@ -204,7 +200,7 @@
         </li>
         <li class="step">
           <span class="step-num">03</span>
-          <div><h3>打开或分享</h3><p>直接打开镜像链接、复制 URL / curl / git 命令，或生成 <code>go.</code> 短链交给 Edge Worker 做 302 跳转；任何线路失败都可以回退 GitHub 直连。</p></div>
+          <div><h3>打开或分享</h3><p>直接打开镜像链接、复制 URL / curl / git 命令，或复制一条分享链接交给他人（打开时会按对方网络再选一次最佳镜像）；任何线路失败都可以回退 GitHub 直连。</p></div>
         </li>
       </ol>
     </section>
@@ -271,17 +267,22 @@
           <span>操作</span>
         </div>
         <div id="directory-list" class="directory-list"></div>
+        <div class="dir-pager" id="dir-pager"></div>
       </div>
     </section>
 
-    <section class="deploy wrap" id="deploy">
-      <div class="section-head">
-        <div>
-          <p class="kicker">架构与边界</p>
-          <h2 class="section-title">一个静态控制台，加一个只做跳转的 Worker</h2>
-          <p class="section-sub">我们刻意不把 Worker 当公共大文件 CDN 用：静态站负责解析、排序与说明，服务端只保留最小化的路径跳转能力。</p>
+    <details class="deploy wrap" id="deploy">
+      <summary class="deploy-toggle">
+        <div class="section-head">
+          <div>
+            <p class="kicker">架构与边界</p>
+            <h2 class="section-title">技术细节与免责声明</h2>
+            <p class="section-sub">部署方式、分享链接（go. 短链）边界与免责声明。只想下载文件的用户可以跳过，点击展开。</p>
+          </div>
+          <span class="deploy-chevron" aria-hidden="true">▾</span>
         </div>
-      </div>
+      </summary>
+      <div class="deploy-body">
 
       <div class="arch-strip" aria-label="流量路径示意">
         <span class="arch-node"><small>你</small>浏览器</span>
@@ -346,7 +347,8 @@
           <li><strong>第三方数据。</strong>hiwiki 列表按公开页面署名引用，仅作为种子来源；如有镜像运营方希望调整收录，请通过项目仓库联系我们。</li>
         </ul>
       </aside>
-    </section>
+      </div>
+    </details>
   </main>
 
   <footer class="site-footer">
