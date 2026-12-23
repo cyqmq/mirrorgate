@@ -327,7 +327,8 @@ window.MIRRORGATE_CONFIG = {
 
 ```powershell
 # 从仓库根运行全部站点测试（解析/改写/排名/探测/数据一致性/Worker）
-node --test site/tests edge/test
+# 用 glob 形式以便 Node 22+ 与 Windows/Linux 行为一致
+node --test "site/tests/*.test.cjs" "edge/test/*.test.mjs"
 
 # 本地静态预览（任意静态服务器均可，例如）
 npx serve site
@@ -546,7 +547,7 @@ cd examples\csharp; dotnet run -c Release
 .\scripts\build-mobile.ps1 -AndroidSdk 'C:\Android\sdk'
 
 # 站点测试（Node，无需账号；67 项：解析/改写/排名/探测/数据一致性/Worker）
-node --test site/tests edge/test
+node --test "site/tests/*.test.cjs" "edge/test/*.test.mjs"
 
 # 校验生成的数据与已提交快照结构一致（CI 用 scripts/check-sitegen.mjs）
 node scripts/check-sitegen.mjs --expected-mirrors site/data/mirrors.json --expected-worker edge/src/mirrors.generated.js --actual-mirrors <重新生成的 mirrors.json> --actual-worker <重新生成的 mirrors.generated.js>

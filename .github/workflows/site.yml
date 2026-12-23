@@ -74,7 +74,7 @@ jobs:
             --actual-worker "$RUNNER_TEMP/sitegen/mirrors.generated.js"
 
       - name: Run site and edge tests
-        run: node --test site/tests edge/test
+        run: node --test "site/tests/*.test.cjs" "edge/test/*.test.mjs"
 
   pages:
     # Deploy from main in production. feat/site is included temporarily so the
