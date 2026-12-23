@@ -87,6 +87,12 @@ const HOURLY_WAIT_MAX_MS = 80 * 60 * 1000;
 // single stuck request would otherwise stall the whole batch forever; this
 // bounds it so a hung connection retries instead.
 const GP_FETCH_TIMEOUT_MS = 120000;
+// Second vantage: curl the mirrors from the GitHub-Actions runner (free). Only
+// enabled with --gh-precheck (passed by CI, not on a dev machine). GitHub is
+// the control; the runner must reach it or no down judgment is made.
+const GH_PRE = process.argv.includes("--gh-precheck");
+const GH_CONTROL_TIMEOUT_MS = 20000;
+const GH_MIRROR_TIMEOUT_MS = 15000;
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -504,23 +510,48 @@ function classifyPrecheck(p) {
   return "dead";                                // DNS/refused: strong down signal
 }
 
-// Whether a mirror should get a Globalping measurement this round.
-// Qualified: the edge curl answered (2xx / 4xx / 5xx / no data). Non-qualified
-// (timeout / dead) but RECENTLY HEALTHY mirrors still get measured: the edge is
-// a single vantage and a CN-reachable mirror may simply block Cloudflare IPs,
-// so the free curl's negative is not trusted over a previously good baseline.
-function isQualified(m, p) {
-  const cls = classifyPrecheck(p);
-  if (cls === "alive" || cls === "warn" || cls === "none") return true;
-  const s = m.baseline && m.baseline.status;
-  return (cls === "timeout" || cls === "dead") && (s === "ok" || s === "degraded");
+// Combine the Cloudflare-edge curl (/_precheck) and, when enabled, the
+// GitHub-Actions-runner curl into one decision for a mirror.
+//   ghView: null        -> --gh-precheck not enabled (CF vantage only)
+//           "down"      -> GitHub control unreachable: NO down judgments this round
+//           Map(id->gh) -> runner vantage results for the CF-ambiguous mirrors
+// Returns { q: measure?, w: strike-weight }.
+//   q=true  -> measure with Globalping (any vantage confirmed reachable).
+//   w>=2    -> double-dead (CF and runner both down) but STILL measured: it gets
+//              one Globalping verification so a mainland-only mirror that blocks
+//              both overseas vantages is not falsely killed.
+//   w===1   -> single-vantage miss (CF only, no runner data): deferred + strike.
+//   w===0   -> control down: leave the mirror as-is (no judgment).
+function finalClass(p, ghView, id) {
+  const cf = classifyPrecheck(p);
+  if (cf === "alive" || cf === "warn" || cf === "none") return { q: true, w: 0 };
+  if (ghView === null) return { q: false, w: 1 };
+  if (ghView === "down") return { q: false, w: 0 };
+  const gh = ghView.get(id);
+  if (gh && gh.reachable) return { q: true, w: 0 };  // runner vantage says alive
+  if (gh) return { q: false, w: 2 };                 // both vantages down
+  return { q: false, w: 1 };                         // no runner data: CF-only
 }
 
-// Count a miss for a deferred mirror. Returns true if this miss crosses the
-// threshold and the mirror is newly marked failed.
-function strikeMirror(m, p, cls) {
+// Whether a mirror should get a Globalping measurement this round.
+// Qualified: any vantage answered (2xx / 4xx / 5xx / no data), OR the mirror is
+// double-dead (both overseas vantages miss but it gets one verification), OR it
+// was recently healthy (benefit of the doubt: a CN-reachable mirror may block
+// overseas vantages, so a curl negative is never trusted over a good baseline).
+function isQualified(m, p, ghView) {
+  const fc = finalClass(p, ghView, m.id);
+  if (fc.q) return true;
+  if (fc.w >= 2) return true;  // double-dead: one Globalping verification
+  const s = m.baseline && m.baseline.status;
+  return s === "ok" || s === "degraded";
+}
+
+// Count a miss (weight: 1 = single vantage, 2 = double-dead) for a deferred
+// mirror. Returns true if this miss crosses the threshold and the mirror is
+// newly marked failed.
+function strikeMirror(m, p, cls, weight) {
   const b = m.baseline || (m.baseline = {});
-  const next = (b.precheckFails || 0) + 1;
+  const next = (b.precheckFails || 0) + (weight || 1);
   b.precheckFails = next;
   // Network errors are a strong signal (threshold 2); timeouts are ambiguous
   // (threshold 3) so a slow-but-alive mirror gets more chances.
@@ -532,14 +563,51 @@ function strikeMirror(m, p, cls) {
   return false;
 }
 
+// Second vantage: curl from the GitHub-Actions runner (free, no Globalping
+// quota). GitHub itself is the control — if the runner cannot reach GitHub,
+// this round's vantage is unreliable and NO mirror is judged down (a healthy
+// mirror would fail too, so blaming it would be a false kill). Only mirrors the
+// CF edge already calls timeout/dead are re-checked, to keep this cheap.
+async function ghPrecheck(mirrors, preById) {
+  let ghUp = false;
+  try {
+    const r = await fetch("https://github.com", { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(GH_CONTROL_TIMEOUT_MS) });
+    ghUp = r.ok || (r.status >= 300 && r.status < 400);
+  } catch { /* control unreachable */ }
+  if (!ghUp) {
+    console.log("gh-precheck: GitHub control UNREACHABLE — NOT judging any mirror down this round");
+    return "down";
+  }
+  const gh = new Map();
+  let double = 0;
+  for (const m of mirrors) {
+    const p = preById.get(m.id);
+    const cf = classifyPrecheck(p);
+    if (cf !== "timeout" && cf !== "dead") continue;  // only re-check ambiguous
+    const url = probeUrl(m, infoFor(ARCHIVE_PROBE, ARCHIVE_KIND));
+    if (!url) continue;
+    const t0 = Date.now();
+    try {
+      const r = await fetch(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(GH_MIRROR_TIMEOUT_MS) });
+      await r.text().catch(() => {});  // drain so the socket is released
+      gh.set(m.id, { reachable: true, ok: r.ok, status: r.status, ms: Date.now() - t0 });
+    } catch (e) {
+      gh.set(m.id, { reachable: false, error: e.name === "TimeoutError" ? "timeout" : e.message });
+      double++;
+    }
+  }
+  console.log("gh-precheck: GitHub up; re-checked " + gh.size + " CF-ambiguous mirrors | double-dead: " + double);
+  return gh;
+}
+
 // Order the round's queue: mirrors that will be measured (isQualified) first,
 // deferred ones last; within a tier, oldest baseline first so every mirror gets
 // a turn over successive rounds (fair rotation).
-function queueOrder(mirrors, preById) {
+function queueOrder(mirrors, preById, ghView) {
   const rank = { alive: 0, warn: 1, none: 2, timeout: 3, dead: 4 };
   return mirrors.slice().sort((a, b) => {
-    const qa = isQualified(a, preById.get(a.id));
-    const qb = isQualified(b, preById.get(b.id));
+    const qa = isQualified(a, preById.get(a.id), ghView);
+    const qb = isQualified(b, preById.get(b.id), ghView);
     if (qa !== qb) return qa ? -1 : 1;
     const ca = classifyPrecheck(preById.get(a.id));
     const cb = classifyPrecheck(preById.get(b.id));
@@ -589,31 +657,37 @@ async function main() {
   console.log("precheck:", precheck.length, "mirrors | reachable:", precheck.filter((p) => p.reachable).length,
     "| 2xx:", precheck.filter((p) => p.ok).length);
 
+  // Second vantage (GitHub-Actions runner curl), when enabled. GitHub is the
+  // control: if it is unreachable the whole vantage is unreliable and NO mirror
+  // is judged down this round (a healthy mirror would fail too).
+  const ghView = GH_PRE ? await ghPrecheck(mirrors, preById) : null;
+
   // ---- Stage 2: queue + Globalping fine measurement ("快不快") ----
-  // Strike non-qualified mirrors (timeout / network error) from the free edge
-  // curl so the limited Globalping quota is only spent on likely-alive mirrors.
+  // Strike non-qualified mirrors (timeout / network error) from the free curl
+  // so the limited Globalping quota is only spent on likely-alive mirrors.
   // Deferred mirrors are re-checked by the free curl on a later round (they
   // stay at the end of the age queue), and only a mirror with enough
-  // consecutive misses is marked failed — a transient edge blip never kills it.
+  // consecutive misses is marked failed — a transient blip never kills it.
   let failed = 0, updated = 0, kept = 0;
   for (const m of mirrors) {
     const p = preById.get(m.id);
-    const cls = classifyPrecheck(p);
-    if (isQualified(m, p)) {
-      // Qualified (or recently-healthy given benefit of the doubt): measure.
+    const fc = finalClass(p, ghView, m.id);
+    if (isQualified(m, p, ghView)) {
+      // Qualified (or recently-healthy / double-dead given the doubt): measure.
       if (m.baseline) m.baseline.precheckFails = 0;
-    } else {
+    } else if (fc.w > 0) {
       // Deferred: strike toward failed; re-checked by the free curl next round.
-      if (strikeMirror(m, p, cls)) failed++;
+      if (strikeMirror(m, p, classifyPrecheck(p), fc.w)) failed++;
     }
+    // fc.w === 0 (control down): leave the mirror exactly as-is.
   }
   if (!dryRun && failed) persist(data, mirrors);
 
-  // Order the queue and measure the mirrors that passed the gate (alive / warn
-  // / unknown / recently-healthy), oldest baseline first so every mirror takes
-  // a turn over successive rounds.
-  const ordered = queueOrder(mirrors, preById);
-  const qualified = ordered.filter((m) => isQualified(m, preById.get(m.id)));
+  // Order the queue and measure the mirrors that passed the gate (any vantage
+  // answered / recently-healthy / double-dead), oldest baseline first so every
+  // mirror takes a turn over successive rounds.
+  const ordered = queueOrder(mirrors, preById, ghView);
+  const qualified = ordered.filter((m) => isQualified(m, preById.get(m.id), ghView));
   const toMeasure = limit > 0 ? qualified.slice(offset, offset + limit) : qualified.slice(offset);
   console.log("queue:", ordered.length, "| qualified:", qualified.length, "| deferred:", ordered.length - qualified.length,
     "| to measure:", toMeasure.length, "| locations:", locsDesc);

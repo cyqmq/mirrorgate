@@ -48,15 +48,20 @@ jobs:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
           WORKER_BASE: ${{ secrets.WORKER_BASE || 'https://go.clc.ccwu.cc' }}
         run: |
-          # The script maintains a fair queue: mirrors that pass the free edge
-          # curl ("通不通") are measured with Globalping ("快不快"), oldest
-          # baseline first, so every mirror takes a turn; mirrors that do not
-          # answer the curl are deferred (moved to the end) and only marked
-          # failed after consecutive misses, so the limited quota is not spent
-          # on likely-dead mirrors and a transient blip never kills a mirror.
-          # The anonymous quota (~250 probe-locations/hour) fits ~12 mirrors, so
-          # we measure 10 per run; --wait-quota rides out the hourly window.
-          node scripts/globalping-baseline.mjs --limit 10 --wait-quota
+          # The script maintains a fair queue: mirrors that pass a free curl
+          # ("通不通") are measured with Globalping ("快不快"), oldest baseline
+          # first, so every mirror takes a turn. --gh-precheck adds a SECOND
+          # free vantage from this runner (GitHub is the control): if the runner
+          # cannot reach GitHub, NO mirror is judged down (a healthy mirror
+          # would fail too); only mirrors the CF edge calls ambiguous are
+          # re-checked, and a mirror down from BOTH overseas vantages still gets
+          # one Globalping verification so a mainland-only mirror is not falsely
+          # killed. Deferred mirrors are only marked failed after consecutive
+          # misses, so a transient blip never kills a mirror and the limited
+          # quota is not spent on likely-dead mirrors. The anonymous quota
+          # (~250 probe-locations/hour) fits ~12 mirrors, so we measure 10 per
+          # run; --wait-quota rides out the hourly window.
+          node scripts/globalping-baseline.mjs --limit 10 --gh-precheck --wait-quota
 
       - name: Commit data snapshot
         run: |
