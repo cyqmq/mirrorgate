@@ -27,6 +27,7 @@
 //   node scripts/globalping-baseline.mjs --limit 12 --offset 0   # batch 1
 //   node scripts/globalping-baseline.mjs --limit 12 --offset 12  # batch 2
 //   node scripts/globalping-baseline.mjs --dry-run   # probe + print, no write
+//   node scripts/globalping-baseline.mjs --wait-quota # wait out the hourly limit
 //   GLOBALPING_TOKEN=<token> node scripts/...        # higher rate limits
 //   WORKER_BASE=https://go.example.com node scripts/...
 import fs from "fs";
@@ -62,6 +63,11 @@ const POST_GAP_MS = 15000;
 const POLL_MAX_MS = 90000;
 const RETRIES = 6;
 const RETRY_BACKOFF_MS = 10000;
+// With --wait-quota, an exhausted HOURLY quota is waited out (in 60s steps) up
+// to this long instead of aborting the batch, so a single long background run
+// can resume once the window resets.
+const WAIT_QUOTA = process.argv.includes("--wait-quota");
+const HOURLY_WAIT_MAX_MS = 80 * 60 * 1000;
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -80,19 +86,29 @@ const authHeaders = TOKEN
 
 async function gpFetch(url, opts) {
   let last;
-  for (let i = 0; i < RETRIES; i++) {
+  let hourlyWaited = 0;
+  const maxTries = WAIT_QUOTA ? 100 : RETRIES;
+  for (let i = 0; i < maxTries; i++) {
     let r;
     try { r = await fetch(url, opts); }
     catch (e) { last = "network: " + e.message; await sleep(RETRY_BACKOFF_MS); continue; }
     const t = await r.text();
     if (r.status === 429) {
       last = "429 rate limit" + (t ? ": " + t.slice(0, 140) : "");
-      // The anonymous/hourly quota is not worth waiting out mid-batch: if the
-      // API says the HOURLY limit is exhausted, every subsequent POST will fail
-      // too, so abort this batch cleanly instead of burning time on retries.
-      // The caller (main) sees GLOBALPING_QUOTA and stops scheduling mirrors,
-      // then writes whatever already succeeded.
-      if (/hourly/i.test(t)) throw new Error("GLOBALPING_QUOTA: " + last);
+      // The anonymous/hourly quota is not worth waiting out mid-batch if the
+      // API says the HOURLY limit is exhausted: every subsequent POST will fail
+      // too. Without --wait-quota, abort this batch cleanly (the caller stops
+      // scheduling and writes what succeeded). With --wait-quota, wait for the
+      // hourly window to reset and retry.
+      if (/hourly/i.test(t)) {
+        if (WAIT_QUOTA && hourlyWaited < HOURLY_WAIT_MAX_MS) {
+          console.log("  (hourly quota exhausted; waiting 60s to reset, " + Math.round(hourlyWaited / 60000) + " min elapsed)");
+          hourlyWaited += 60000;
+          await sleep(60000);
+          continue;
+        }
+        throw new Error("GLOBALPING_QUOTA: " + last);
+      }
       await sleep(RETRY_BACKOFF_MS);
       continue;
     }
