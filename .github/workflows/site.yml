@@ -1,0 +1,93 @@
+# MirrorGate routing console — validate and publish the static site.
+#
+# The static console is served as a GitHub Pages project site at
+#   https://<user>.github.io/mirrorgate/
+# (relative asset paths make the same build work at a custom domain root and
+# on Cloudflare Pages, which is the recommended primary host for mainland
+# China visitors). The go.<domain> Worker under edge/ is a separate deploy via
+# `wrangler deploy` and is not part of this workflow.
+#
+# The committed site/data/mirrors.json + edge/src/mirrors.generated.js are the
+# data snapshot. It is intentionally NOT regenerated here: the probes are tuned
+# for the network the maintainer runs them on (a mainland-China host), and a
+# GitHub-hosted runner would write misleading US-network baselines. Refresh the
+# snapshot by running `go run ./cmd/sitegen -hiwiki-file site/data/hiwiki-fallback.json`
+# and committing the result.
+#
+# To enable Pages for this repository, either enable Pages in the repo settings
+# with "GitHub Actions" as the source, or call:
+#   gh api -X POST repos/<owner>/<repo>/pages -f 'build_type=workflow'
+
+name: MirrorGate Site
+
+on:
+  push:
+    branches: [main, feat/site]
+  pull_request:
+    branches: [main, feat/site]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: ""
+
+      - name: Vet sitegen
+        run: go vet ./cmd/sitegen
+
+      - name: Check generated data is reproducible and consistent
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sitegen"
+          go run ./cmd/sitegen \
+            -probe=false \
+            -hiwiki-file site/data/hiwiki-fallback.json \
+            -out "$RUNNER_TEMP/sitegen/mirrors.json" \
+            -worker-out "$RUNNER_TEMP/sitegen/mirrors.generated.js"
+          node scripts/check-sitegen.mjs \
+            --expected-mirrors site/data/mirrors.json \
+            --expected-worker edge/src/mirrors.generated.js \
+            --actual-mirrors "$RUNNER_TEMP/sitegen/mirrors.json" \
+            --actual-worker "$RUNNER_TEMP/sitegen/mirrors.generated.js"
+
+      - name: Run site and edge tests
+        run: node --test site/tests edge/test
+
+  pages:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

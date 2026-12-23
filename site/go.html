@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>正在跳转 · MirrorGate 路由</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1215" media="(prefers-color-scheme: dark)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script defer src="./site-config.js"></script>
+  <script defer src="./assets/core.js"></script>
+  <script defer src="./assets/go.js"></script>
+</head>
+<body>
+  <main class="go-page">
+    <div class="go-card">
+      <div class="go-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M9 22c0-5 2.8-7.5 7.5-7.5H21" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="m18 9.5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="22.5" r="2.8" fill="currentColor"/></svg>
+        </span>
+        <strong>MirrorGate</strong>
+        <span>静态跳转预览</span>
+      </div>
+      <h1 id="go-title">正在准备跳转…</h1>
+      <p class="go-status" id="go-status" role="status" aria-live="polite">正在读取链接参数与镜像目录。</p>
+      <div class="go-target" id="go-target" hidden></div>
+      <div class="go-progress" id="go-progress" aria-hidden="true"></div>
+      <div class="go-actions" id="go-actions"></div>
+      <p class="go-note">这是静态 <code>go.html</code> 页面在浏览器内完成的跳转，仅作为未配置 <code>goBase</code> 时的预览。生产环境的 <code>go.</code> Worker 会直接返回 HTTP 302，不加载任何页面。本站不托管文件；若目标不可用，请返回路由台换一个镜像或使用 GitHub 直连。</p>
+    </div>
+  </main>
+</body>
+</html>

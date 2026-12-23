@@ -10,6 +10,14 @@
 *.xcframework/
 *.test
 
+# Node (site/edge tests; no runtime deps committed)
+/node_modules/
+/edge/node_modules/
+/site/node_modules/
+package-lock.json
+/edge/package-lock.json
+/site/package-lock.json
+
 # .NET
 examples/csharp/bin/
 examples/csharp/obj/

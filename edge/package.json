@@ -1,0 +1,10 @@
+{
+  "name": "mirrorgate-edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MirrorGate go.<domain> redirect Worker (no runtime dependencies).",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

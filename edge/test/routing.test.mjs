@@ -1,0 +1,307 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  GITHUB_HOSTS,
+  parseGitHubURL,
+  parseGoRequest,
+  mirrorURL,
+  resolveTarget,
+  countUsableMirrors,
+  goPathEscape,
+} from "../src/routing.js";
+
+const require = createRequire(import.meta.url);
+const core = require(path.join(import.meta.dirname, "..", "..", "site", "assets", "core.js"));
+const data = require(path.join(import.meta.dirname, "..", "..", "site", "data", "mirrors.json"));
+
+const FIXTURE_MIRRORS = [
+  { id: "fast", name: "fast", host: "fast.example", style: "url", base: "https://fast.example/", kinds: ["release", "archive", "raw", "web", "git"], status: "ok", priority: 90 },
+  { id: "slow", name: "slow", host: "slow.example", style: "url", base: "https://slow.example/", kinds: ["release", "archive", "raw"], status: "degraded", priority: 10 },
+  { id: "dead", name: "dead", host: "dead.example", style: "url", base: "https://dead.example/", kinds: ["release", "raw"], status: "failed", priority: 100 },
+  { id: "rawonly", name: "rawonly", host: "rawonly.example", style: "template", template: "https://rawonly.example/{owner}/{repo}/{ref}/{path}", kinds: ["raw"], status: "ok", priority: 100 },
+];
+
+function reqURL(url, via) {
+  return via == null ? url : url + (url.includes("?") ? "&" : "?") + "via=" + encodeURIComponent(via);
+}
+
+function goPath(ghPath, via) {
+  return reqURL("https://go.example" + ghPath, via);
+}
+
+test("parseGitHubURL: accepts only allowlisted GitHub hosts and rejects the rest", () => {
+  assert.equal(parseGitHubURL("https://github.com/o/r").ok, true);
+  assert.equal(parseGitHubURL("https://www.github.com/o/r").info.host, "github.com");
+  assert.equal(parseGitHubURL("https://raw.githubusercontent.com/o/r/main/x").info.kind, "raw");
+  assert.equal(parseGitHubURL("https://gist.github.com/u/abc").info.kind, "gist");
+  assert.equal(parseGitHubURL("https://codeload.github.com/o/r/zip/head").info.kind, "codeload");
+  assert.equal(parseGitHubURL("https://api.github.com/repos/o/r").info.kind, "api");
+
+  const rejected = [
+    ["https://example.com/x", "unsupported-host"],
+    ["https://github.com.evil.com/x", "unsupported-host"],
+    ["https://evil.github.com/x", "unsupported-host"],
+    ["https://github.com:8443/o/r", "unsupported-port"],
+    ["https://github.com:80/o/r", "unsupported-port"],
+    ["http://github.com:80/o/r", "unsupported-port"],
+    ["https://user:pass@github.com/o/r", "credentials"],
+    ["ftp://github.com/o/r", "unsupported-scheme"],
+    ["", "missing-url"],
+    ["   ", "missing-url"],
+    ["x".repeat(3000), "url-too-long"],
+  ];
+  for (const [raw, error] of rejected) {
+    const r = parseGitHubURL(raw);
+    assert.equal(r.ok, false, raw + " should be rejected");
+    assert.equal(r.error, error, raw + " error code");
+    assert.ok(r.message && r.message.length > 0, raw + " needs a message");
+  }
+});
+
+test("parseGitHubURL: strips the fragment from the redirect target but keeps it in full", () => {
+  const r = parseGitHubURL("https://github.com/o/r#readme");
+  assert.equal(r.ok, true);
+  assert.equal(r.info.original, "https://github.com/o/r");
+  assert.equal(r.info.full, "https://github.com/o/r#readme");
+  assert.equal(r.info.fragment, "readme");
+});
+
+test("parseGitHubURL: classifies and normalizes like the console core", () => {
+  for (const raw of [
+    "https://github.com/owner/repo/releases/download/v1.2.3/app.zip",
+    "https://github.com/owner/repo/releases/latest/download/app.zip",
+    "https://github.com/owner/repo/releases/download/v2/app.zip?download=1",
+    "https://github.com/owner/repo/archive/refs/tags/v1.tar.gz",
+    "https://github.com/owner/repo/raw/main/docs/read me.md",
+    "https://github.com/owner/repo/raw/main/a%20b/c%23.txt",
+    "https://raw.githubusercontent.com/owner/repo/main/a/b.txt",
+    "https://github.com/owner/repo.git",
+    "https://github.com/owner/repo",
+    "https://gist.github.com/user/abc123",
+    "https://codeload.github.com/owner/repo/zip/refs/heads/main",
+    "https://api.github.com/repos/owner/repo",
+  ]) {
+    const w = parseGitHubURL(raw);
+    const c = core.parseGitHubInput(raw);
+    assert.equal(w.ok, true, raw);
+    assert.equal(w.info.kind, c.info.kind, raw + " kind");
+    for (const key of ["owner", "repo", "ref", "path", "tag", "file", "query", "host"]) {
+      assert.equal(w.info[key] || "", c.info[key] || "", raw + " " + key);
+    }
+  }
+});
+
+test("parseGoRequest: path form maps to github.com and strips via from the query", () => {
+  const r = parseGoRequest(goPath("/owner/repo/releases/download/v1.2.3/app.zip?download=1&via=m1"));
+  assert.equal(r.ok, true);
+  assert.equal(r.via, "m1");
+  assert.equal(r.info.host, "github.com");
+  assert.equal(r.info.kind, "release");
+  assert.equal(r.info.original, "https://github.com/owner/repo/releases/download/v1.2.3/app.zip?download=1");
+  assert.equal(r.info.query, "download=1");
+  assert.equal(r.info.tag, "v1.2.3");
+  assert.equal(r.info.file, "app.zip");
+  assert.equal(r.info.full, r.info.original);
+
+  const plain = parseGoRequest(goPath("/owner/repo"));
+  assert.equal(plain.ok, true);
+  assert.equal(plain.via, "");
+  assert.equal(plain.info.kind, "web");
+  assert.equal(plain.info.original, "https://github.com/owner/repo");
+});
+
+test("parseGoRequest: explicit github host form, url form and direct-only hosts", () => {
+  const rawHost = parseGoRequest(goPath("/raw.githubusercontent.com/o/r/main/a%20b.txt"));
+  assert.equal(rawHost.ok, true);
+  assert.equal(rawHost.info.host, "raw.githubusercontent.com");
+  assert.equal(rawHost.info.kind, "raw");
+  assert.equal(rawHost.info.path, "a%20b.txt");
+
+  const gist = parseGoRequest(goPath("/gist.github.com/u/abc"));
+  assert.equal(gist.ok, true);
+  assert.equal(gist.info.kind, "gist");
+  assert.equal(gist.info.host, "gist.github.com");
+
+  const urlForm = parseGoRequest("https://go.example/?url=" + encodeURIComponent("https://raw.githubusercontent.com/o/r/main/x") + "&via=m2");
+  assert.equal(urlForm.ok, true);
+  assert.equal(urlForm.via, "m2");
+  assert.equal(urlForm.info.kind, "raw");
+  assert.equal(urlForm.info.host, "raw.githubusercontent.com");
+
+  const cdn = parseGoRequest(goPath("/objects.githubusercontent.com/asset/123"));
+  assert.equal(cdn.ok, true);
+  assert.equal(cdn.info.directOnly, true);
+  assert.equal(cdn.info.directReason, "cdn");
+
+  const api = parseGoRequest(goPath("/api.github.com/repos/o/r"));
+  assert.equal(api.ok, true);
+  assert.equal(api.info.kind, "api");
+  assert.equal(api.info.directOnly, false);
+});
+
+test("parseGoRequest: rejects non-GitHub, credentials, ports, dot segments and missing url", () => {
+  const cases = [
+    ["https://go.example/?url=" + encodeURIComponent("https://example.com/x"), "unsupported-host"],
+    ["https://go.example/?url=" + encodeURIComponent("https://user:pass@github.com/o/r"), "credentials"],
+    ["https://go.example/?url=" + encodeURIComponent("ftp://github.com/o/r"), "unsupported-scheme"],
+    ["https://go.example/?url=" + encodeURIComponent("https://github.com:8443/o/r"), "unsupported-port"],
+    ["https://go.example/", "missing-url"],
+    ["https://go.example/?url=", "missing-url"],
+    ["https://go.example/?via=m1", "missing-url"],
+  ];
+  for (const [url, error] of cases) {
+    const r = parseGoRequest(url);
+    assert.equal(r.ok, false, url + " should be rejected");
+    assert.equal(r.error, error, url);
+  }
+});
+
+test("dot and dot-dot segments are normalized away, never rewritten into a target", () => {
+  // WHATWG URL normalization collapses dot segments, so any traversal is
+  // neutralised before we build a mirror target. Assert no ".." survives.
+  for (const raw of [
+    "https://github.com/o/r/%2e%2e/x",
+    "https://github.com/o/r/raw/main/../x",
+    "https://github.com/o/r/%2e/x",
+  ]) {
+    const r = parseGitHubURL(raw);
+    assert.equal(r.ok, true, raw);
+    assert.equal(r.info.original.includes(".."), false, raw);
+  }
+  const req = parseGoRequest("https://go.example/o/r/raw/main/%2e%2e/x");
+  assert.equal(req.ok, true);
+  assert.equal(req.info.original.includes(".."), false);
+});
+
+test("parseGoRequest: preserves a via param inside ?url= but strips outer ones", () => {
+  const inner = "https://github.com/o/r/releases/download/v1/a.zip?via=inner";
+  const r = parseGoRequest("https://go.example/?url=" + encodeURIComponent(inner) + "&via=outer");
+  assert.equal(r.ok, true);
+  assert.equal(r.via, "outer");
+  assert.equal(r.info.query, "via=inner");
+  assert.equal(r.info.original, "https://github.com/o/r/releases/download/v1/a.zip?via=inner");
+});
+
+test("mirrorURL: matches the console core for every data mirror across sample URLs", () => {
+  const samples = [
+    "https://github.com/owner/repo/releases/download/v1.2.3/app.zip",
+    "https://github.com/owner/repo/releases/latest/download/app.zip",
+    "https://github.com/owner/repo/archive/refs/tags/v1.tar.gz",
+    "https://github.com/owner/repo/raw/main/docs/read me.md",
+    "https://github.com/owner/repo/raw/main/a%20b/c%23.txt",
+    "https://raw.githubusercontent.com/owner/repo/main/a/b.txt",
+    "https://github.com/owner/repo.git",
+    "https://github.com/owner/repo",
+    "https://gist.github.com/user/abc123",
+    "https://codeload.github.com/owner/repo/zip/refs/heads/main",
+    "https://api.github.com/repos/owner/repo",
+  ];
+  let checked = 0;
+  for (const raw of samples) {
+    const w = parseGitHubURL(raw);
+    const c = core.parseGitHubInput(raw);
+    assert.equal(w.ok, true, raw);
+    for (const m of data.mirrors) {
+      if (m.offlineSince) continue;
+      const wu = mirrorURL(m, w.info);
+      const cu = core.mirrorURL(m, c.info);
+      assert.equal(wu, cu, raw + " mirror " + m.id);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 300, "expected a broad parity sweep, got " + checked);
+});
+
+test("resolveTarget: auto picks the first usable mirror, direct otherwise", () => {
+  const info = parseGitHubURL("https://github.com/o/r/releases/download/v1/app.zip").info;
+  const auto = resolveTarget(info, FIXTURE_MIRRORS, "");
+  assert.equal(auto.mode, "auto");
+  assert.equal(auto.mirror, "fast");
+  assert.equal(auto.reason, "ranked-first");
+  assert.equal(auto.target, "https://fast.example/https://github.com/o/r/releases/download/v1/app.zip");
+
+  const rawInfo = parseGitHubURL("https://raw.githubusercontent.com/o/r/main/x").info;
+  const raw = resolveTarget(rawInfo, FIXTURE_MIRRORS, "");
+  assert.equal(raw.mode, "auto");
+  assert.equal(raw.mirror, "fast");
+  assert.equal(raw.target, "https://fast.example/https://raw.githubusercontent.com/o/r/main/x");
+
+  const webInfo = parseGitHubURL("https://github.com/o/r").info;
+  const web = resolveTarget(webInfo, FIXTURE_MIRRORS, "");
+  assert.equal(web.mode, "auto");
+  assert.equal(web.mirror, "fast");
+
+  const api = resolveTarget(parseGitHubURL("https://api.github.com/repos/o/r").info, FIXTURE_MIRRORS, "");
+  assert.equal(api.mode, "direct");
+  assert.equal(api.mirror, "direct");
+  assert.equal(api.reason, "no-usable-mirror");
+  assert.equal(api.target, "https://api.github.com/repos/o/r");
+});
+
+test("resolveTarget: via overrides the mirror choice, validates it, and falls back", () => {
+  const info = parseGitHubURL("https://github.com/o/r/releases/download/v1/app.zip").info;
+  const via = resolveTarget(info, FIXTURE_MIRRORS, "rawonly");
+  assert.equal(via.mode, "direct", "a template that cannot render this kind falls back");
+  assert.equal(via.mirror, "direct");
+  assert.equal(via.reason, "via-unsupported");
+  assert.equal(via.target, info.full);
+
+  const viaDead = resolveTarget(info, FIXTURE_MIRRORS, "dead");
+  assert.equal(viaDead.mode, "via", "explicit via is honored even for a failed baseline mirror");
+  assert.equal(viaDead.mirror, "dead");
+  assert.equal(viaDead.target, "https://dead.example/https://github.com/o/r/releases/download/v1/app.zip");
+
+  const viaUnknown = resolveTarget(info, FIXTURE_MIRRORS, "nope");
+  assert.equal(viaUnknown.mode, "direct");
+  assert.equal(viaUnknown.reason, "via-unknown");
+
+  const viaHost = resolveTarget(info, FIXTURE_MIRRORS, "fast.example");
+  assert.equal(viaHost.mode, "via");
+  assert.equal(viaHost.mirror, "fast");
+
+  const viaRaw = resolveTarget(parseGitHubURL("https://raw.githubusercontent.com/o/r/main/x").info, FIXTURE_MIRRORS, "rawonly");
+  assert.equal(viaRaw.mode, "via");
+  assert.equal(viaRaw.mirror, "rawonly");
+  assert.equal(viaRaw.target, "https://rawonly.example/o/r/main/x");
+
+  const viaDirect = resolveTarget(info, FIXTURE_MIRRORS, "direct");
+  assert.equal(viaDirect.mode, "direct");
+  assert.equal(viaDirect.reason, "direct-requested");
+  assert.equal(viaDirect.target, info.full);
+
+  const viaAuto = resolveTarget(info, FIXTURE_MIRRORS, "AUTO");
+  assert.equal(viaAuto.mode, "auto");
+});
+
+test("resolveTarget: direct-only (CDN) URLs never go through a mirror", () => {
+  const cdn = parseGitHubURL("https://objects.githubusercontent.com/asset/123").info;
+  const r = resolveTarget(cdn, FIXTURE_MIRRORS, "");
+  assert.equal(r.mode, "direct");
+  assert.equal(r.reason, "direct-only");
+  assert.equal(r.target, "https://objects.githubusercontent.com/asset/123");
+
+  const via = resolveTarget(cdn, FIXTURE_MIRRORS, "fast");
+  assert.equal(via.mode, "direct");
+  assert.equal(via.reason, "direct-only");
+});
+
+test("resolveTarget: empty or unknown-via strings behave as auto", () => {
+  const info = parseGitHubURL("https://github.com/o/r/releases/download/v1/app.zip").info;
+  for (const v of ["", " ", "auto", "AUTO", "  Auto  "]) {
+    assert.equal(resolveTarget(info, FIXTURE_MIRRORS, v).mode, "auto", JSON.stringify(v));
+  }
+});
+
+test("countUsableMirrors and goPathEscape helpers", () => {
+  assert.equal(countUsableMirrors(FIXTURE_MIRRORS), 3);
+  assert.equal(countUsableMirrors([]), 0);
+  assert.equal(countUsableMirrors(null), 0);
+  assert.equal(goPathEscape("a b/c#"), "a%20b%2Fc%23");
+  assert.equal(goPathEscape("a+b,c;d!e(f)g'h*i"), "a+b%2Cc%3Bd%21e%28f%29g%27h%2Ai");
+  assert.equal(goPathEscape("v1.0+build"), "v1.0+build");
+  assert.ok(Object.keys(GITHUB_HOSTS).length >= 10);
+});

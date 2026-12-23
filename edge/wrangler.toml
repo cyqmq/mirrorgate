@@ -1,0 +1,24 @@
+# MirrorGate go.<domain> redirect Worker.
+#
+# Deploy:
+#   cd edge
+#   npx wrangler deploy
+# Then attach a custom domain route (Workers -> mirrorgate-go -> Settings ->
+# Domains & Routes -> Add custom domain, e.g. go.example.com).
+#
+# src/mirrors.generated.js is produced by `go run ./cmd/sitegen` at the repo
+# root; regenerate and redeploy to refresh the ranked mirror list.
+
+name = "mirrorgate-go"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Where a bare https://go.<domain>/ redirects. Point this at your console site
+# (for example https://mirror.example.com/) after deploying the static site.
+HOME_URL = "https://github.com/cyqmq/mirrorgate"
+
+# Optional: scheduled re-probing is intentionally not part of this Worker.
+# Free-plan crons could refresh a KV cache, but the page console already probes
+# politely on user action and the ranked list is refreshed by CI on every build.

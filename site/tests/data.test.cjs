@@ -1,0 +1,205 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const core = require(path.join(__dirname, "..", "assets", "core.js"));
+
+const ROOT = path.join(__dirname, "..", "..");
+const DATA_PATH = path.join(ROOT, "site", "data", "mirrors.json");
+const WORKER_PATH = path.join(ROOT, "edge", "src", "mirrors.generated.js");
+
+const SAMPLE_URLS = {
+  release: "https://github.com/owner/repo/releases/download/v1.2.3/app.zip",
+  archive: "https://github.com/owner/repo/archive/refs/tags/v1.2.3.zip",
+  raw: "https://github.com/owner/repo/raw/main/README.md",
+  git: "https://github.com/owner/repo.git",
+  web: "https://github.com/owner/repo",
+  gist: "https://gist.github.com/user/abc123",
+  codeload: "https://codeload.github.com/owner/repo/zip/refs/heads/main",
+  api: "https://api.github.com/repos/owner/repo",
+};
+
+const VALID_STYLES = new Set(["url", "host", "template"]);
+const VALID_STATUS = new Set(["ok", "degraded", "throttled", "failed", "unknown", "unprobed"]);
+
+function loadData() {
+  return JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
+}
+
+test("site data: top-level shape, probe URLs and direct baseline", () => {
+  const data = loadData();
+  assert.ok(data.schema >= 1);
+  assert.ok(data.generatedAt && Number.isFinite(Date.parse(data.generatedAt)));
+  assert.ok(Array.isArray(data.mirrors) && data.mirrors.length > 0);
+  assert.ok(data.generator, "generator attribution");
+  assert.ok(data.catalogVersion >= 1);
+
+  for (const key of ["latency", "speed"]) {
+    const raw = data.probeUrls[key];
+    const parsed = core.parseGitHubInput(raw);
+    assert.equal(parsed.ok, true, "probeUrls." + key + " must parse: " + raw);
+    assert.equal(parsed.info.kind, key === "latency" ? "raw" : "archive", "probeUrls." + key + " kind");
+    // Small probe budget: latency hits a README, speed hits a tag archive.
+    assert.ok(parsed.info.owner && parsed.info.repo);
+  }
+  assert.match(data.probeUrls.speed, /\/archive\//);
+
+  assert.ok(data.direct && data.direct.id === "direct");
+  assert.ok(data.direct.baseline && VALID_STATUS.has(data.direct.baseline.status));
+});
+
+test("site data: every mirror is well-formed and safe to route through", () => {
+  const data = loadData();
+  const ids = new Set();
+  for (const m of data.mirrors) {
+    assert.equal(typeof m.id, "string");
+    assert.ok(m.id.length > 0 && /^[a-z0-9][a-z0-9._-]*$/.test(m.id), "mirror id " + m.id);
+    assert.equal(ids.has(m.id), false, "duplicate mirror id " + m.id);
+    ids.add(m.id);
+
+    assert.ok(VALID_STYLES.has(m.style), m.id + " style " + m.style);
+    assert.ok(typeof m.host === "string" && m.host.length > 0, m.id + " host");
+    assert.equal(/[\/\s@?#]/.test(m.host), false, m.id + " host should be a bare hostname: " + m.host);
+    assert.ok(Array.isArray(m.kinds) && m.kinds.length > 0, m.id + " kinds");
+    for (const k of m.kinds) {
+      assert.ok(Object.prototype.hasOwnProperty.call(core.KIND_LABELS, k), m.id + " has unknown kind " + k);
+    }
+    assert.ok(typeof m.priority === "number" && Number.isFinite(m.priority) && m.priority >= 0, m.id + " priority");
+    assert.ok(Array.isArray(m.sources) && m.sources.length > 0, m.id + " sources");
+    for (const s of m.sources) assert.ok(["mirrorgate", "hiwiki"].includes(s), m.id + " source " + s);
+
+    if (m.style === "url" || m.style === "host") {
+      assert.ok(typeof m.base === "string" && /^https:\/\/[^/\s]+\/$/.test(m.base), m.id + " base " + m.base);
+    }
+    if (m.style === "template") {
+      assert.ok(typeof m.template === "string" && /^https:\/\//.test(m.template), m.id + " template");
+      assert.equal(/\s/.test(m.template), false, m.id + " template whitespace");
+    }
+    // hiwiki's host-style (path prefix) entries do not cover web pages.
+    if (m.style === "host") {
+      assert.equal(m.kinds.includes("web"), false, m.id + " host-style mirror must not claim web");
+    }
+    if (m.homepage !== undefined) {
+      assert.match(m.homepage, /^https?:\/\//, m.id + " homepage");
+    }
+
+    if (m.baseline) {
+      const b = m.baseline;
+      assert.ok(VALID_STATUS.has(b.status), m.id + " baseline status " + b.status);
+      for (const key of ["latencyMs", "speedBps", "reliability"]) {
+        if (b[key] !== undefined) {
+          assert.ok(typeof b[key] === "number" && Number.isFinite(b[key]) && b[key] >= 0, m.id + " baseline." + key);
+        }
+      }
+      if (b.status === "ok") {
+        assert.equal(b.latencyOk, true, m.id + " ok baseline needs latencyOk");
+        assert.equal(b.speedOk, true, m.id + " ok baseline needs speedOk");
+        assert.ok(b.speedBps > 0, m.id + " ok baseline needs speedBps");
+        assert.ok(b.latencyMs > 0, m.id + " ok baseline needs latencyMs");
+      }
+      if (b.status === "degraded") {
+        // Either latency or speed succeeded; a partial probe must say why.
+        assert.ok(b.latencyMs > 0 || b.speedBps > 0, m.id + " degraded baseline needs a measured metric");
+        assert.ok(b.note || b.latencyError || b.speedError, m.id + " degraded baseline needs a reason");
+      }
+      if (b.latencyOk) {
+        assert.ok(b.latencyMs > 0, m.id + " latencyOk needs latencyMs");
+      }
+      if (b.speedOk) {
+        assert.ok(b.speedBps > 0, m.id + " speedOk needs speedBps");
+      }
+      if (b.source === "hiwiki") {
+        assert.ok(m.sources.includes("hiwiki"), m.id + " hiwiki baseline needs hiwiki source");
+      }
+    }
+  }
+});
+
+test("site data: every declared kind renders a syntactically valid https URL for its mirror", () => {
+  const data = loadData();
+  for (const m of data.mirrors) {
+    if (m.offlineSince) continue;
+    for (const kind of m.kinds) {
+      const info = core.parseGitHubInput(SAMPLE_URLS[kind]).info;
+      const url = core.mirrorURL(m, info);
+      assert.ok(url, m.id + " should render kind " + kind);
+      const parsed = new URL(url);
+      assert.equal(parsed.protocol, "https:", m.id + " " + kind + " must stay https");
+      assert.equal(parsed.username, "", m.id + " must not embed credentials");
+      assert.equal(parsed.password, "", m.id + " must not embed credentials");
+      // The rendered target must still carry the original GitHub path.
+      const expectedPath = kind === "gist" ? "/user/abc123" : "/owner/repo";
+      assert.ok(url.includes(expectedPath), m.id + " " + kind + " lost the repo path: " + url);
+    }
+    // Kinds the mirror does not declare must not render.
+    for (const kind of Object.keys(SAMPLE_URLS)) {
+      if (m.kinds.includes(kind)) continue;
+      const info = core.parseGitHubInput(SAMPLE_URLS[kind]).info;
+      assert.equal(core.mirrorURL(m, info), null, m.id + " must not render undeclared kind " + kind);
+    }
+  }
+});
+
+test("site data: hiwiki seeds are labeled and attribution-only hosts stay isolated", () => {
+  const data = loadData();
+  const hiwiki = data.mirrors.filter((m) => m.sources.includes("hiwiki"));
+  const curated = data.mirrors.filter((m) => m.sources.includes("mirrorgate"));
+  assert.ok(hiwiki.length > 0, "hiwiki seed mirrors should be present");
+  assert.ok(curated.length > 0, "curated mirrors should be present");
+  for (const m of hiwiki) {
+    assert.ok(m.sources.includes("mirrorgate") ? true : m.id.startsWith("hi-"), m.id + " hiwiki-only id should be namespaced");
+  }
+  const h = data.sources && data.sources.hiwiki;
+  if (h) {
+    assert.ok(h.url, "hiwiki source url for attribution");
+  }
+});
+
+test("worker generated module: mirrors are embedded, unique, usable-first and score-ordered", async () => {
+  const data = loadData();
+  const mod = await import(pathToFileURL(WORKER_PATH).href);
+  const { MIRROR_DATA, MIRRORS, GENERATED_AT } = mod;
+  assert.ok(MIRROR_DATA && Array.isArray(MIRRORS));
+  assert.equal(GENERATED_AT, MIRROR_DATA.generatedAt);
+  // The Worker copy truncates generatedAt to whole seconds.
+  const drift = Math.abs(Date.parse(GENERATED_AT) - Date.parse(data.generatedAt));
+  assert.ok(drift >= 0 && drift < 1000, "generatedAt drift " + drift + "ms");
+  assert.equal(MIRROR_DATA.mirrorCount, MIRRORS.length);
+
+  const expected = data.mirrors.filter((m) => !m.offlineSince);
+  assert.equal(MIRRORS.length, expected.length, "worker should embed every online mirror");
+  const dataById = new Map(data.mirrors.map((m) => [m.id, m]));
+  const seen = new Set();
+  let seenUnusable = false;
+  let previousUsable = true;
+  let previousScore = Infinity;
+  for (const wm of MIRRORS) {
+    assert.equal(seen.has(wm.id), false, "duplicate worker mirror " + wm.id);
+    seen.add(wm.id);
+    const dm = dataById.get(wm.id);
+    assert.ok(dm, "worker mirror not in site data: " + wm.id);
+    assert.equal(wm.style, dm.style);
+    assert.equal(wm.base || "", dm.base || "");
+    assert.equal(wm.template || "", dm.template || "");
+    assert.deepEqual(wm.kinds, dm.kinds);
+    assert.ok(VALID_STYLES.has(wm.style));
+    assert.ok(wm.name && wm.host, wm.id + " name/host");
+    // The Worker must never rewrite non-https bases/templates.
+    if (wm.base) assert.match(wm.base, /^https:\/\//);
+    if (wm.template) assert.match(wm.template, /^https:\/\//);
+
+    const usable = wm.status === "ok" || wm.status === "degraded" || wm.status === "unknown" || wm.status === "unprobed" || !wm.status;
+    if (!usable) seenUnusable = true;
+    assert.equal(usable && seenUnusable, false, "usable mirrors must all sort before unusable ones: " + wm.id);
+    if (usable === previousUsable && Math.abs(previousScore - wm.score) > 1e-9) {
+      assert.ok(wm.score <= previousScore, "worker mirrors must be sorted by score desc: " + wm.id);
+    }
+    previousScore = wm.score;
+    previousUsable = usable;
+  }
+  assert.ok(MIRRORS.some((m) => m.status === "ok"), "at least one usable worker mirror expected");
+});

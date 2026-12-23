@@ -1,0 +1,391 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+
+const core = require(path.join(__dirname, "..", "assets", "core.js"));
+const probeLib = require(path.join(__dirname, "..", "assets", "probe.js"));
+
+const DATA = {
+  probeUrls: {
+    latency: "https://github.com/octocat/Hello-World/raw/master/README",
+    speed: "https://github.com/git/git/archive/refs/tags/v2.43.0.zip",
+  },
+};
+
+function fakeStorage() {
+  const map = new Map();
+  return {
+    map,
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(k, String(v)); },
+    removeItem(k) { map.delete(k); },
+  };
+}
+
+function withNow(now, fn) {
+  const realNow = Date.now;
+  Date.now = () => now;
+  try {
+    return fn();
+  } finally {
+    Date.now = realNow;
+  }
+}
+
+function streamResponse(chunks, status) {
+  const stream = new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(new Uint8Array(chunk));
+      controller.close();
+    },
+  });
+  return new Response(stream, { status: status || 200 });
+}
+
+async function withFetch(mockFetch, fn) {
+  const realFetch = globalThis.fetch;
+  const realPerf = globalThis.performance;
+  globalThis.fetch = mockFetch;
+  try {
+    return await fn();
+  } finally {
+    globalThis.fetch = realFetch;
+    globalThis.performance = realPerf;
+  }
+}
+
+function abortableFailure() {
+  const err = new Error("The operation was aborted");
+  err.name = "AbortError";
+  return err;
+}
+
+test("cache: saveCache/loadCache round-trip and sanitize stored probes", () => {
+  const still = withNow(1_700_000_000_000, () => {
+    const storage = fakeStorage();
+    assert.deepEqual(probeLib.loadCache(storage), {});
+    assert.deepEqual(probeLib.loadCache(null), {});
+
+    const probes = {
+      ok1: {
+        id: "ok1", name: "A".repeat(300), host: "a.example", at: 1_700_000_000_000 - 1000,
+        reachable: 1, ok: true, latencyMs: 123.4, status: 206, throttled: false, canRead: true,
+        canSpeed: true, speedBps: 500000.5, speedBytes: 262144, speedStatus: 206, speedError: "", error: "",
+        mode: "cors", evil: "<script>", __proto__: { polluted: true },
+      },
+      badNum: {
+        id: "badNum", at: 1_700_000_000_000 - 2000, latencyMs: -50, speedBps: "fast", status: NaN,
+        reachable: true, ok: true, name: 42, host: "b.example",
+      },
+      noId: { at: 1_700_000_000_000 },
+    };
+    assert.equal(probeLib.saveCache(storage, probes), true);
+    const raw = JSON.parse(storage.getItem(probeLib.STORAGE_KEY));
+    assert.equal(raw.ok1.evil, undefined);
+    assert.equal(raw.ok1.speedBytes, undefined);
+    assert.equal(raw.ok1.name.length, 200);
+    assert.equal(raw.badNum.speedBps, 0);
+    assert.equal(raw.badNum.latencyMs, 0);
+    assert.equal(raw.badNum.status, 0);
+    assert.equal(raw.badNum.name, "");
+    assert.equal(raw.noId.id, "undefined");
+    assert.equal(Object.prototype.hasOwnProperty.call(raw, "__proto__"), false);
+
+    // noId was stored under key "noId" but carries id "undefined", so loadCache
+    // rejects it as mismatched on the way back in.
+    const loaded = probeLib.loadCache(storage);
+    assert.deepEqual(Object.keys(loaded).sort(), ["badNum", "ok1"]);
+    assert.equal(loaded.ok1.reachable, true);
+    assert.equal(loaded.ok1.speedBps, 500000.5);
+    assert.equal(loaded.ok1.latencyMs, 123.4);
+    assert.equal(loaded.ok1.evil, undefined);
+    assert.equal(loaded.badNum.reachable, true);
+    assert.equal(loaded.badNum.ok, true);
+    assert.equal(Object.prototype.polluted, undefined);
+  });
+  void still;
+});
+
+test("cache: loadCache drops stale, future, mismatched and malformed entries", () => {
+  const now = 1_700_000_000_000;
+  withNow(now, () => {
+    const storage = fakeStorage();
+    const fresh = { id: "fresh", at: now - 60_000, ok: true, reachable: true };
+    const expired = { id: "expired", at: now - probeLib.CACHE_MAX_AGE_MS - 1, ok: true };
+    const future = { id: "future", at: now + 10 * 60_000, ok: true };
+    const mismatch = { id: "other", at: now - 1000, ok: true };
+    storage.setItem(probeLib.STORAGE_KEY, JSON.stringify({
+      fresh, expired, future, mismatch, notObject: "x", nul: null,
+    }));
+    const loaded = probeLib.loadCache(storage);
+    assert.deepEqual(Object.keys(loaded), ["fresh"]);
+    assert.equal(loaded.fresh.ok, true);
+
+    storage.setItem(probeLib.STORAGE_KEY, "{not json");
+    assert.deepEqual(probeLib.loadCache(storage), {});
+    storage.setItem(probeLib.STORAGE_KEY, JSON.stringify([1, 2, 3]));
+    assert.deepEqual(probeLib.loadCache(storage), {});
+    storage.setItem(probeLib.STORAGE_KEY, "null");
+    assert.deepEqual(probeLib.loadCache(storage), {});
+  });
+});
+
+test("cache: saveCache prunes stale entries, caps at 80 and tolerates broken storage", () => {
+  const now = 1_700_000_000_000;
+  withNow(now, () => {
+    const storage = fakeStorage();
+    const probes = {};
+    for (let i = 0; i < 100; i++) {
+      probes["m" + i] = { id: "m" + i, at: now - 1000, ok: true };
+    }
+    probes.stale = { id: "stale", at: now - probeLib.CACHE_MAX_AGE_MS - 5, ok: true };
+    probes.notNum = { id: "notNum", at: String(now), ok: true };
+    assert.equal(probeLib.saveCache(storage, probes), true);
+    const saved = JSON.parse(storage.getItem(probeLib.STORAGE_KEY));
+    const keys = Object.keys(saved);
+    assert.equal(keys.length, 80);
+    assert.equal(saved.stale, undefined);
+    assert.equal(saved.notNum, undefined);
+    assert.equal(keys[0], "m0");
+
+    assert.equal(probeLib.saveCache(null, probes), false);
+    const throwing = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("quota"); } };
+    assert.equal(probeLib.saveCache(throwing, probes), false);
+    assert.deepEqual(probeLib.loadCache(throwing), {});
+  });
+});
+
+test("probeOne: CORS latency + 256 KiB range speed sample on the happy path", async () => {
+  const calls = [];
+  const mirror = { id: "m1", host: "m1.example", style: "url", base: "https://m1.example/", kinds: ["release", "archive", "raw", "web"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    if (init.mode === "cors" && !init.headers) {
+      return new Response(null, { status: 206 });
+    }
+    if (init.headers && init.headers.Range) {
+      return streamResponse([new Uint8Array(64 * 1024), new Uint8Array(64 * 1024), new Uint8Array(64 * 1024), new Uint8Array(64 * 1024), new Uint8Array(64 * 1024)], 206);
+    }
+    throw new Error("unexpected fetch " + url + " " + JSON.stringify(init));
+  }, async () => {
+    const ctl = new AbortController();
+    return probeLib.probeOne(mirror, DATA, core, { signal: ctl.signal });
+  });
+
+  assert.equal(calls.length, 2, "latency + speed only");
+  const lat = calls[0];
+  assert.equal(lat.init.mode, "cors");
+  assert.equal(lat.init.cache, "no-store");
+  assert.equal(lat.init.credentials, "omit");
+  assert.equal(lat.init.redirect, "follow");
+  assert.equal(lat.init.referrerPolicy, "no-referrer");
+  assert.equal(lat.init.headers, undefined);
+  assert.ok(lat.init.signal instanceof AbortSignal);
+  assert.ok(lat.url.startsWith("https://m1.example/https://github.com/octocat/Hello-World/raw/master/README"));
+  assert.match(lat.url, /[?&]mgcb=\d+-\d+$/);
+
+  const speed = calls[1];
+  assert.equal(speed.init.mode, "cors");
+  assert.deepEqual(speed.init.headers, { Range: "bytes=0-262143" });
+  assert.ok(speed.url.startsWith("https://m1.example/https://github.com/git/git/archive/refs/tags/v2.43.0.zip"));
+  assert.match(speed.url, /[?&]mgcb=\d+-\d+$/);
+  assert.notEqual(lat.url, speed.url);
+
+  assert.equal(result.id, "m1");
+  assert.equal(result.reachable, true);
+  assert.equal(result.ok, true);
+  assert.equal(result.throttled, false);
+  assert.equal(result.canRead, true);
+  assert.equal(result.canSpeed, true);
+  assert.ok(result.latencyMs >= 0);
+  assert.ok(result.status === 206 || result.status === 200);
+  assert.equal(result.mode, "cors");
+  assert.ok(result.speedBps > 0);
+  assert.equal(result.speedStatus, 206);
+  assert.equal(result.error, "");
+});
+
+test("probeOne: a CORS failure falls back to an opaque no-cors latency probe", async () => {
+  const calls = [];
+  const mirror = { id: "m2", host: "m2.example", style: "url", base: "https://m2.example/", kinds: ["raw", "archive"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    if (init.mode === "cors") throw new TypeError("CORS blocked");
+    return {};
+  }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].init.mode, "cors");
+  assert.equal(calls[1].init.mode, "no-cors");
+  assert.equal(result.reachable, true);
+  assert.equal(result.ok, true);
+  assert.equal(result.throttled, false);
+  assert.equal(result.canRead, false);
+  assert.equal(result.canSpeed, false);
+  assert.equal(result.mode, "no-cors");
+  assert.equal(result.status, 0);
+  assert.ok(result.latencyMs >= 0);
+  assert.ok(result.speedError.includes("跨域"));
+});
+
+test("probeOne: 429 on latency is throttled, keeps latency, and never speed-probes", async () => {
+  const calls = [];
+  const mirror = { id: "m3", host: "m3.example", style: "url", base: "https://m3.example", kinds: ["raw"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    return new Response("slow down", { status: 429 });
+  }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+
+  assert.equal(calls.length, 1);
+  assert.equal(result.reachable, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.throttled, true);
+  assert.equal(result.status, 429);
+  assert.equal(result.canSpeed, false);
+  assert.equal(result.speedBps, 0);
+  assert.ok(result.latencyMs >= 0);
+  assert.match(result.error, /429/);
+});
+
+test("probeOne: 403 on latency is throttled and 500 is a plain failure", async () => {
+  const mirror = { id: "m4", host: "m4.example", style: "url", base: "https://m4.example", kinds: ["raw"] };
+  const forbidden = await withFetch(async () => new Response("no", { status: 403 }), async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(forbidden.throttled, true);
+  assert.equal(forbidden.ok, false);
+  assert.match(forbidden.error, /403/);
+
+  const failed = await withFetch(async () => new Response("boom", { status: 500 }), async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(failed.reachable, true);
+  assert.equal(failed.ok, false);
+  assert.equal(failed.throttled, false);
+  assert.equal(failed.status, 500);
+  assert.match(failed.error, /500/);
+});
+
+test("probeOne: throttling or failure during the speed probe is reported", async () => {
+  const mirror = { id: "m5", host: "m5.example", style: "url", base: "https://m5.example", kinds: ["raw", "archive"] };
+  const throttled = await withFetch(async (url, init) => {
+    if (init.headers && init.headers.Range) return new Response("nope", { status: 429 });
+    return new Response(null, { status: 200 });
+  }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(throttled.reachable, true);
+  assert.equal(throttled.canSpeed, false);
+  assert.equal(throttled.throttled, true);
+  assert.equal(throttled.ok, false);
+  assert.equal(throttled.speedStatus, 429);
+  assert.match(throttled.error, /429/);
+  assert.match(throttled.speedError, /429/);
+
+  const network = await withFetch(async (url, init) => {
+    if (init.headers && init.headers.Range) throw new TypeError("Failed to fetch");
+    return new Response(null, { status: 200 });
+  }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(network.ok, true);
+  assert.equal(network.canSpeed, false);
+  assert.equal(network.throttled, false);
+  assert.ok(network.speedError.length > 0);
+});
+
+test("probeOne: tiny speed bodies are rejected as unmeasurable", async () => {
+  const mirror = { id: "m6", host: "m6.example", style: "url", base: "https://m6.example", kinds: ["raw", "archive"] };
+  const result = await withFetch(async (url, init) => {
+    if (init.headers && init.headers.Range) return streamResponse([new Uint8Array(512)], 200);
+    return new Response(null, { status: 200 });
+  }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(result.ok, true);
+  assert.equal(result.canSpeed, false);
+  assert.equal(result.speedBps, 0);
+  assert.match(result.speedError, /过少/);
+});
+
+test("probeOne: allowSpeed=false skips the speed request entirely", async () => {
+  const calls = [];
+  const mirror = { id: "m7", host: "m7.example", style: "url", base: "https://m7.example", kinds: ["raw", "archive"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push(url);
+    return new Response(null, { status: 200 });
+  }, async () => probeLib.probeOne(mirror, DATA, core, { allowSpeed: false }));
+  assert.equal(calls.length, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.canSpeed, false);
+  assert.match(result.speedError, /跳过/);
+});
+
+test("probeOne: mirrors that only support archives probe headers via the archive URL", async () => {
+  const calls = [];
+  const mirror = { id: "m8", host: "m8.example", style: "url", base: "https://m8.example/", kinds: ["archive"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    if (init.headers && init.headers.Range) return streamResponse([new Uint8Array(4096)], 206);
+    return new Response(null, { status: 206 });
+  }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].url.startsWith("https://m8.example/https://github.com/git/git/archive/refs/tags/v2.43.0.zip"));
+  assert.ok(calls[1].url.startsWith("https://m8.example/https://github.com/git/git/archive/refs/tags/v2.43.0.zip"));
+  assert.equal(calls[0].init.headers, undefined);
+  assert.ok(calls[1].init.headers.Range);
+  assert.equal(result.ok, true);
+  assert.equal(result.canSpeed, true);
+  assert.ok(result.speedBps > 0);
+});
+
+test("probeOne: a mirror that cannot serve any probe URL makes no request", async () => {
+  const mirror = { id: "m9", host: "rawonly.example", style: "template", template: "https://rawonly.example/{owner}/{repo}/{ref}/{path}", kinds: ["raw"] };
+  const data = { probeUrls: { latency: "https://github.com/o/r", speed: "https://github.com/o/r/archive/refs/tags/v1.zip" } };
+  let calls = 0;
+  const result = await withFetch(async () => { calls += 1; return new Response(null, { status: 200 }); }, async () => probeLib.probeOne(mirror, data, core, {}));
+  // web latency URL has no {ref}, so it is unsupported; archive URL is unsupported too.
+  assert.equal(calls, 0);
+  assert.equal(result.reachable, false);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /不支持/);
+
+  const empty = await withFetch(async () => { calls += 1; return new Response(null, { status: 200 }); }, async () => probeLib.probeOne(mirror, {}, core, {}));
+  assert.equal(calls, 0);
+  assert.equal(empty.ok, false);
+});
+
+test("probeOne: network failure on both modes reports an unreachable mirror", async () => {
+  const mirror = { id: "m10", host: "m10.example", style: "url", base: "https://m10.example", kinds: ["raw"] };
+  const result = await withFetch(async () => { throw new TypeError("Failed to fetch"); }, async () => probeLib.probeOne(mirror, DATA, core, {}));
+  assert.equal(result.reachable, false);
+  assert.equal(result.ok, false);
+  assert.equal(result.latencyMs, 0);
+  assert.ok(result.error.length > 0);
+});
+
+test("probeOne: an aborted external signal rejects with AbortError", async () => {
+  const mirror = { id: "m11", host: "m11.example", style: "url", base: "https://m11.example", kinds: ["raw", "archive"] };
+  const ctl = new AbortController();
+  ctl.abort();
+  let calls = 0;
+  await withFetch(async (url, init) => {
+    calls += 1;
+    if (init.signal && init.signal.aborted) throw abortableFailure();
+    return new Response(null, { status: 200 });
+  }, async () => {
+    await assert.rejects(
+      () => probeLib.probeOne(mirror, DATA, core, { signal: ctl.signal }),
+      (err) => err && err.name === "AbortError"
+    );
+  });
+  assert.equal(calls, 1, "the already-aborted signal should short-circuit the request");
+});
+
+test("failureResult returns a complete, JSON-cacheable failure record", () => {
+  const r = probeLib.failureResult({ id: "m12", host: "m12.example" }, "boom", 1_700_000_000_000);
+  assert.equal(r.id, "m12");
+  assert.equal(r.name, "m12.example");
+  assert.equal(r.host, "m12.example");
+  assert.equal(r.at, 1_700_000_000_000);
+  assert.equal(r.ok, false);
+  assert.equal(r.reachable, false);
+  assert.equal(r.throttled, false);
+  assert.equal(r.canSpeed, false);
+  assert.equal(r.speedBps, 0);
+  assert.equal(r.error, "boom");
+  assert.deepEqual(JSON.parse(JSON.stringify(r)), r);
+  assert.equal(probeLib.SPEED_MAX_BYTES, 256 * 1024);
+});

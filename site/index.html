@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MirrorGate · GitHub 下载加速路由台</title>
+  <meta name="description" content="MirrorGate 是一个 GitHub 链接路由台：粘贴公开的 GitHub 链接，按健康状态与速度排序候选镜像，给出可用线路与 go. 短链。不托管、不缓存任何文件。">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1215" media="(prefers-color-scheme: dark)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script defer src="./site-config.js"></script>
+  <script defer src="./assets/core.js"></script>
+  <script defer src="./assets/probe.js"></script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#console">跳到路由台</a>
+
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 18H13a3 3 0 0 0 3-3V8.5M12.5 11.5 16 8l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M10 6H6.5A2.5 2.5 0 0 0 4 8.5v9A2.5 2.5 0 0 0 6.5 20h9a2.5 2.5 0 0 0 2.5-2.5V14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.6 3.2 7.7 7.5 9 4.3-1.3 7.5-4.4 7.5-9V6L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15m0 5v-5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7 9 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="MirrorGate 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M9 22c0-5 2.8-7.5 7.5-7.5H21" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="m18 9.5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="22.5" r="2.8" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text"><strong>MirrorGate</strong><small>GitHub 加速路由台</small></span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a class="nav-link" href="#console">路由台</a>
+        <a class="nav-link" href="#directory">镜像目录</a>
+        <a class="nav-link" href="#deploy">部署与边界</a>
+        <a class="nav-github" id="repo-link" href="https://github.com/cyqmq/mirrorgate" target="_blank" rel="noopener noreferrer">
+          <span>GitHub 仓库</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-open"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" id="top">
+      <div class="hero-top">
+        <p class="eyebrow">开源 · 只做路由 · 不托管文件</p>
+        <p class="data-chip" title="站点基线数据生成时间"><span class="dot" aria-hidden="true"></span><span id="data-status">正在加载镜像目录…</span></p>
+      </div>
+
+      <div class="hero-copy">
+        <h1>把 GitHub 链接，<br>路由到<span class="hl">当下更快</span>的镜像。</h1>
+        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，它会在浏览器里识别链接类型，结合站点基线探测与你的本地实测，把候选镜像排个序，然后交给镜像或 <code>go.</code> 短链去完成跳转。</p>
+      </div>
+
+      <div class="console-card" id="console">
+        <form id="route-form" class="route-form" novalidate>
+          <label class="sr-only" for="url-input">GitHub 链接</label>
+          <div class="url-field">
+            <span class="url-icon" aria-hidden="true"><svg class="icon"><use href="#i-link"/></svg></span>
+            <input id="url-input" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="粘贴 GitHub 链接，例如 https://github.com/owner/repo/releases/download/…" aria-describedby="input-help">
+            <button type="button" id="paste-btn" class="field-btn" title="从剪贴板粘贴并识别">粘贴</button>
+            <button type="button" id="clear-btn" class="field-btn field-btn-quiet" title="清空输入">清空</button>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg" id="route-btn">
+              <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
+              <span>生成路由</span>
+            </button>
+            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析与排序都在你的浏览器里完成。</span>
+          </div>
+        </form>
+
+        <div class="examples" aria-label="示例链接">
+          <span class="examples-label">试试：</span>
+          <button type="button" class="example" data-example="https://github.com/cli/cli/releases/download/v2.63.2/gh_2.63.2_windows_amd64.zip">Release 附件</button>
+          <button type="button" class="example" data-example="https://github.com/git/git/archive/refs/tags/v2.43.0.zip">源码归档</button>
+          <button type="button" class="example" data-example="https://github.com/octocat/Hello-World/raw/master/README">Raw 文件</button>
+          <button type="button" class="example" data-example="https://github.com/cli/cli">仓库页面</button>
+        </div>
+
+        <div id="parse-message" class="parse-message" role="alert" hidden></div>
+      </div>
+
+      <ul class="trust-row">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>仅路由 GitHub 公开地址，拒绝内嵌凭据</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不托管、不缓存、不代理文件与登录态</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，最多采样 256 KiB</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <div class="wrap">
+        <div class="banner banner-warn">此路由台需要 JavaScript 才能解析链接、读取镜像目录并排序。你仍然可以直接访问 GitHub 或查看下方说明。</div>
+      </div>
+    </noscript>
+
+    <div class="wrap">
+      <div id="stale-banner" class="banner banner-warn" role="status" hidden>
+        <span id="stale-text"></span>
+        <button type="button" class="btn btn-sm" id="retry-data" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>重试加载</span></button>
+      </div>
+    </div>
+
+    <section class="workspace wrap" id="workspace" hidden aria-label="路由结果">
+      <div class="panel workspace-panel">
+        <div class="workspace-head">
+          <div class="workspace-title">
+            <p class="kicker">路由结果</p>
+            <h2 class="section-title">选择一条路线</h2>
+            <p class="workspace-sub" id="route-meta"></p>
+          </div>
+          <div class="strategy-block">
+            <span class="control-label" id="strategy-label">排序策略</span>
+            <div class="segmented" role="group" aria-labelledby="strategy-label">
+              <button type="button" class="seg" data-strategy="auto" aria-pressed="true">自动</button>
+              <button type="button" class="seg" data-strategy="balanced" aria-pressed="false">均衡</button>
+              <button type="button" class="seg" data-strategy="latency" aria-pressed="false">低延迟</button>
+              <button type="button" class="seg" data-strategy="speed" aria-pressed="false">高速度</button>
+              <button type="button" class="seg" data-strategy="reliability" aria-pressed="false">稳定优先</button>
+            </div>
+            <p class="hint" id="strategy-hint">自动：下载类链接偏重速度，其余偏重延迟。</p>
+          </div>
+        </div>
+
+        <div id="reco-area" class="reco-area"></div>
+
+        <div id="cands-area" class="cands-area">
+          <div class="cands-bar">
+            <div>
+              <h3 class="sub-title">候选镜像</h3>
+              <p class="cands-meta" id="ranking-meta"></p>
+            </div>
+            <div class="probe-controls">
+              <button type="button" class="btn btn-ghost btn-sm" id="probe-btn">
+                <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
+                <span id="probe-btn-label">本地测速</span>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
+                <span>停止</span>
+              </button>
+            </div>
+          </div>
+          <p class="probe-line">
+            <span id="probe-status" role="status" aria-live="polite"></span>
+            <span class="probe-note" id="probe-note">本地探测完全由你触发：每个候选最多发 2 个跨域请求（约 256 KiB），结果只存在此浏览器 15 分钟。限流（429/403）的镜像进入 10 分钟冷却。</span>
+          </p>
+
+          <div class="list-head cand-head" aria-hidden="true">
+            <span>#</span>
+            <span>镜像</span>
+            <span>健康</span>
+            <span>延迟（基线 / 本地）</span>
+            <span>速度（基线 / 本地）</span>
+            <span>综合分</span>
+            <span>操作</span>
+          </div>
+          <div id="candidate-list" class="candidate-list"></div>
+          <div class="toggle-wrap" id="toggle-wrap" hidden>
+            <button type="button" class="btn btn-quiet" id="toggle-candidates"></button>
+          </div>
+          <div id="direct-row" class="direct-row"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="how wrap" id="how" aria-label="工作原理">
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num">01</span>
+          <div><h3>本地解析</h3><p>识别 Release 附件、源码归档、Raw 文件、Git 克隆、仓库页、Gist 与 Codeload；非 GitHub 链接不会被重定向。</p></div>
+        </li>
+        <li class="step">
+          <span class="step-num">02</span>
+          <div><h3>按策略排序</h3><p>用站点基线（延迟、速度、可用率、优先级）与你点击产生的本地实测一起打分；限流、超时与不支持的镜像会被降权或移出推荐。</p></div>
+        </li>
+        <li class="step">
+          <span class="step-num">03</span>
+          <div><h3>打开或分享</h3><p>直接打开镜像链接、复制 URL / curl / git 命令，或生成 <code>go.</code> 短链交给 Edge Worker 做 302 跳转；任何线路失败都可以回退 GitHub 直连。</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="directory wrap" id="directory">
+      <div class="section-head">
+        <div>
+          <p class="kicker">镜像目录</p>
+          <h2 class="section-title">所有候选，摊开来看</h2>
+          <p class="section-sub">这里展示的是数据快照，不是实时保证：基线来自最近一次构建探测与 hiwiki 公开数据，实际可用性取决于你的网络和镜像当时的限流策略。</p>
+        </div>
+      </div>
+
+      <div class="panel directory-panel">
+        <div class="dir-stats" id="dir-stats" aria-live="polite"></div>
+        <div class="dir-controls">
+          <label class="filter filter-search">
+            <span class="filter-label">搜索</span>
+            <span class="search-wrap">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="dir-search" type="search" autocomplete="off" spellcheck="false" placeholder="域名、网络、标签…">
+            </span>
+          </label>
+          <label class="filter">
+            <span class="filter-label">状态</span>
+            <select id="dir-status">
+              <option value="all">全部状态</option>
+              <option value="usable">基线可用（可用或部分可用）</option>
+              <option value="ok">完全可用</option>
+              <option value="degraded">部分可用</option>
+              <option value="throttled">被限流</option>
+              <option value="failed">不可用</option>
+              <option value="unknown">未探测</option>
+            </select>
+          </label>
+          <label class="filter">
+            <span class="filter-label">来源</span>
+            <select id="dir-source">
+              <option value="all">全部来源</option>
+              <option value="mirrorgate">本站精选目录</option>
+              <option value="hiwiki">hiwiki 种子</option>
+            </select>
+          </label>
+          <label class="filter">
+            <span class="filter-label">链接类型</span>
+            <select id="dir-kind">
+              <option value="all">全部类型</option>
+              <option value="release">Release 附件</option>
+              <option value="archive">源码归档</option>
+              <option value="raw">原始文件</option>
+              <option value="web">仓库页面</option>
+              <option value="git">Git 仓库</option>
+              <option value="gist">Gist</option>
+              <option value="codeload">Codeload 归档</option>
+            </select>
+          </label>
+        </div>
+        <p class="dir-count" id="dir-count"></p>
+        <div class="list-head dir-head" aria-hidden="true">
+          <span>镜像</span>
+          <span>健康</span>
+          <span>延迟</span>
+          <span>速度</span>
+          <span>操作</span>
+        </div>
+        <div id="directory-list" class="directory-list"></div>
+      </div>
+    </section>
+
+    <section class="deploy wrap" id="deploy">
+      <div class="section-head">
+        <div>
+          <p class="kicker">架构与边界</p>
+          <h2 class="section-title">一个静态控制台，加一个只做跳转的 Worker</h2>
+          <p class="section-sub">我们刻意不把 Worker 当公共大文件 CDN 用：静态站负责解析、排序与说明，服务端只保留最小化的路径跳转能力。</p>
+        </div>
+      </div>
+
+      <div class="arch-strip" aria-label="流量路径示意">
+        <span class="arch-node"><small>你</small>浏览器</span>
+        <span class="arch-arrow" aria-hidden="true">→</span>
+        <span class="arch-node arch-node-main"><small>静态路由台</small>Cloudflare Pages · GitHub Pages 备用</span>
+        <span class="arch-arrow" aria-hidden="true">→</span>
+        <span class="arch-node"><small>跳转</small>go. Worker 302</span>
+        <span class="arch-arrow" aria-hidden="true">→</span>
+        <span class="arch-node"><small>第三方</small>镜像 → GitHub</span>
+      </div>
+
+      <div class="deploy-grid">
+        <article class="deploy-card">
+          <span class="deploy-num">01</span>
+          <h3>静态路由台</h3>
+          <p>纯静态 HTML/CSS/JS，没有后端与账号体系，不接收你粘贴的链接、也不接触 GitHub Token。主站适合部署在 Cloudflare Pages，源码仓库同时保留 GitHub Pages 作为备用入口。</p>
+          <ul class="ticks">
+            <li>所有数据请求使用相对路径，项目子路径与自定义域名都能用</li>
+            <li>严格 CSP：没有内联脚本，探测只能连接 HTTPS 镜像</li>
+            <li>链接解析、排序与本地探测全部在浏览器完成</li>
+          </ul>
+        </article>
+        <article class="deploy-card">
+          <span class="deploy-num">02</span>
+          <h3><code>go.</code> 跳转 Worker</h3>
+          <p>一个部署在 Cloudflare Workers 的轻量 302 路由器：接收 <code>go.&lt;域名&gt;/owner/repo/…</code> 或 <code>/?url=…</code>，只允许 GitHub 域名白名单与 HTTPS 目标，拒绝带凭据的 URL，选不到镜像时回退 GitHub 直连。</p>
+          <ul class="ticks">
+            <li>只接受 GET / HEAD，永远不做开放重定向</li>
+            <li>通过 <code>via</code> 参数复用控制台算好的推荐镜像</li>
+            <li>Worker 不代理响应体，避免成为公共下载 CDN</li>
+          </ul>
+        </article>
+        <article class="deploy-card">
+          <span class="deploy-num">03</span>
+          <h3>数据与探测</h3>
+          <p><code>cmd/sitegen</code> 合并 MirrorGate 内置目录与 hiwiki 公开镜像列表，再调用 MirrorGate 核心对每个候选做真实的延迟与速度探测，生成 <code>site/data/mirrors.json</code> 与 Worker 的排序清单。</p>
+          <ul class="ticks">
+            <li>精选目录与 hiwiki 种子分别标注来源与更新时间</li>
+            <li>hiwiki 仅作种子与交叉参考，不当作可信后端</li>
+            <li>快照会过期：页面始终显示生成时间，过期时给出警告</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="deploy-note">
+        <div>
+          <h3>当前部署状态</h3>
+          <p id="deploy-state">静态站可以直接打开；<code>go.</code> 短链需要在 <code>site/site-config.js</code> 里填入 <code>goBase</code> 并部署 <code>edge/</code> Worker 后生效。未配置时，控制台会退回到静态 <code>go.html</code> 在浏览器内跳转（仅用于预览，不是服务端 302）。</p>
+        </div>
+        <div class="deploy-links">
+          <a class="btn btn-ghost btn-sm" href="https://github.com/cyqmq/mirrorgate" target="_blank" rel="noopener noreferrer"><span>项目源码</span><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>
+          <a class="btn btn-ghost btn-sm" href="https://git.hiwiki.org/zh-CN/mirrors" target="_blank" rel="noopener noreferrer"><span>hiwiki 镜像列表</span><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>
+        </div>
+      </div>
+
+      <aside class="disclaimer" aria-label="免责声明">
+        <h3>边界与免责声明</h3>
+        <ul>
+          <li><strong>我们是路由，不是镜像站。</strong>本站不存储、不缓存、不代理任何文件，列出的镜像均由第三方运营，本站不控制其内容、可用性、速度或日志策略。</li>
+          <li><strong>仅用于公开资源。</strong>请不要粘贴私有仓库地址、带签名的临时 URL、访问令牌或任何凭据；控制台会拒绝包含用户名/密码的链接，但无法判断一个公开链接是否本应保密。</li>
+          <li><strong>可用性随时变化。</strong>基线是构建时探测的快照，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。</li>
+          <li><strong>第三方数据。</strong>hiwiki 列表按公开页面署名引用，仅作为种子来源；如有镜像运营方希望调整收录，请通过项目仓库联系我们。</li>
+        </ul>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark-sm" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M9 22c0-5 2.8-7.5 7.5-7.5H21" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="m18 9.5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="22.5" r="2.8" fill="currentColor"/></svg>
+        </span>
+        <div>
+          <p class="footer-title">MirrorGate</p>
+          <p class="footer-sub">开源的 GitHub 下载加速工具集 · 此页为公开路由台</p>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <p id="footer-meta">正在读取数据快照…</p>
+        <p>
+          <a href="https://github.com/cyqmq/mirrorgate" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://git.hiwiki.org/zh-CN/mirrors" target="_blank" rel="noopener noreferrer">hiwiki 数据来源</a>
+          <span aria-hidden="true">·</span>
+          <a href="#top">回到顶部</a>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

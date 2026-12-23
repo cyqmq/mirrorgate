@@ -1,0 +1,1691 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-23T09:42:08.5525292Z",
+  "generator": "mirrorgate-sitegen",
+  "catalogVersion": 2,
+  "catalogUpdatedAt": "2026-12-23",
+  "sources": [
+    {
+      "id": "mirrorgate",
+      "name": "MirrorGate 精选目录",
+      "url": "https://github.com/cyqmq/mirrorgate",
+      "updatedAt": "2026-12-23",
+      "note": "经 MirrorGate 校验并按优先级排序的镜像目录"
+    },
+    {
+      "id": "hiwiki",
+      "name": "hiwiki GitHub Store 镜像列表",
+      "url": "https://git.hiwiki.org/zh-CN/mirrors",
+      "updatedAt": "2026-12-23T02:49:42.760478Z",
+      "note": "第三方公开数据，仅作种子来源；站点不保证其准确性，也不控制这些镜像"
+    }
+  ],
+  "probeUrls": {
+    "latency": "https://github.com/octocat/Hello-World/raw/master/README",
+    "speed": "https://github.com/git/git/archive/refs/tags/v2.43.0.zip"
+  },
+  "direct": {
+    "id": "direct",
+    "name": "GitHub 直连",
+    "url": "https://github.com",
+    "baseline": {
+      "source": "mirrorgate-probe",
+      "checkedAt": "2026-12-23T17:42:13.5541564+08:00",
+      "ok": true,
+      "status": "degraded",
+      "latencyError": "timeout after 5s",
+      "speedOk": true,
+      "speedBps": 71022,
+      "speedStatus": 200,
+      "reliability": 0.55,
+      "note": "延迟探测失败: timeout after 5s"
+    }
+  },
+  "mirrors": [
+    {
+      "id": "gh-proxy-org",
+      "name": "gh-proxy.org",
+      "host": "gh-proxy.org",
+      "homepage": "https://gh-proxy.org/",
+      "style": "url",
+      "base": "https://gh-proxy.org/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "priority": 100,
+      "sources": [
+        "mirrorgate"
+      ],
+      "tags": [
+        "prefix",
+        "verified-2026-12"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.5588341+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyError": "timeout after 5s",
+        "speedOk": true,
+        "speedBps": 234850,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: timeout after 5s"
+      }
+    },
+    {
+      "id": "gh-proxy",
+      "name": "GH-Proxy",
+      "host": "gh-proxy.com",
+      "homepage": "https://gh-proxy.com/",
+      "style": "url",
+      "base": "https://gh-proxy.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "priority": 95,
+      "sources": [
+        "mirrorgate",
+        "hiwiki"
+      ],
+      "tags": [
+        "prefix",
+        "verified-2026-12"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:12.6682649+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 4110.26,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 333020,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gh-proxy.com",
+        "status": "ok",
+        "latencyMs": 253,
+        "speed": 7.29,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "ghproxy-net",
+      "name": "ghproxy.net",
+      "host": "ghproxy.net",
+      "homepage": "https://ghproxy.net/",
+      "style": "url",
+      "base": "https://ghproxy.net/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "priority": 80,
+      "sources": [
+        "mirrorgate",
+        "hiwiki"
+      ],
+      "tags": [
+        "prefix",
+        "release",
+        "archive"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:15.0547937+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 976.05,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 130719,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "ghproxy.net",
+        "status": "ok",
+        "latencyMs": 4029,
+        "speed": 0.24,
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "ghfast",
+      "name": "ghfast.top",
+      "host": "ghfast.top",
+      "homepage": "https://ghfast.top/",
+      "style": "url",
+      "base": "https://ghfast.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "priority": 70,
+      "sources": [
+        "mirrorgate"
+      ],
+      "tags": [
+        "prefix",
+        "release"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.6162669+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyError": "Get \"https://ghfast.top/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup ghfast.top: no such host",
+        "speedError": "Get \"https://ghfast.top/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": dial tcp: lookup ghfast.top: no such host",
+        "note": "延迟探测失败: Get \"https://ghfast.top/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup ghfast.top: no such host；速度探测失败: Get \"https://ghfast.top/https://github.com/git/git/archive/refs/tags/v2.4"
+      }
+    },
+    {
+      "id": "moeyy",
+      "name": "github.moeyy.xyz",
+      "host": "github.moeyy.xyz",
+      "homepage": "https://github.moeyy.xyz/",
+      "style": "url",
+      "base": "https://github.moeyy.xyz/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "priority": 60,
+      "sources": [
+        "mirrorgate"
+      ],
+      "tags": [
+        "prefix",
+        "release"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.6153541+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyError": "Get \"https://github.moeyy.xyz/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup github.moeyy.xyz: no such host",
+        "speedError": "Get \"https://github.moeyy.xyz/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": dial tcp: lookup github.moeyy.xyz: no such host",
+        "note": "延迟探测失败: Get \"https://github.moeyy.xyz/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup github.moeyy.xyz: no such host；速度探测失败: Get \"https://github.moeyy.xyz/https://github.com/git/git/arch"
+      }
+    },
+    {
+      "id": "raw-gitmirror",
+      "name": "raw.gitmirror.com",
+      "host": "raw.gitmirror.com",
+      "homepage": "https://raw.gitmirror.com/",
+      "style": "template",
+      "template": "https://raw.gitmirror.com/{owner}/{repo}/{ref}/{path}",
+      "kinds": [
+        "raw"
+      ],
+      "priority": 50,
+      "sources": [
+        "mirrorgate"
+      ],
+      "tags": [
+        "native",
+        "raw"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.6785574+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyError": "Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host",
+        "speedError": "Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host",
+        "note": "延迟探测失败: Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host；速度探测失败: Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: looku"
+      }
+    },
+    {
+      "id": "hub-gitmirror",
+      "name": "hub.gitmirror.com",
+      "host": "hub.gitmirror.com",
+      "homepage": "https://hub.gitmirror.com/",
+      "style": "url",
+      "base": "https://hub.gitmirror.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "priority": 45,
+      "sources": [
+        "mirrorgate"
+      ],
+      "tags": [
+        "prefix"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.6765989+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyError": "Get \"https://hub.gitmirror.com/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup hub.gitmirror.com: no such host",
+        "speedError": "Get \"https://hub.gitmirror.com/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": dial tcp: lookup hub.gitmirror.com: no such host",
+        "note": "延迟探测失败: Get \"https://hub.gitmirror.com/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup hub.gitmirror.com: no such host；速度探测失败: Get \"https://hub.gitmirror.com/https://github.com/git/git/a"
+      }
+    },
+    {
+      "id": "hi-git-yylx-win",
+      "name": "git.yylx.win",
+      "host": "git.yylx.win",
+      "homepage": "https://git.yylx.win/",
+      "style": "url",
+      "base": "https://git.yylx.win/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 40,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:18.6772345+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyError": "timeout after 5s",
+        "speedError": "timeout after 5s",
+        "note": "延迟探测失败: timeout after 5s；速度探测失败: timeout after 5s"
+      },
+      "hiwiki": {
+        "key": "git.yylx.win",
+        "status": "ok",
+        "latencyMs": 158,
+        "speed": 20.5,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-monlor-com",
+      "name": "gh.monlor.com",
+      "host": "gh.monlor.com",
+      "homepage": "https://gh.monlor.com/",
+      "style": "url",
+      "base": "https://gh.monlor.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 39,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:16.9802165+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyStatus": 404,
+        "latencyError": "http 404 Not Found",
+        "speedOk": true,
+        "speedBps": 575056,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: http 404 Not Found"
+      },
+      "hiwiki": {
+        "key": "gh.monlor.com",
+        "status": "ok",
+        "latencyMs": 109,
+        "speed": 17.38,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-fastgit-cc",
+      "name": "fastgit.cc",
+      "host": "fastgit.cc",
+      "homepage": "https://fastgit.cc/",
+      "style": "url",
+      "base": "https://fastgit.cc/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 38,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:15.8398913+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1245.51,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 478381,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "fastgit.cc",
+        "status": "ok",
+        "latencyMs": 263,
+        "speed": 13.89,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-getgit-love8yun-eu-org",
+      "name": "getgit.love8yun.eu.org",
+      "host": "getgit.love8yun.eu.org",
+      "homepage": "https://getgit.love8yun.eu.org/",
+      "style": "host",
+      "base": "https://getgit.love8yun.eu.org/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "priority": 37,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:14.6362864+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyStatus": 429,
+        "latencyError": "http 429 Too Many Requests",
+        "speedOk": true,
+        "speedBps": 176577,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: http 429 Too Many Requests"
+      },
+      "hiwiki": {
+        "key": "getgit.love8yun.eu.org",
+        "status": "ok",
+        "latencyMs": 110,
+        "speed": 13.87,
+        "pathPrefix": "github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-777-z321-cc-cd",
+      "name": "777.z321.cc.cd",
+      "host": "777.z321.cc.cd",
+      "homepage": "https://777.z321.cc.cd/",
+      "style": "url",
+      "base": "https://777.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 36,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:16.940401+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 2304.11,
+        "latencyStatus": 200,
+        "speedOk": true,
+        "speedBps": 418164,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "777.z321.cc.cd",
+        "status": "ok",
+        "latencyMs": 255,
+        "speed": 12.81,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-cdn-akaere-online",
+      "name": "cdn.akaere.online",
+      "host": "cdn.akaere.online",
+      "homepage": "https://cdn.akaere.online/",
+      "style": "url",
+      "base": "https://cdn.akaere.online/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 35,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:15.8158119+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 988.78,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 447242,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "cdn.akaere.online",
+        "status": "ok",
+        "latencyMs": 186,
+        "speed": 11.78,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-acmsz-top",
+      "name": "gh.acmsz.top",
+      "host": "gh.acmsz.top",
+      "homepage": "https://gh.acmsz.top/",
+      "style": "url",
+      "base": "https://gh.acmsz.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 34,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:15.8911967+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 564.49,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 2201727,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gh.acmsz.top",
+        "status": "ok",
+        "latencyMs": 239,
+        "speed": 10.83,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-down-mxw-xx-kg",
+      "name": "down.mxw.xx.kg",
+      "host": "down.mxw.xx.kg",
+      "homepage": "https://down.mxw.xx.kg/",
+      "style": "host",
+      "base": "https://down.mxw.xx.kg/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "priority": 33,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:16.0813276+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1223.26,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 286566,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "down.mxw.xx.kg",
+        "status": "ok",
+        "latencyMs": 112,
+        "speed": 9.51,
+        "network": "Cloudflare",
+        "pathPrefix": "github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-tvv-tw",
+      "name": "tvv.tw",
+      "host": "tvv.tw",
+      "homepage": "https://tvv.tw/",
+      "style": "host",
+      "base": "https://tvv.tw/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "priority": 32,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:19.2232799+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1780.33,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 287141,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "tvv.tw",
+        "status": "ok",
+        "latencyMs": 175,
+        "speed": 8.7,
+        "network": "Cloudflare",
+        "pathPrefix": "github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-ddlc-top",
+      "name": "gh.ddlc.top",
+      "host": "gh.ddlc.top",
+      "homepage": "https://gh.ddlc.top/",
+      "style": "url",
+      "base": "https://gh.ddlc.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 31,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:17.0554292+08:00",
+        "ok": false,
+        "status": "throttled",
+        "latencyStatus": 429,
+        "latencyError": "http 429 Too Many Requests",
+        "speedStatus": 429,
+        "speedError": "http 429 Too Many Requests",
+        "note": "延迟探测失败: http 429 Too Many Requests；速度探测失败: http 429 Too Many Requests"
+      },
+      "hiwiki": {
+        "key": "gh.ddlc.top",
+        "status": "ok",
+        "latencyMs": 211,
+        "speed": 8.55,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-g-z321-cc-cd",
+      "name": "g.z321.cc.cd",
+      "host": "g.z321.cc.cd",
+      "homepage": "https://g.z321.cc.cd/",
+      "style": "url",
+      "base": "https://g.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 30,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:18.010245+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 853.82,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 286198,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "g.z321.cc.cd",
+        "status": "ok",
+        "latencyMs": 206,
+        "speed": 8.5,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-idayer-com",
+      "name": "gh.idayer.com",
+      "host": "gh.idayer.com",
+      "homepage": "https://gh.idayer.com/",
+      "style": "url",
+      "base": "https://gh.idayer.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 29,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:17.9544921+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyStatus": 429,
+        "latencyError": "http 429 Too Many Requests",
+        "speedOk": true,
+        "speedBps": 378340,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: http 429 Too Many Requests"
+      },
+      "hiwiki": {
+        "key": "gh.idayer.com",
+        "status": "ok",
+        "latencyMs": 310,
+        "speed": 7.36,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-api-gitproxy-dev",
+      "name": "api.gitproxy.dev",
+      "host": "api.gitproxy.dev",
+      "homepage": "https://api.gitproxy.dev/",
+      "style": "host",
+      "base": "https://api.gitproxy.dev/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "priority": 28,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:12.8092859+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 4253.06,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 357120,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "api.gitproxy.dev",
+        "status": "ok",
+        "latencyMs": 103,
+        "speed": 6.06,
+        "network": "Cloudflare",
+        "pathPrefix": "github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-07150721-xyz",
+      "name": "gh.07150721.xyz",
+      "host": "gh.07150721.xyz",
+      "homepage": "https://gh.07150721.xyz/",
+      "style": "url",
+      "base": "https://gh.07150721.xyz/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 27,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.5588341+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyError": "timeout after 5s",
+        "speedOk": true,
+        "speedBps": 244493,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: timeout after 5s"
+      },
+      "hiwiki": {
+        "key": "gh.07150721.xyz",
+        "status": "ok",
+        "latencyMs": 793,
+        "speed": 5.32,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-cdn-gh-proxy-com",
+      "name": "cdn.gh-proxy.com",
+      "host": "cdn.gh-proxy.com",
+      "homepage": "https://cdn.gh-proxy.com/",
+      "style": "url",
+      "base": "https://cdn.gh-proxy.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 26,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:19.2274297+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 922.95,
+        "latencyStatus": 200,
+        "speedOk": true,
+        "speedBps": 126039,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "cdn.gh-proxy.com",
+        "status": "ok",
+        "latencyMs": 541,
+        "speed": 5.11,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-noki-icu",
+      "name": "gh.noki.icu",
+      "host": "gh.noki.icu",
+      "homepage": "https://gh.noki.icu/",
+      "style": "url",
+      "base": "https://gh.noki.icu/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 25,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Google Cloud",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:18.8598161+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1169.33,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 393479,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gh.noki.icu",
+        "status": "ok",
+        "latencyMs": 412,
+        "speed": 4.35,
+        "network": "Google Cloud",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-xsadwsd-kdns-fr",
+      "name": "xsadwsd.kdns.fr",
+      "host": "xsadwsd.kdns.fr",
+      "homepage": "https://xsadwsd.kdns.fr/",
+      "style": "url",
+      "base": "https://xsadwsd.kdns.fr/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 24,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:19.2613627+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1031.81,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 374489,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "xsadwsd.kdns.fr",
+        "status": "ok",
+        "latencyMs": 139,
+        "speed": 4.16,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-ghfile-geekertao-top",
+      "name": "ghfile.geekertao.top",
+      "host": "ghfile.geekertao.top",
+      "homepage": "https://ghfile.geekertao.top/",
+      "style": "url",
+      "base": "https://ghfile.geekertao.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 23,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:19.853425+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1077.27,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 104147,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "ghfile.geekertao.top",
+        "status": "ok",
+        "latencyMs": 555,
+        "speed": 4.09,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-sixyin-com",
+      "name": "gh.sixyin.com",
+      "host": "gh.sixyin.com",
+      "homepage": "https://gh.sixyin.com/",
+      "style": "url",
+      "base": "https://gh.sixyin.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 22,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:18.7049138+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1659.04,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 635655,
+        "speedStatus": 206,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gh.sixyin.com",
+        "status": "ok",
+        "latencyMs": 755,
+        "speed": 3.75,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-github-tbap-top",
+      "name": "github.tbap.top",
+      "host": "github.tbap.top",
+      "homepage": "https://github.tbap.top/",
+      "style": "url",
+      "base": "https://github.tbap.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 21,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:20.6506196+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1973.39,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 141372,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "github.tbap.top",
+        "status": "ok",
+        "latencyMs": 764,
+        "speed": 3.31,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-dpik-top",
+      "name": "gh.dpik.top",
+      "host": "gh.dpik.top",
+      "homepage": "https://gh.dpik.top/",
+      "style": "url",
+      "base": "https://gh.dpik.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 20,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:19.3360034+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1325.76,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 214612,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gh.dpik.top",
+        "status": "ok",
+        "latencyMs": 502,
+        "speed": 2.92,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-free-cn-eu-org",
+      "name": "free.cn.eu.org",
+      "host": "free.cn.eu.org",
+      "homepage": "https://free.cn.eu.org/",
+      "style": "url",
+      "base": "https://free.cn.eu.org/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 19,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:19.7124462+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyStatus": 404,
+        "latencyError": "http 404 Not Found",
+        "speedOk": true,
+        "speedBps": 478620,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: http 404 Not Found"
+      },
+      "hiwiki": {
+        "key": "free.cn.eu.org",
+        "status": "ok",
+        "latencyMs": 578,
+        "speed": 1.91,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gg-z321-cc-cd",
+      "name": "gg.z321.cc.cd",
+      "host": "gg.z321.cc.cd",
+      "homepage": "https://gg.z321.cc.cd/",
+      "style": "url",
+      "base": "https://gg.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 18,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:12.4679539+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyStatus": 429,
+        "latencyError": "http 429 Too Many Requests",
+        "speedOk": true,
+        "speedBps": 606207,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: http 429 Too Many Requests"
+      },
+      "hiwiki": {
+        "key": "gg.z321.cc.cd",
+        "status": "ok",
+        "latencyMs": 134,
+        "speed": 1.5,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-github-ednovas-xyz",
+      "name": "github.ednovas.xyz",
+      "host": "github.ednovas.xyz",
+      "homepage": "https://github.ednovas.xyz/",
+      "style": "url",
+      "base": "https://github.ednovas.xyz/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 17,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:14.6052282+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyStatus": 403,
+        "latencyError": "http 403 Forbidden",
+        "speedOk": true,
+        "speedBps": 307897,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: http 403 Forbidden"
+      },
+      "hiwiki": {
+        "key": "github.ednovas.xyz",
+        "status": "ok",
+        "latencyMs": 981,
+        "speed": 1.34,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-git-669966-xyz",
+      "name": "git.669966.xyz",
+      "host": "git.669966.xyz",
+      "homepage": "https://git.669966.xyz/",
+      "style": "url",
+      "base": "https://git.669966.xyz/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 16,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:14.5943841+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyStatus": 502,
+        "latencyError": "http 502 Bad Gateway",
+        "speedStatus": 502,
+        "speedError": "http 502 Bad Gateway",
+        "note": "延迟探测失败: http 502 Bad Gateway；速度探测失败: http 502 Bad Gateway"
+      },
+      "hiwiki": {
+        "key": "git.669966.xyz",
+        "status": "ok",
+        "latencyMs": 878,
+        "speed": 1.25,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-g-blfrp-cn",
+      "name": "g.blfrp.cn",
+      "host": "g.blfrp.cn",
+      "homepage": "https://g.blfrp.cn/",
+      "style": "url",
+      "base": "https://g.blfrp.cn/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 15,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:14.827028+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 2158.76,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 234066,
+        "speedStatus": 206,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "g.blfrp.cn",
+        "status": "ok",
+        "latencyMs": 1218,
+        "speed": 1.18,
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-ghproxy-felicity-land",
+      "name": "ghproxy.felicity.land",
+      "host": "ghproxy.felicity.land",
+      "homepage": "https://ghproxy.felicity.land/",
+      "style": "url",
+      "base": "https://ghproxy.felicity.land/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 14,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:16.4732155+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 3062.55,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 117161,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "ghproxy.felicity.land",
+        "status": "ok",
+        "latencyMs": 419,
+        "speed": 1.12,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-github-chenc-dev",
+      "name": "github.chenc.dev",
+      "host": "github.chenc.dev",
+      "homepage": "https://github.chenc.dev/",
+      "style": "url",
+      "base": "https://github.chenc.dev/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 13,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Tencent Cloud",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:13.556256+08:00",
+        "ok": true,
+        "status": "degraded",
+        "latencyError": "timeout after 5s",
+        "speedOk": true,
+        "speedBps": 53858,
+        "speedStatus": 200,
+        "reliability": 0.55,
+        "note": "延迟探测失败: timeout after 5s"
+      },
+      "hiwiki": {
+        "key": "github.chenc.dev",
+        "status": "ok",
+        "latencyMs": 1371,
+        "speed": 0.93,
+        "network": "Tencent Cloud",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-github-cnxiaobai-com",
+      "name": "github.cnxiaobai.com",
+      "host": "github.cnxiaobai.com",
+      "homepage": "https://github.cnxiaobai.com/",
+      "style": "host",
+      "base": "https://github.cnxiaobai.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "priority": 12,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:12.3827219+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 3824.72,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 372253,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "github.cnxiaobai.com",
+        "status": "ok",
+        "latencyMs": 673,
+        "speed": 0.83,
+        "pathPrefix": "github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gitproxy-127731-xyz",
+      "name": "gitproxy.127731.xyz",
+      "host": "gitproxy.127731.xyz",
+      "homepage": "https://gitproxy.127731.xyz/",
+      "style": "url",
+      "base": "https://gitproxy.127731.xyz/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 11,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "network": "Cloudflare",
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:17.045871+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1205.98,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 268281,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gitproxy.127731.xyz",
+        "status": "ok",
+        "latencyMs": 1097,
+        "speed": 0.57,
+        "network": "Cloudflare",
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-ghproxy-monkeyray-net",
+      "name": "ghproxy.monkeyray.net",
+      "host": "ghproxy.monkeyray.net",
+      "homepage": "https://ghproxy.monkeyray.net/",
+      "style": "url",
+      "base": "https://ghproxy.monkeyray.net/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "priority": 10,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:17.9794315+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 2163.62,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 609034,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "ghproxy.monkeyray.net",
+        "status": "ok",
+        "latencyMs": 4641,
+        "speed": 0.52,
+        "pathPrefix": "https://github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    },
+    {
+      "id": "hi-gh-nxnow-top",
+      "name": "gh.nxnow.top",
+      "host": "gh.nxnow.top",
+      "homepage": "https://gh.nxnow.top/",
+      "style": "host",
+      "base": "https://gh.nxnow.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "priority": 9,
+      "sources": [
+        "hiwiki"
+      ],
+      "tags": [
+        "hiwiki"
+      ],
+      "baseline": {
+        "source": "mirrorgate-probe",
+        "checkedAt": "2026-12-23T17:42:17.4141964+08:00",
+        "ok": true,
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1520.77,
+        "latencyStatus": 206,
+        "speedOk": true,
+        "speedBps": 259353,
+        "speedStatus": 200,
+        "reliability": 1
+      },
+      "hiwiki": {
+        "key": "gh.nxnow.top",
+        "status": "ok",
+        "latencyMs": 8869,
+        "speed": 0.07,
+        "pathPrefix": "github.com",
+        "updatedAt": "2026-12-23T02:49:42.760478Z"
+      }
+    }
+  ]
+}
