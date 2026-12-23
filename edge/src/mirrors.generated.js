@@ -3,7 +3,7 @@
 // Regenerate with: go run ./cmd/sitegen
 
 export const MIRROR_DATA = {
-  "generatedAt": "2026-12-23T09:42:08Z",
+  "generatedAt": "2026-12-23T14:11:29Z",
   "catalogVersion": 2,
   "catalogUpdatedAt": "2026-12-23",
   "generatedBy": "cmd/sitegen",
@@ -24,16 +24,16 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 34,
-      "score": 0.967,
-      "latencyMs": 564.49,
-      "speedBps": 2201727
+      "score": 0.78,
+      "latencyMs": 559.94,
+      "speedBps": 2187233
     },
     {
-      "id": "hi-cdn-akaere-online",
-      "name": "cdn.akaere.online",
-      "host": "cdn.akaere.online",
+      "id": "hi-github-chenc-dev",
+      "name": "github.chenc.dev",
+      "host": "github.chenc.dev",
       "style": "url",
-      "base": "https://cdn.akaere.online/",
+      "base": "https://github.chenc.dev/",
       "kinds": [
         "release",
         "archive",
@@ -41,67 +41,44 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 35,
-      "score": 0.4986,
-      "latencyMs": 988.78,
-      "speedBps": 447242
+      "priority": 13,
+      "score": 0.5923,
+      "latencyMs": 260.84,
+      "speedBps": 195542
     },
     {
-      "id": "hi-g-z321-cc-cd",
-      "name": "g.z321.cc.cd",
-      "host": "g.z321.cc.cd",
-      "style": "url",
-      "base": "https://g.z321.cc.cd/",
+      "id": "hi-github-cnxiaobai-com",
+      "name": "github.cnxiaobai.com",
+      "host": "github.cnxiaobai.com",
+      "style": "host",
+      "base": "https://github.cnxiaobai.com/",
       "kinds": [
         "release",
         "archive",
-        "raw",
-        "web"
+        "raw"
       ],
       "status": "ok",
-      "priority": 30,
-      "score": 0.4984,
-      "latencyMs": 853.82,
-      "speedBps": 286198
+      "priority": 12,
+      "score": 0.3806,
+      "latencyMs": 975.31,
+      "speedBps": 442628
     },
     {
-      "id": "hi-xsadwsd-kdns-fr",
-      "name": "xsadwsd.kdns.fr",
-      "host": "xsadwsd.kdns.fr",
-      "style": "url",
-      "base": "https://xsadwsd.kdns.fr/",
+      "id": "hi-api-gitproxy-dev",
+      "name": "api.gitproxy.dev",
+      "host": "api.gitproxy.dev",
+      "style": "host",
+      "base": "https://api.gitproxy.dev/",
       "kinds": [
         "release",
         "archive",
-        "raw",
-        "web"
+        "raw"
       ],
       "status": "ok",
-      "priority": 24,
-      "score": 0.4715,
-      "latencyMs": 1031.81,
-      "speedBps": 374489
-    },
-    {
-      "id": "ghproxy-net",
-      "name": "ghproxy.net",
-      "host": "ghproxy.net",
-      "style": "url",
-      "base": "https://ghproxy.net/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "git",
-        "web",
-        "gist",
-        "codeload"
-      ],
-      "status": "ok",
-      "priority": 80,
-      "score": 0.4662,
-      "latencyMs": 976.05,
-      "speedBps": 130719
+      "priority": 28,
+      "score": 0.3621,
+      "latencyMs": 903.44,
+      "speedBps": 257058
     },
     {
       "id": "hi-fastgit-cc",
@@ -117,16 +94,16 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 38,
-      "score": 0.4645,
-      "latencyMs": 1245.51,
-      "speedBps": 478381
+      "score": 0.3609,
+      "latencyMs": 981.22,
+      "speedBps": 267008
     },
     {
-      "id": "hi-gh-noki-icu",
-      "name": "gh.noki.icu",
-      "host": "gh.noki.icu",
+      "id": "hi-g-blfrp-cn",
+      "name": "g.blfrp.cn",
+      "host": "g.blfrp.cn",
       "style": "url",
-      "base": "https://gh.noki.icu/",
+      "base": "https://g.blfrp.cn/",
       "kinds": [
         "release",
         "archive",
@@ -134,17 +111,17 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 25,
-      "score": 0.4529,
-      "latencyMs": 1169.33,
-      "speedBps": 393479
+      "priority": 15,
+      "score": 0.346,
+      "latencyMs": 892.53,
+      "speedBps": 197882
     },
     {
-      "id": "hi-cdn-gh-proxy-com",
-      "name": "cdn.gh-proxy.com",
-      "host": "cdn.gh-proxy.com",
+      "id": "hi-gg-z321-cc-cd",
+      "name": "gg.z321.cc.cd",
+      "host": "gg.z321.cc.cd",
       "style": "url",
-      "base": "https://cdn.gh-proxy.com/",
+      "base": "https://gg.z321.cc.cd/",
       "kinds": [
         "release",
         "archive",
@@ -152,45 +129,10 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 26,
-      "score": 0.45,
-      "latencyMs": 922.95,
-      "speedBps": 126039
-    },
-    {
-      "id": "hi-gh-sixyin-com",
-      "name": "gh.sixyin.com",
-      "host": "gh.sixyin.com",
-      "style": "url",
-      "base": "https://gh.sixyin.com/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 22,
-      "score": 0.4456,
-      "latencyMs": 1659.04,
-      "speedBps": 635655
-    },
-    {
-      "id": "hi-down-mxw-xx-kg",
-      "name": "down.mxw.xx.kg",
-      "host": "down.mxw.xx.kg",
-      "style": "host",
-      "base": "https://down.mxw.xx.kg/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "ok",
-      "priority": 33,
-      "score": 0.4301,
-      "latencyMs": 1223.26,
-      "speedBps": 286566
+      "priority": 18,
+      "score": 0.3343,
+      "latencyMs": 1395.15,
+      "speedBps": 327379
     },
     {
       "id": "hi-gitproxy-127731-xyz",
@@ -206,80 +148,44 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 11,
-      "score": 0.4181,
-      "latencyMs": 1205.98,
-      "speedBps": 268281
+      "score": 0.3264,
+      "latencyMs": 1158.15,
+      "speedBps": 229937
     },
     {
-      "id": "hi-ghfile-geekertao-top",
-      "name": "ghfile.geekertao.top",
-      "host": "ghfile.geekertao.top",
-      "style": "url",
-      "base": "https://ghfile.geekertao.top/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 23,
-      "score": 0.4138,
-      "latencyMs": 1077.27,
-      "speedBps": 104147
-    },
-    {
-      "id": "hi-ghproxy-monkeyray-net",
-      "name": "ghproxy.monkeyray.net",
-      "host": "ghproxy.monkeyray.net",
-      "style": "url",
-      "base": "https://ghproxy.monkeyray.net/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 10,
-      "score": 0.407,
-      "latencyMs": 2163.62,
-      "speedBps": 609034
-    },
-    {
-      "id": "hi-gh-dpik-top",
-      "name": "gh.dpik.top",
-      "host": "gh.dpik.top",
-      "style": "url",
-      "base": "https://gh.dpik.top/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 20,
-      "score": 0.398,
-      "latencyMs": 1325.76,
-      "speedBps": 214612
-    },
-    {
-      "id": "hi-gh-nxnow-top",
-      "name": "gh.nxnow.top",
-      "host": "gh.nxnow.top",
+      "id": "hi-getgit-love8yun-eu-org",
+      "name": "getgit.love8yun.eu.org",
+      "host": "getgit.love8yun.eu.org",
       "style": "host",
-      "base": "https://gh.nxnow.top/",
+      "base": "https://getgit.love8yun.eu.org/",
       "kinds": [
         "release",
         "archive",
         "raw"
       ],
       "status": "ok",
-      "priority": 9,
-      "score": 0.3815,
-      "latencyMs": 1520.77,
-      "speedBps": 259353
+      "priority": 37,
+      "score": 0.3137,
+      "latencyMs": 3073.97,
+      "speedBps": 358368
+    },
+    {
+      "id": "hi-g-z321-cc-cd",
+      "name": "g.z321.cc.cd",
+      "host": "g.z321.cc.cd",
+      "style": "url",
+      "base": "https://g.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 30,
+      "score": 0.3119,
+      "latencyMs": 1309.07,
+      "speedBps": 148615
     },
     {
       "id": "hi-777-z321-cc-cd",
@@ -295,26 +201,30 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 36,
-      "score": 0.3797,
-      "latencyMs": 2304.11,
-      "speedBps": 418164
+      "score": 0.3094,
+      "latencyMs": 1864.57,
+      "speedBps": 231833
     },
     {
-      "id": "hi-tvv-tw",
-      "name": "tvv.tw",
-      "host": "tvv.tw",
-      "style": "host",
-      "base": "https://tvv.tw/",
+      "id": "gh-proxy-org",
+      "name": "gh-proxy.org",
+      "host": "gh-proxy.org",
+      "style": "url",
+      "base": "https://gh-proxy.org/",
       "kinds": [
         "release",
         "archive",
-        "raw"
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
       ],
       "status": "ok",
-      "priority": 32,
-      "score": 0.3791,
-      "latencyMs": 1780.33,
-      "speedBps": 287141
+      "priority": 100,
+      "score": 0.3073,
+      "latencyMs": 2489.62,
+      "speedBps": 112628
     },
     {
       "id": "gh-proxy",
@@ -333,16 +243,33 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 95,
-      "score": 0.3561,
-      "latencyMs": 4110.26,
-      "speedBps": 333020
+      "score": 0.3035,
+      "latencyMs": 3567.31,
+      "speedBps": 166450
     },
     {
-      "id": "hi-g-blfrp-cn",
-      "name": "g.blfrp.cn",
-      "host": "g.blfrp.cn",
+      "id": "hi-tvv-tw",
+      "name": "tvv.tw",
+      "host": "tvv.tw",
+      "style": "host",
+      "base": "https://tvv.tw/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "status": "ok",
+      "priority": 32,
+      "score": 0.2912,
+      "latencyMs": 1962.04,
+      "speedBps": 156851
+    },
+    {
+      "id": "hi-cdn-akaere-online",
+      "name": "cdn.akaere.online",
+      "host": "cdn.akaere.online",
       "style": "url",
-      "base": "https://g.blfrp.cn/",
+      "base": "https://cdn.akaere.online/",
       "kinds": [
         "release",
         "archive",
@@ -350,10 +277,100 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 15,
-      "score": 0.3415,
-      "latencyMs": 2158.76,
-      "speedBps": 234066
+      "priority": 35,
+      "score": 0.2896,
+      "latencyMs": 2388.85,
+      "speedBps": 185436
+    },
+    {
+      "id": "hi-ghproxy-monkeyray-net",
+      "name": "ghproxy.monkeyray.net",
+      "host": "ghproxy.monkeyray.net",
+      "style": "url",
+      "base": "https://ghproxy.monkeyray.net/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 10,
+      "score": 0.2861,
+      "latencyMs": 2068.05,
+      "speedBps": 202147
+    },
+    {
+      "id": "hi-xsadwsd-kdns-fr",
+      "name": "xsadwsd.kdns.fr",
+      "host": "xsadwsd.kdns.fr",
+      "style": "url",
+      "base": "https://xsadwsd.kdns.fr/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 24,
+      "score": 0.2837,
+      "latencyMs": 2161.46,
+      "speedBps": 160854
+    },
+    {
+      "id": "hi-gh-dpik-top",
+      "name": "gh.dpik.top",
+      "host": "gh.dpik.top",
+      "style": "url",
+      "base": "https://gh.dpik.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 20,
+      "score": 0.2798,
+      "latencyMs": 2310.22,
+      "speedBps": 165632
+    },
+    {
+      "id": "hi-gh-sixyin-com",
+      "name": "gh.sixyin.com",
+      "host": "gh.sixyin.com",
+      "style": "url",
+      "base": "https://gh.sixyin.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 22,
+      "score": 0.2767,
+      "latencyMs": 2885.34,
+      "speedBps": 185968
+    },
+    {
+      "id": "hi-gh-07150721-xyz",
+      "name": "gh.07150721.xyz",
+      "host": "gh.07150721.xyz",
+      "style": "url",
+      "base": "https://gh.07150721.xyz/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 27,
+      "score": 0.2697,
+      "latencyMs": 2312.54,
+      "speedBps": 91471
     },
     {
       "id": "hi-github-tbap-top",
@@ -369,43 +386,9 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 21,
-      "score": 0.3363,
-      "latencyMs": 1973.39,
-      "speedBps": 141372
-    },
-    {
-      "id": "hi-api-gitproxy-dev",
-      "name": "api.gitproxy.dev",
-      "host": "api.gitproxy.dev",
-      "style": "host",
-      "base": "https://api.gitproxy.dev/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "ok",
-      "priority": 28,
-      "score": 0.3253,
-      "latencyMs": 4253.06,
-      "speedBps": 357120
-    },
-    {
-      "id": "hi-github-cnxiaobai-com",
-      "name": "github.cnxiaobai.com",
-      "host": "github.cnxiaobai.com",
-      "style": "host",
-      "base": "https://github.cnxiaobai.com/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "ok",
-      "priority": 12,
-      "score": 0.3253,
-      "latencyMs": 3824.72,
-      "speedBps": 372253
+      "score": 0.2644,
+      "latencyMs": 3051.85,
+      "speedBps": 130912
     },
     {
       "id": "hi-ghproxy-felicity-land",
@@ -421,9 +404,9 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 14,
-      "score": 0.2928,
-      "latencyMs": 3062.55,
-      "speedBps": 117161
+      "score": 0.2565,
+      "latencyMs": 3000.28,
+      "speedBps": 104430
     },
     {
       "id": "hi-gh-monlor-com",
@@ -439,25 +422,8 @@ export const MIRROR_DATA = {
       ],
       "status": "degraded",
       "priority": 39,
-      "score": 0.234,
-      "speedBps": 575056
-    },
-    {
-      "id": "hi-gg-z321-cc-cd",
-      "name": "gg.z321.cc.cd",
-      "host": "gg.z321.cc.cd",
-      "style": "url",
-      "base": "https://gg.z321.cc.cd/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "degraded",
-      "priority": 18,
-      "score": 0.2291,
-      "speedBps": 606207
+      "score": 0.1739,
+      "speedBps": 242988
     },
     {
       "id": "hi-free-cn-eu-org",
@@ -473,35 +439,15 @@ export const MIRROR_DATA = {
       ],
       "status": "degraded",
       "priority": 19,
-      "score": 0.2065,
-      "speedBps": 478620
+      "score": 0.1685,
+      "speedBps": 267891
     },
     {
-      "id": "gh-proxy-org",
-      "name": "gh-proxy.org",
-      "host": "gh-proxy.org",
+      "id": "hi-gh-noki-icu",
+      "name": "gh.noki.icu",
+      "host": "gh.noki.icu",
       "style": "url",
-      "base": "https://gh-proxy.org/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "git",
-        "web",
-        "gist",
-        "codeload"
-      ],
-      "status": "degraded",
-      "priority": 100,
-      "score": 0.2027,
-      "speedBps": 234850
-    },
-    {
-      "id": "hi-gh-idayer-com",
-      "name": "gh.idayer.com",
-      "host": "gh.idayer.com",
-      "style": "url",
-      "base": "https://gh.idayer.com/",
+      "base": "https://gh.noki.icu/",
       "kinds": [
         "release",
         "archive",
@@ -509,9 +455,9 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "degraded",
-      "priority": 29,
-      "score": 0.1932,
-      "speedBps": 378340
+      "priority": 25,
+      "score": 0.1582,
+      "latencyMs": 2554.76
     },
     {
       "id": "hi-github-ednovas-xyz",
@@ -527,48 +473,31 @@ export const MIRROR_DATA = {
       ],
       "status": "degraded",
       "priority": 17,
-      "score": 0.1744,
-      "speedBps": 307897
+      "score": 0.1462,
+      "speedBps": 151612
     },
     {
-      "id": "hi-gh-07150721-xyz",
-      "name": "gh.07150721.xyz",
-      "host": "gh.07150721.xyz",
-      "style": "url",
-      "base": "https://gh.07150721.xyz/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "degraded",
-      "priority": 27,
-      "score": 0.1679,
-      "speedBps": 244493
-    },
-    {
-      "id": "hi-getgit-love8yun-eu-org",
-      "name": "getgit.love8yun.eu.org",
-      "host": "getgit.love8yun.eu.org",
+      "id": "hi-gh-nxnow-top",
+      "name": "gh.nxnow.top",
+      "host": "gh.nxnow.top",
       "style": "host",
-      "base": "https://getgit.love8yun.eu.org/",
+      "base": "https://gh.nxnow.top/",
       "kinds": [
         "release",
         "archive",
         "raw"
       ],
       "status": "degraded",
-      "priority": 37,
-      "score": 0.1606,
-      "speedBps": 176577
+      "priority": 9,
+      "score": 0.1366,
+      "latencyMs": 4125.9
     },
     {
-      "id": "hi-github-chenc-dev",
-      "name": "github.chenc.dev",
-      "host": "github.chenc.dev",
+      "id": "hi-cdn-gh-proxy-com",
+      "name": "cdn.gh-proxy.com",
+      "host": "cdn.gh-proxy.com",
       "style": "url",
-      "base": "https://github.chenc.dev/",
+      "base": "https://cdn.gh-proxy.com/",
       "kinds": [
         "release",
         "archive",
@@ -576,9 +505,28 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "degraded",
-      "priority": 13,
-      "score": 0.1263,
-      "speedBps": 53858
+      "priority": 26,
+      "score": 0.1342,
+      "speedBps": 61139
+    },
+    {
+      "id": "ghproxy-net",
+      "name": "ghproxy.net",
+      "host": "ghproxy.net",
+      "style": "url",
+      "base": "https://ghproxy.net/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "status": "failed",
+      "priority": 80,
+      "score": 0.002
     },
     {
       "id": "ghfast",
@@ -667,6 +615,21 @@ export const MIRROR_DATA = {
       "score": 0.001
     },
     {
+      "id": "hi-down-mxw-xx-kg",
+      "name": "down.mxw.xx.kg",
+      "host": "down.mxw.xx.kg",
+      "style": "host",
+      "base": "https://down.mxw.xx.kg/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "status": "throttled",
+      "priority": 33,
+      "score": 0.0008
+    },
+    {
       "id": "hi-gh-ddlc-top",
       "name": "gh.ddlc.top",
       "host": "gh.ddlc.top",
@@ -681,6 +644,38 @@ export const MIRROR_DATA = {
       "status": "throttled",
       "priority": 31,
       "score": 0.0008
+    },
+    {
+      "id": "hi-gh-idayer-com",
+      "name": "gh.idayer.com",
+      "host": "gh.idayer.com",
+      "style": "url",
+      "base": "https://gh.idayer.com/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "throttled",
+      "priority": 29,
+      "score": 0.0007
+    },
+    {
+      "id": "hi-ghfile-geekertao-top",
+      "name": "ghfile.geekertao.top",
+      "host": "ghfile.geekertao.top",
+      "style": "url",
+      "base": "https://ghfile.geekertao.top/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "throttled",
+      "priority": 23,
+      "score": 0.0006
     },
     {
       "id": "hi-git-669966-xyz",

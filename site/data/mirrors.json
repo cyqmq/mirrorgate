@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-23T09:42:08.5525292Z",
+  "generatedAt": "2026-12-23T14:11:29.5465807Z",
   "generator": "mirrorgate-sitegen",
   "catalogVersion": 2,
   "catalogUpdatedAt": "2026-12-23",
@@ -30,15 +30,13 @@
     "url": "https://github.com",
     "baseline": {
       "source": "mirrorgate-probe",
-      "checkedAt": "2026-12-23T17:42:13.5541564+08:00",
-      "ok": true,
-      "status": "degraded",
+      "checkedAt": "2026-12-23T22:11:34.5484383+08:00",
+      "ok": false,
+      "status": "failed",
       "latencyError": "timeout after 5s",
-      "speedOk": true,
-      "speedBps": 71022,
       "speedStatus": 200,
-      "reliability": 0.55,
-      "note": "延迟探测失败: timeout after 5s"
+      "speedError": "read body: context deadline exceeded",
+      "note": "延迟探测失败: timeout after 5s；速度探测失败: read body: context deadline exceeded"
     }
   },
   "mirrors": [
@@ -68,15 +66,16 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.5588341+08:00",
+        "checkedAt": "2026-12-23T22:11:32.0373003+08:00",
         "ok": true,
-        "status": "degraded",
-        "latencyError": "timeout after 5s",
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 2489.62,
+        "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 234850,
+        "speedBps": 112628,
         "speedStatus": 200,
-        "reliability": 0.55,
-        "note": "延迟探测失败: timeout after 5s"
+        "reliability": 1
       }
     },
     {
@@ -107,14 +106,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:12.6682649+08:00",
+        "checkedAt": "2026-12-23T22:11:33.1175457+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 4110.26,
+        "latencyMs": 3567.31,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 333020,
+        "speedBps": 166450,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -156,16 +155,12 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:15.0547937+08:00",
-        "ok": true,
-        "status": "ok",
-        "latencyOk": true,
-        "latencyMs": 976.05,
-        "latencyStatus": 206,
-        "speedOk": true,
-        "speedBps": 130719,
-        "speedStatus": 200,
-        "reliability": 1
+        "checkedAt": "2026-12-23T22:11:34.5484383+08:00",
+        "ok": false,
+        "status": "failed",
+        "latencyError": "timeout after 5s",
+        "speedError": "timeout after 5s",
+        "note": "延迟探测失败: timeout after 5s；速度探测失败: timeout after 5s"
       },
       "hiwiki": {
         "key": "ghproxy.net",
@@ -202,7 +197,7 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.6162669+08:00",
+        "checkedAt": "2026-12-23T22:11:30.6070027+08:00",
         "ok": false,
         "status": "failed",
         "latencyError": "Get \"https://ghfast.top/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup ghfast.top: no such host",
@@ -236,12 +231,12 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.6153541+08:00",
+        "checkedAt": "2026-12-23T22:11:30.669497+08:00",
         "ok": false,
         "status": "failed",
         "latencyError": "Get \"https://github.moeyy.xyz/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup github.moeyy.xyz: no such host",
-        "speedError": "Get \"https://github.moeyy.xyz/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": dial tcp: lookup github.moeyy.xyz: no such host",
-        "note": "延迟探测失败: Get \"https://github.moeyy.xyz/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup github.moeyy.xyz: no such host；速度探测失败: Get \"https://github.moeyy.xyz/https://github.com/git/git/arch"
+        "speedError": "timeout after 5s",
+        "note": "延迟探测失败: Get \"https://github.moeyy.xyz/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup github.moeyy.xyz: no such host；速度探测失败: timeout after 5s"
       }
     },
     {
@@ -264,7 +259,7 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.6785574+08:00",
+        "checkedAt": "2026-12-23T22:11:30.7284034+08:00",
         "ok": false,
         "status": "failed",
         "latencyError": "Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host",
@@ -297,7 +292,7 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.6765989+08:00",
+        "checkedAt": "2026-12-23T22:11:30.7865704+08:00",
         "ok": false,
         "status": "failed",
         "latencyError": "Get \"https://hub.gitmirror.com/https://github.com/octocat/Hello-World/raw/master/README\": dial tcp: lookup hub.gitmirror.com: no such host",
@@ -328,12 +323,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:18.6772345+08:00",
+        "checkedAt": "2026-12-23T22:11:31.0652765+08:00",
         "ok": false,
         "status": "failed",
-        "latencyError": "timeout after 5s",
-        "speedError": "timeout after 5s",
-        "note": "延迟探测失败: timeout after 5s；速度探测失败: timeout after 5s"
+        "latencyError": "Get \"https://git.yylx.win/https://github.com/octocat/Hello-World/raw/master/README\": read tcp 192.168.3.33:10292-\u003e162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.",
+        "speedError": "Get \"https://git.yylx.win/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": read tcp 192.168.3.33:10328-\u003e162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.",
+        "note": "延迟探测失败: Get \"https://git.yylx.win/https://github.com/octocat/Hello-World/raw/master/README\": read tcp 192.168.3.33:10292-\u003e162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.；速度探��"
       },
       "hiwiki": {
         "key": "git.yylx.win",
@@ -368,13 +363,13 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:16.9802165+08:00",
+        "checkedAt": "2026-12-23T22:11:33.9857308+08:00",
         "ok": true,
         "status": "degraded",
         "latencyStatus": 404,
         "latencyError": "http 404 Not Found",
         "speedOk": true,
-        "speedBps": 575056,
+        "speedBps": 242988,
         "speedStatus": 200,
         "reliability": 0.55,
         "note": "延迟探测失败: http 404 Not Found"
@@ -412,14 +407,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:15.8398913+08:00",
+        "checkedAt": "2026-12-23T22:11:33.0185203+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1245.51,
+        "latencyMs": 981.22,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 478381,
+        "speedBps": 267008,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -454,16 +449,16 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:14.6362864+08:00",
+        "checkedAt": "2026-12-23T22:11:36.031287+08:00",
         "ok": true,
-        "status": "degraded",
-        "latencyStatus": 429,
-        "latencyError": "http 429 Too Many Requests",
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 3073.97,
+        "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 176577,
+        "speedBps": 358368,
         "speedStatus": 200,
-        "reliability": 0.55,
-        "note": "延迟探测失败: http 429 Too Many Requests"
+        "reliability": 1
       },
       "hiwiki": {
         "key": "getgit.love8yun.eu.org",
@@ -497,14 +492,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:16.940401+08:00",
+        "checkedAt": "2026-12-23T22:11:34.8830892+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 2304.11,
+        "latencyMs": 1864.57,
         "latencyStatus": 200,
         "speedOk": true,
-        "speedBps": 418164,
+        "speedBps": 231833,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -541,14 +536,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:15.8158119+08:00",
+        "checkedAt": "2026-12-23T22:11:35.5063998+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 988.78,
+        "latencyMs": 2388.85,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 447242,
+        "speedBps": 185436,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -585,14 +580,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:15.8911967+08:00",
+        "checkedAt": "2026-12-23T22:11:34.729625+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 564.49,
+        "latencyMs": 559.94,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 2201727,
+        "speedBps": 2187233,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -628,16 +623,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:16.0813276+08:00",
-        "ok": true,
-        "status": "ok",
-        "latencyOk": true,
-        "latencyMs": 1223.26,
-        "latencyStatus": 206,
-        "speedOk": true,
-        "speedBps": 286566,
-        "speedStatus": 200,
-        "reliability": 1
+        "checkedAt": "2026-12-23T22:11:35.5969047+08:00",
+        "ok": false,
+        "status": "throttled",
+        "latencyStatus": 429,
+        "latencyError": "http 429 Too Many Requests",
+        "speedStatus": 429,
+        "speedError": "http 429 Too Many Requests",
+        "note": "延迟探测失败: http 429 Too Many Requests；速度探测失败: http 429 Too Many Requests"
       },
       "hiwiki": {
         "key": "down.mxw.xx.kg",
@@ -671,14 +664,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:19.2232799+08:00",
+        "checkedAt": "2026-12-23T22:11:38.6468781+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1780.33,
+        "latencyMs": 1962.04,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 287141,
+        "speedBps": 156851,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -715,7 +708,7 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:17.0554292+08:00",
+        "checkedAt": "2026-12-23T22:11:36.2766205+08:00",
         "ok": false,
         "status": "throttled",
         "latencyStatus": 429,
@@ -757,14 +750,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:18.010245+08:00",
+        "checkedAt": "2026-12-23T22:11:36.1392188+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 853.82,
+        "latencyMs": 1309.07,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 286198,
+        "speedBps": 148615,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -801,16 +794,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:17.9544921+08:00",
-        "ok": true,
-        "status": "degraded",
+        "checkedAt": "2026-12-23T22:11:35.5783507+08:00",
+        "ok": false,
+        "status": "throttled",
         "latencyStatus": 429,
         "latencyError": "http 429 Too Many Requests",
-        "speedOk": true,
-        "speedBps": 378340,
-        "speedStatus": 200,
-        "reliability": 0.55,
-        "note": "延迟探测失败: http 429 Too Many Requests"
+        "speedStatus": 429,
+        "speedError": "http 429 Too Many Requests",
+        "note": "延迟探测失败: http 429 Too Many Requests；速度探测失败: http 429 Too Many Requests"
       },
       "hiwiki": {
         "key": "gh.idayer.com",
@@ -844,14 +835,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:12.8092859+08:00",
+        "checkedAt": "2026-12-23T22:11:35.7876057+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 4253.06,
+        "latencyMs": 903.44,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 357120,
+        "speedBps": 257058,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -888,15 +879,16 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.5588341+08:00",
+        "checkedAt": "2026-12-23T22:11:32.6146472+08:00",
         "ok": true,
-        "status": "degraded",
-        "latencyError": "timeout after 5s",
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 2312.54,
+        "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 244493,
+        "speedBps": 91471,
         "speedStatus": 200,
-        "reliability": 0.55,
-        "note": "延迟探测失败: timeout after 5s"
+        "reliability": 1
       },
       "hiwiki": {
         "key": "gh.07150721.xyz",
@@ -931,16 +923,15 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:19.2274297+08:00",
+        "checkedAt": "2026-12-23T22:11:34.5516117+08:00",
         "ok": true,
-        "status": "ok",
-        "latencyOk": true,
-        "latencyMs": 922.95,
-        "latencyStatus": 200,
+        "status": "degraded",
+        "latencyError": "timeout after 5s",
         "speedOk": true,
-        "speedBps": 126039,
+        "speedBps": 61139,
         "speedStatus": 200,
-        "reliability": 1
+        "reliability": 0.55,
+        "note": "延迟探测失败: timeout after 5s"
       },
       "hiwiki": {
         "key": "cdn.gh-proxy.com",
@@ -975,16 +966,16 @@
       "network": "Google Cloud",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:18.8598161+08:00",
+        "checkedAt": "2026-12-23T22:11:38.4139338+08:00",
         "ok": true,
-        "status": "ok",
+        "status": "degraded",
         "latencyOk": true,
-        "latencyMs": 1169.33,
+        "latencyMs": 2554.76,
         "latencyStatus": 206,
-        "speedOk": true,
-        "speedBps": 393479,
         "speedStatus": 200,
-        "reliability": 1
+        "speedError": "read body: context deadline exceeded",
+        "reliability": 0.55,
+        "note": "速度探测失败: read body: context deadline exceeded"
       },
       "hiwiki": {
         "key": "gh.noki.icu",
@@ -1019,14 +1010,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:19.2613627+08:00",
+        "checkedAt": "2026-12-23T22:11:38.002341+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1031.81,
+        "latencyMs": 2161.46,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 374489,
+        "speedBps": 160854,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -1063,16 +1054,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:19.853425+08:00",
-        "ok": true,
-        "status": "ok",
-        "latencyOk": true,
-        "latencyMs": 1077.27,
-        "latencyStatus": 206,
-        "speedOk": true,
-        "speedBps": 104147,
-        "speedStatus": 200,
-        "reliability": 1
+        "checkedAt": "2026-12-23T22:11:36.84412+08:00",
+        "ok": false,
+        "status": "throttled",
+        "latencyStatus": 429,
+        "latencyError": "http 429 Too Many Requests",
+        "speedStatus": 429,
+        "speedError": "http 429 Too Many Requests",
+        "note": "延迟探测失败: http 429 Too Many Requests；速度探测失败: http 429 Too Many Requests"
       },
       "hiwiki": {
         "key": "ghfile.geekertao.top",
@@ -1107,14 +1096,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:18.7049138+08:00",
+        "checkedAt": "2026-12-23T22:11:38.3917364+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1659.04,
+        "latencyMs": 2885.34,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 635655,
+        "speedBps": 185968,
         "speedStatus": 206,
         "reliability": 1
       },
@@ -1151,14 +1140,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:20.6506196+08:00",
+        "checkedAt": "2026-12-23T22:11:39.1910679+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1973.39,
+        "latencyMs": 3051.85,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 141372,
+        "speedBps": 130912,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -1195,14 +1184,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:19.3360034+08:00",
+        "checkedAt": "2026-12-23T22:11:38.3415083+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1325.76,
+        "latencyMs": 2310.22,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 214612,
+        "speedBps": 165632,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -1239,13 +1228,13 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:19.7124462+08:00",
+        "checkedAt": "2026-12-23T22:11:40.7062125+08:00",
         "ok": true,
         "status": "degraded",
         "latencyStatus": 404,
         "latencyError": "http 404 Not Found",
         "speedOk": true,
-        "speedBps": 478620,
+        "speedBps": 267891,
         "speedStatus": 200,
         "reliability": 0.55,
         "note": "延迟探测失败: http 404 Not Found"
@@ -1283,16 +1272,16 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:12.4679539+08:00",
+        "checkedAt": "2026-12-23T22:11:38.538532+08:00",
         "ok": true,
-        "status": "degraded",
-        "latencyStatus": 429,
-        "latencyError": "http 429 Too Many Requests",
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 1395.15,
+        "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 606207,
+        "speedBps": 327379,
         "speedStatus": 200,
-        "reliability": 0.55,
-        "note": "延迟探测失败: http 429 Too Many Requests"
+        "reliability": 1
       },
       "hiwiki": {
         "key": "gg.z321.cc.cd",
@@ -1327,16 +1316,15 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:14.6052282+08:00",
+        "checkedAt": "2026-12-23T22:11:34.5516117+08:00",
         "ok": true,
         "status": "degraded",
-        "latencyStatus": 403,
-        "latencyError": "http 403 Forbidden",
+        "latencyError": "timeout after 5s",
         "speedOk": true,
-        "speedBps": 307897,
+        "speedBps": 151612,
         "speedStatus": 200,
         "reliability": 0.55,
-        "note": "延迟探测失败: http 403 Forbidden"
+        "note": "延迟探测失败: timeout after 5s"
       },
       "hiwiki": {
         "key": "github.ednovas.xyz",
@@ -1371,7 +1359,7 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:14.5943841+08:00",
+        "checkedAt": "2026-12-23T22:11:40.1363382+08:00",
         "ok": false,
         "status": "failed",
         "latencyStatus": 502,
@@ -1412,14 +1400,14 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:14.827028+08:00",
+        "checkedAt": "2026-12-23T22:11:39.2844024+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 2158.76,
+        "latencyMs": 892.53,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 234066,
+        "speedBps": 197882,
         "speedStatus": 206,
         "reliability": 1
       },
@@ -1455,14 +1443,14 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:16.4732155+08:00",
+        "checkedAt": "2026-12-23T22:11:41.9852832+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 3062.55,
+        "latencyMs": 3000.28,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 117161,
+        "speedBps": 104430,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -1499,15 +1487,16 @@
       "network": "Tencent Cloud",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:13.556256+08:00",
+        "checkedAt": "2026-12-23T22:11:38.7974366+08:00",
         "ok": true,
-        "status": "degraded",
-        "latencyError": "timeout after 5s",
+        "status": "ok",
+        "latencyOk": true,
+        "latencyMs": 260.84,
+        "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 53858,
+        "speedBps": 195542,
         "speedStatus": 200,
-        "reliability": 0.55,
-        "note": "延迟探测失败: timeout after 5s"
+        "reliability": 1
       },
       "hiwiki": {
         "key": "github.chenc.dev",
@@ -1540,14 +1529,14 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:12.3827219+08:00",
+        "checkedAt": "2026-12-23T22:11:39.6221834+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 3824.72,
+        "latencyMs": 975.31,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 372253,
+        "speedBps": 442628,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -1583,15 +1572,15 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:17.045871+08:00",
+        "checkedAt": "2026-12-23T22:11:39.9593248+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1205.98,
+        "latencyMs": 1158.15,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 268281,
-        "speedStatus": 200,
+        "speedBps": 229937,
+        "speedStatus": 206,
         "reliability": 1
       },
       "hiwiki": {
@@ -1626,14 +1615,14 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:17.9794315+08:00",
+        "checkedAt": "2026-12-23T22:11:40.8654879+08:00",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
-        "latencyMs": 2163.62,
+        "latencyMs": 2068.05,
         "latencyStatus": 206,
         "speedOk": true,
-        "speedBps": 609034,
+        "speedBps": 202147,
         "speedStatus": 200,
         "reliability": 1
       },
@@ -1667,16 +1656,16 @@
       ],
       "baseline": {
         "source": "mirrorgate-probe",
-        "checkedAt": "2026-12-23T17:42:17.4141964+08:00",
+        "checkedAt": "2026-12-23T22:11:43.3169882+08:00",
         "ok": true,
-        "status": "ok",
+        "status": "degraded",
         "latencyOk": true,
-        "latencyMs": 1520.77,
+        "latencyMs": 4125.9,
         "latencyStatus": 206,
-        "speedOk": true,
-        "speedBps": 259353,
         "speedStatus": 200,
-        "reliability": 1
+        "speedError": "read body: context deadline exceeded",
+        "reliability": 0.55,
+        "note": "速度探测失败: read body: context deadline exceeded"
       },
       "hiwiki": {
         "key": "gh.nxnow.top",
