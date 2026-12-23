@@ -72,6 +72,11 @@ func (e *Engine) Route(ctx context.Context, rawURL string, opts RouteOptions) (*
 	if err != nil {
 		return nil, err
 	}
+	// URL-embedded credentials (token/access_token/private_token/signature in
+	// the query or fragment) must never leak to a third-party mirror.
+	if info.Sensitive {
+		opts.Sensitive = true
+	}
 	strategy := strings.ToLower(strings.TrimSpace(opts.Strategy))
 	if strategy == "" {
 		strategy = e.cfg.DefaultStrategy
@@ -291,14 +296,32 @@ func fillCandidateHealth(c *Candidate, h *MirrorHealth) {
 		c.Unprobed = true
 		return
 	}
-	c.Reliability = round(h.Reliability, 4)
+	// Clamp out-of-range health so API consumers never see Reliability>1 or a
+	// negative latency (which would silently disable the latency component).
+	c.Reliability = clamp01(round(h.Reliability, 4))
 	if h.Probes == 0 {
 		c.Unprobed = true
 	}
 	c.LatencyMS = h.LatencyMS
+	if c.LatencyMS < 0 {
+		c.LatencyMS = 0
+	}
 	c.SpeedBps = h.SpeedBps
+	if c.SpeedBps < 0 {
+		c.SpeedBps = 0
+	}
 	c.latOK = h.Probes > 0 && h.Available && h.LatencyValid && h.LatencyMS > 0
 	c.speedOK = h.Probes > 0 && h.Available && h.SpeedValid && h.SpeedBps > 0
+}
+
+func clamp01(v float64) float64 {
+	if v < 0 {
+		return 0
+	}
+	if v > 1 {
+		return 1
+	}
+	return v
 }
 
 func candidatesToValues(cs []*Candidate) []Candidate {

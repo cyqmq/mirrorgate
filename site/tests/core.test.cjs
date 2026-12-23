@@ -459,7 +459,7 @@ test("go links: static preview fallback points at go.html with url and via param
 });
 
 test("commands: git clone, curl download, and shell-safe file names", () => {
-  assert.equal(core.commandFor(infoOf("https://github.com/o/r.git"), "https://m.example/https://github.com/o/r.git"), "git clone https://m.example/https://github.com/o/r.git");
+  assert.equal(core.commandFor(infoOf("https://github.com/o/r.git"), "https://m.example/https://github.com/o/r.git"), 'git clone "https://m.example/https://github.com/o/r.git"');
   assert.equal(core.commandFor(infoOf("https://github.com/o/r"), "https://m.example/https://github.com/o/r"), 'curl -L "https://m.example/https://github.com/o/r"');
   assert.equal(
     core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/https://github.com/o/r/releases/download/v1/app.zip"),
@@ -468,6 +468,25 @@ test("commands: git clone, curl download, and shell-safe file names", () => {
   assert.equal(
     core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/a%22b%60c%24d.zip"), "https://m.example/x"),
     'curl -L -C - -o "a_b_c_d.zip" "https://m.example/x"'
+  );
+  // Shell metacharacters in the URL must be escaped inside the quotes (no
+  // command substitution or quote-breaking); path separators and leading dots
+  // in the -o filename are neutralized.
+  assert.equal(
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/$(rm -rf ~)/x?t=1"),
+    'curl -L -C - -o "app.zip" "https://m.example/\\$(rm -rf ~)/x?t=1"'
+  );
+  assert.equal(
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/`id`/x"),
+    'curl -L -C - -o "app.zip" "https://m.example/\\`id\\`/x"'
+  );
+  assert.equal(
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/..%2f..%2fetc.zip"), "https://m.example/x"),
+    'curl -L -C - -o "_.._etc.zip" "https://m.example/x"'
+  );
+  assert.equal(
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/.hidden.zip"), "https://m.example/x"),
+    'curl -L -C - -o "hidden.zip" "https://m.example/x"'
   );
   assert.equal(core.commandFor(infoOf("https://raw.githubusercontent.com/o/r/main/README.md"), "https://m.example/x/README.md").includes('-o "README.md"'), true);
   assert.equal(core.commandFor(null, "x"), "");

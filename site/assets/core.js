@@ -399,13 +399,7 @@
       out += (out.includes("?") ? "&" : "?") + info.query;
     }
     if (info.fragment) out += "#" + info.fragment;
-    try {
-      const u = new URL(out);
-      if (!u.host || (u.protocol !== "http:" && u.protocol !== "https:")) return null;
-    } catch (e) {
-      return null;
-    }
-    return out;
+    return validateBuiltURL(out);
   }
 
   function supportsKind(mirror, info) {
@@ -422,19 +416,30 @@
     return fragment ? url + "#" + fragment : url;
   }
 
+  /** Validate a built mirror URL: absolute, https, real host, no credentials. */
+  function validateBuiltURL(out) {
+    try {
+      const u = new URL(out);
+      if (!u.host || u.protocol !== "https:" || u.username || u.password) return null;
+      return out;
+    } catch (e) {
+      return null;
+    }
+  }
+
   /** Build the mirror URL for info, or null when this mirror cannot serve it. */
   function mirrorURL(mirror, info) {
     if (!mirror || !info) return null;
     if (info.directOnly) return null;
     if (!supportsKind(mirror, info)) return null;
     if (mirror.style === "url") {
-      if (!mirror.base) return null;
-      return appendFragment(ensureTrailingSlash(mirror.base) + info.original, info.fragment);
+      if (typeof mirror.base !== "string" || !/^https:\/\//.test(mirror.base)) return null;
+      return validateBuiltURL(appendFragment(ensureTrailingSlash(mirror.base) + info.original, info.fragment));
     }
     if (mirror.style === "host") {
-      if (!mirror.base) return null;
+      if (typeof mirror.base !== "string" || !/^https:\/\//.test(mirror.base)) return null;
       const q = info.query ? "?" + info.query : "";
-      return appendFragment(ensureTrailingSlash(mirror.base) + "github.com" + (info.pathname || "") + q, info.fragment);
+      return validateBuiltURL(appendFragment(ensureTrailingSlash(mirror.base) + "github.com" + (info.pathname || "") + q, info.fragment));
     }
     if (mirror.style === "template") {
       return renderTemplate(mirror.template, info);
@@ -625,8 +630,10 @@
   /** Link to the go. redirector (or the static go.html preview fallback). */
   function buildGoLink(goBase, info, viaId) {
     const via = encodeURIComponent(viaId || "auto");
-    const base = (goBase || "").trim().replace(/\/+$/, "");
-    if (!base) {
+    const base = String(goBase || "").trim().replace(/\/+$/, "");
+    // Only a real https base may produce a worker link; anything else (http,
+    // javascript:, relative, empty) falls back to the static preview.
+    if (!/^https:\/\//.test(base + "/")) {
       return {
         kind: "static",
         href: "go.html?url=" + encodeURIComponent(info.full) + "&via=" + via,
@@ -707,18 +714,29 @@
     }
   }
 
+  /** Escape a value for use inside a double-quoted POSIX shell argument. */
+  function shq(value) {
+    return String(value).replace(/["`$\\]/g, "\\$&");
+  }
+
   /** A copy-ready shell command that matches the URL kind. */
   function commandFor(info, targetURL) {
     if (!info || !targetURL) return "";
+    const url = shq(targetURL);
     if (info.kind === "git") {
-      return "git clone " + targetURL;
+      return "git clone \"" + url + "\"";
     }
     if (info.kind === "web" || info.kind === "api") {
-      return 'curl -L "' + targetURL + '"';
+      return 'curl -L "' + url + '"';
     }
     const name = info.file || fileFromURL(info.original) || info.repo || fileFromURL(targetURL);
-    const safe = String(name).replace(/["`$\\]/g, "_");
-    return 'curl -L -C - -o "' + safe + '" "' + targetURL + '"';
+    // A local filename must stay a single basename (no path separators, no
+    // leading dots) and never inject shell syntax into the -o argument.
+    const safe = String(name)
+      .replace(/[\\/]/g, "_")
+      .replace(/^\.+/, "")
+      .replace(/["`$\\]/g, "_") || "download";
+    return 'curl -L -C - -o "' + safe + '" "' + url + '"';
   }
 
   function weightSummary(strategy) {

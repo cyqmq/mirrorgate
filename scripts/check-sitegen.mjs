@@ -40,11 +40,22 @@ function loadWorker(pathname) {
   return import(pathToFileURL(path.resolve(pathname)).href);
 }
 
-const expected = load(arg("--expected-mirrors"));
-const actual = load(arg("--actual-mirrors"));
+const expectedArg = arg("--expected-mirrors");
+const actualArg = arg("--actual-mirrors");
+const expectedWorkerArg = arg("--expected-worker");
+const actualWorkerArg = arg("--actual-worker");
+if (!expectedArg || !actualArg || !expectedWorkerArg || !actualWorkerArg) {
+  console.error(
+    "usage: node scripts/check-sitegen.mjs --expected-mirrors M.json --expected-worker W.js --actual-mirrors A.json --actual-worker WA.js"
+  );
+  process.exit(2);
+}
+
+const expected = load(expectedArg);
+const actual = load(actualArg);
 const [expectedWorker, actualWorker] = await Promise.all([
-  loadWorker(arg("--expected-worker")),
-  loadWorker(arg("--actual-worker")),
+  loadWorker(expectedWorkerArg),
+  loadWorker(actualWorkerArg),
 ]);
 
 const problems = [];
@@ -77,6 +88,33 @@ for (const id of expIds) {
 }
 eq("worker mirrorCount field", actualWorker.MIRROR_DATA.mirrorCount, actualWorker.MIRRORS.length);
 eq("worker generatedAt is UTC", /Z$/.test(actualWorker.GENERATED_AT), true);
+
+// The Worker copy must be ranked usable-first, then by score descending, then
+// priority descending, then id ascending. Validate the ordering property so a
+// regression in rankMirrorsForWorker (same id set, wrong order) is caught here
+// and not only by the site data test.
+const workerUsable = (m) => ["ok", "degraded", "unknown", "", "unprobed"].includes(m.status || "");
+{
+  const ms = actualWorker.MIRRORS;
+  let seenNonUsable = false;
+  for (let i = 0; i < ms.length; i++) {
+    const m = ms[i];
+    if (!workerUsable(m)) seenNonUsable = true;
+    if (seenNonUsable && workerUsable(m)) {
+      problems.push("worker order: usable mirror " + m.id + " appears after a non-usable mirror");
+      break;
+    }
+  }
+  for (let i = 1; i < ms.length; i++) {
+    const a = ms[i - 1], b = ms[i];
+    if (workerUsable(a) === workerUsable(b) && typeof a.score === "number" && typeof b.score === "number") {
+      if (b.score > a.score) {
+        problems.push("worker order: score increases at " + b.id + " (" + b.score + " > " + a.score + ")");
+        break;
+      }
+    }
+  }
+}
 
 if (problems.length) {
   console.error("check-sitegen: " + problems.length + " mismatch(es):");

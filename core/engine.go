@@ -1,11 +1,13 @@
 package core
 
 import (
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -73,6 +75,9 @@ func New(cfg Config) (*Engine, error) {
 			if len(via) >= 10 {
 				return errors.New("stopped after 10 redirects")
 			}
+			if err := checkRedirectTarget(req); err != nil {
+				return err
+			}
 			return nil
 		},
 	}
@@ -91,6 +96,60 @@ func New(cfg Config) (*Engine, error) {
 // HTTPClient exposes the shared HTTP client (with its connection pool) for
 // gateway/streaming use. Callers must not change its Transport.
 func (e *Engine) HTTPClient() *http.Client { return e.client }
+
+// checkRedirectTarget is the shared http.Client.CheckRedirect guard. It blocks
+// redirects to non-HTTPS targets and to private/loopback/link-local addresses
+// (localhost, 169.254.169.254, 10/8, 172.16/12, 192.168/16, ::1, ...), which
+// would otherwise let a malicious or compromised mirror turn the engine, the
+// downloader and the gateway into an SSRF / open-proxy primitive.
+func checkRedirectTarget(req *http.Request) error {
+	if req == nil || req.URL == nil {
+		return errors.New("refusing invalid redirect")
+	}
+	u := req.URL
+	if u.Scheme != "https" {
+		return errors.New("refusing redirect to non-HTTPS target")
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if host == "" {
+		return errors.New("refusing redirect with empty host")
+	}
+	// Local/internal hostnames never belong in a public mirror chain.
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") ||
+		strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") ||
+		strings.HasSuffix(host, ".lan") || strings.HasSuffix(host, ".home") {
+		return errors.New("refusing redirect to local/internal host")
+	}
+	if ip := net.ParseIP(u.Hostname()); ip != nil {
+		if isPrivateOrLocalIP(ip) {
+			return errors.New("refusing redirect to private/link-local address")
+		}
+		return nil
+	}
+	// A hostname may still resolve to an internal address; check it. On a DNS
+	// error we let the request proceed (it will fail naturally if the host is
+	// unreachable; the SSRF risk only exists if it resolves internally).
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, u.Hostname())
+	if err != nil {
+		return nil
+	}
+	for _, a := range addrs {
+		if isPrivateOrLocalIP(a.IP) {
+			return errors.New("refusing redirect to private/link-local address")
+		}
+	}
+	return nil
+}
+
+func isPrivateOrLocalIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast()
+}
 
 // Config returns the resolved configuration.
 func (e *Engine) Config() ResolvedConfig { return e.cfg }

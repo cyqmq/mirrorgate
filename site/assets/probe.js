@@ -388,11 +388,16 @@
       const out = {};
       const realNow = Date.now();
       const cutoff = realNow - CACHE_MAX_AGE_MS;
+      let count = 0;
       for (const id of Object.keys(parsed)) {
         const p = parsed[id];
         if (!p || typeof p !== "object" || p.id !== id) continue;
         if (typeof p.at !== "number" || p.at < cutoff || p.at > realNow + 60000) continue;
+        // Bound the number of restored entries (matches saveCache's cap) so an
+        // oversized/corrupt cache cannot inflate memory or render work.
+        if (count >= 80) break;
         out[id] = sanitizeProbe(p);
+        count += 1;
       }
       return out;
     } catch (e) {

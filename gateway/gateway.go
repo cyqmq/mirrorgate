@@ -267,6 +267,14 @@ func (s *Server) serveProbeAPI(w http.ResponseWriter, r *http.Request) {
 	if opts.Mode == "" {
 		opts.Mode = r.URL.Query().Get("mode")
 	}
+	// The probe URL override is attacker-controlled here; restrict it to public
+	// GitHub hosts so an exposed gateway cannot be used as an SSRF primitive.
+	if opts.URL != "" {
+		if pinfo, perr := core.ParseGitHubURL(opts.URL); perr != nil || !pinfo.GitHub {
+			writeError(w, http.StatusBadRequest, "probe url must be a public GitHub URL")
+			return
+		}
+	}
 	report, err := s.engine.Probe(r.Context(), opts)
 	if err != nil {
 		writeRouteError(w, err)

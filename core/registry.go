@@ -144,7 +144,7 @@ func NormalizeMirror(m Mirror, allowInsecure bool) (Mirror, error) {
 	if out.Weight == 0 {
 		out.Weight = 1
 	}
-	if out.Weight < 0.01 || out.Weight > 100 {
+	if !(out.Weight >= 0.01 && out.Weight <= 100) {
 		return out, fmt.Errorf("%w: weight must be within [0.01, 100]", ErrInvalidMirror)
 	}
 	if len(m.Routes) == 0 {

@@ -324,6 +324,11 @@ export function parseGoRequest(requestUrl) {
   }
   const canonical = GITHUB_HOSTS[hostKey];
   const canonicalPath = restRaw.length ? "/" + restDecoded.map(goPathEscape).join("/") : "";
+  // The ?url= form caps the input URL; do the same for the path form so an
+  // oversized path cannot produce a multi-kilobyte Location header.
+  if (canonicalPath.length > MAX_URL_LENGTH || query.length > MAX_URL_LENGTH) {
+    return fail("url-too-long", "URL exceeds " + MAX_URL_LENGTH + " characters");
+  }
 
   if (CDN_ONLY_HOSTS.has(canonical)) {
     const original = "https://" + canonical + canonicalPath + (query ? "?" + query : "");
@@ -412,18 +417,23 @@ function renderTemplate(tpl, info) {
     out += (out.includes("?") ? "&" : "?") + info.query;
   }
   if (info.fragment) out += "#" + info.fragment;
-  try {
-    const u = new URL(out);
-    if (!u.host || u.protocol !== "https:") return null;
-  } catch (e) {
-    return null;
-  }
-  return out;
+  return validateBuiltURL(out);
 }
 
 function ensureTrailingSlash(s) {
   if (!s) return s;
   return s.endsWith("/") ? s : s + "/";
+}
+
+/** Validate a built mirror URL: absolute, https, no credentials, real host. */
+function validateBuiltURL(out) {
+  try {
+    const u = new URL(out);
+    if (!u.host || u.protocol !== "https:" || u.username || u.password) return null;
+    return out;
+  } catch (e) {
+    return null;
+  }
 }
 
 /** Build the mirror URL for info, or null when this mirror cannot serve it. */
@@ -434,12 +444,12 @@ export function mirrorURL(mirror, info) {
   const fragment = info.fragment || "";
   if (mirror.style === "url") {
     if (typeof mirror.base !== "string" || !/^https:\/\//.test(mirror.base)) return null;
-    return ensureTrailingSlash(mirror.base) + info.original + (fragment ? "#" + fragment : "");
+    return validateBuiltURL(ensureTrailingSlash(mirror.base) + info.original + (fragment ? "#" + fragment : ""));
   }
   if (mirror.style === "host") {
     if (typeof mirror.base !== "string" || !/^https:\/\//.test(mirror.base)) return null;
     const q = info.query ? "?" + info.query : "";
-    return ensureTrailingSlash(mirror.base) + "github.com" + (info.pathname || "") + q + (fragment ? "#" + fragment : "");
+    return validateBuiltURL(ensureTrailingSlash(mirror.base) + "github.com" + (info.pathname || "") + q + (fragment ? "#" + fragment : ""));
   }
   if (mirror.style === "template") {
     return renderTemplate(mirror.template, info);

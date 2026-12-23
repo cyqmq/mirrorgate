@@ -206,13 +206,13 @@ go run ./cmd/sitegen -hiwiki-file site/data/hiwiki-fallback.json
 ```
 
 - 生成 `site/data/mirrors.json` 与 `edge/src/mirrors.generated.js`。
-- `-no-lifecycle` 保证离线/CI 下字节稳定（提交可复现）。
+- `-no-lifecycle` 跳过 hiwiki 生命周期网络抓取；配合 `-probe=false` 与本地 `-hiwiki-file` 可在离线/CI 下**字节稳定**复现（`generatedAt` 取自输入快照，不再依赖墙钟）。
 - 提交后：GitHub Pages 自动重建；Cloudflare 静态站与 go Worker 需分别重新部署（4.1/4.2）。
 
-一致性校验（CI 也会跑）：
+一致性校验（CI 也会跑；需带 4 个参数，缺参会打印用法）：
 
 ```powershell
-node scripts/check-sitegen.mjs
+node scripts/check-sitegen.mjs --expected-mirrors site/data/mirrors.json --expected-worker edge/src/mirrors.generated.js --actual-mirrors <临时/mirrors.json> --actual-worker <临时/mirrors.generated.js>
 node --test "site/tests/*.test.cjs" "edge/test/*.test.mjs"
 ```
 

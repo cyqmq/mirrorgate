@@ -11,7 +11,7 @@
 # data snapshot. It is intentionally NOT regenerated here: the probes are tuned
 # for the network the maintainer runs them on (a mainland-China host), and a
 # GitHub-hosted runner would write misleading US-network baselines. Refresh the
-# snapshot by running `go run ./cmd/sitegen -hiwiki-file site/data/hiwiki-fallback.json`
+# snapshot by running `go run ./cmd/sitegen -probe=false -no-lifecycle -hiwiki-file site/data/hiwiki-fallback.json`
 # and committing the result.
 #
 # To enable Pages for this repository, either enable Pages in the repo settings
@@ -77,9 +77,9 @@ jobs:
         run: node --test "site/tests/*.test.cjs" "edge/test/*.test.mjs"
 
   pages:
-    # Only the default branch deploys Pages. feat/site was allowed temporarily
-    # for live preview; remove that branch from the github-pages environment
-    # deployment branch policy after merging.
+    # Only the default branch deploys Pages. feat/site is listed in the push
+    # trigger so PRs against it run the test job, but Pages itself stays gated
+    # to main; remove feat/site from the trigger once it is merged.
     if: github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest

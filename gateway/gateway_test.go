@@ -148,7 +148,7 @@ func TestGatewayProxySuccessAndHeaderHandling(t *testing.T) {
 			_, _ = w.Write([]byte("mirror-payload"))
 		}
 	})
-	gw, _ := newTestGateway(t, gwOptions{mirrors: []gwMirror{{id: "m1", up: up}}})
+	gw, _ := newTestGateway(t, gwOptions{mirrors: []gwMirror{{id: "m1", sensitive: true, up: up}}})
 	h := gw.Handler()
 
 	rec := doReq(t, h, http.MethodGet,

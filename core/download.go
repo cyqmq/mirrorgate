@@ -312,6 +312,7 @@ func (e *Engine) Download(ctx context.Context, rawURL, dest string, opts Downloa
 						return res, fmt.Errorf("seek partial file: %w", err)
 					}
 					baseOffset = 0
+					res.ResumedFrom = 0
 				}
 			} else if status == http.StatusPartialContent {
 				_, _, tot, ok := parseContentRange(resp.Header.Get("Content-Range"))
@@ -325,6 +326,12 @@ func (e *Engine) Download(ctx context.Context, rawURL, dest string, opts Downloa
 
 			contentType := resp.Header.Get("Content-Type")
 			written, readErr := e.streamToFile(bodyReader, f, baseOffset, total, c, partPath, dest, attemptSeq, progress)
+			// A clean EOF that stopped short of the declared total (Content-Range
+			// or Content-Length) means the mirror truncated the body. Treat it as
+			// a failure so we never finalize a silently-corrupt file.
+			if readErr == nil && total > 0 && baseOffset+written != total {
+				readErr = fmt.Errorf("incomplete download: expected %d bytes, got %d", total, baseOffset+written)
+			}
 			if decoder != nil {
 				if cerr := decoder.Close(); readErr == nil && cerr != nil {
 					readErr = fmt.Errorf("decode body: %w", cerr)

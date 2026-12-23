@@ -180,6 +180,10 @@ test("browser auto requests get an inline probe page (per-visitor latency)", asy
   assert.ok(data.mirrors.every((x) => x.url.includes("owner/repo")));
   // The page must never cache the target list in a way that breaks JSON.
   assert.equal(body.includes("<script>") || body.includes("</script>"), true);
+  // The inline probe must reject non-2xx (except 429/403 throttling handled
+  // separately) so a 404/500 mirror is never ranked as the fastest.
+  assert.match(body, /s<200\|\|s>=400/);
+  assert.match(body, /s===429\|\|s===403/);
 });
 
 test("probe page is skipped for non-browser UAs, ?probe=0, via, HEAD and CDN", async () => {

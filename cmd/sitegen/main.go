@@ -181,16 +181,26 @@ func main() {
 	if err != nil {
 		fatalf("load hiwiki data: %v", err)
 	}
-	life, _ := loadLifecycle(ctx, client, *lifecycleURL, *lifecycleFile)
-	if *noLifecycle {
-		life = lifecycleFeed{}
+	life := lifecycleFeed{}
+	if !*noLifecycle {
+		life, _ = loadLifecycle(ctx, client, *lifecycleURL, *lifecycleFile)
 	}
 
 	builtin, err := core.BuiltinMirrors()
 	if err != nil {
 		fatalf("load built-in catalog: %v", err)
 	}
+	// In offline/reproducible mode (-no-lifecycle) derive the generatedAt
+	// timestamp from the deterministic input snapshot so repeated runs produce
+	// byte-identical output. Normal (online) runs still stamp the wall clock.
 	now := time.Now().UTC()
+	if *noLifecycle {
+		if t, err := time.Parse(time.RFC3339, feed.UpdatedAt); err == nil {
+			now = t.UTC()
+		} else {
+			now = time.Unix(0, 0).UTC()
+		}
+	}
 	data, err := buildSiteData(feed, life, builtin, live, now)
 	if err != nil {
 		fatalf("build site data: %v", err)

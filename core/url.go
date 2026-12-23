@@ -23,6 +23,10 @@ type URLInfo struct {
 	File       string `json:"file,omitempty"`
 	Query      string `json:"query,omitempty"`
 	Fragment   string `json:"fragment,omitempty"` // escaped
+	// Sensitive is set when the URL embeds a credential-like query/fragment
+	// parameter. Such requests must never be routed through a third-party
+	// mirror that is not explicitly AllowSensitive.
+	Sensitive bool `json:"sensitive,omitempty"`
 
 	// allowAny is set for operator-supplied probe URLs, which may live on
 	// non-GitHub hosts and still be rewritten by {url} mirror templates.
@@ -35,6 +39,46 @@ func (u URLInfo) FullURL() string {
 		return u.Original + "#" + u.Fragment
 	}
 	return u.Original
+}
+
+// sensitiveParamKeys lists query/fragment parameter names that commonly carry
+// credentials or signatures. A URL containing any of them is treated as a
+// sensitive request and only ever routed to AllowSensitive mirrors or direct.
+var sensitiveParamKeys = map[string]bool{
+	"token": true, "access_token": true, "private_token": true, "id_token": true,
+	"auth": true, "authorization": true, "apikey": true, "api_key": true,
+	"password": true, "passwd": true, "pwd": true, "secret": true,
+	"signature": true, "sig": true, "key": true, "credential": true,
+	"session": true, "sessionid": true, "sid": true,
+}
+
+// URLHasSensitiveParams reports whether a raw query or escaped fragment string
+// contains a parameter whose name looks like a credential/token/signature.
+func URLHasSensitiveParams(query, fragment string) bool {
+	check := func(raw string) bool {
+		if raw == "" {
+			return false
+		}
+		for _, pair := range strings.Split(raw, "&") {
+			k := pair
+			if i := strings.IndexByte(pair, '='); i >= 0 {
+				k = pair[:i]
+			}
+			k = strings.ToLower(strings.TrimSpace(k))
+			if k == "" {
+				continue
+			}
+			if sensitiveParamKeys[k] {
+				return true
+			}
+			// AWS presigned URLs and Google signed URLs.
+			if strings.HasPrefix(k, "x-amz-") || strings.HasPrefix(k, "googleaccess") {
+				return true
+			}
+		}
+		return false
+	}
+	return check(query) || check(fragment)
 }
 
 var githubHosts = map[string]string{
@@ -129,6 +173,7 @@ func parseURL(raw string, allowAny bool) (URLInfo, error) {
 		return URLInfo{}, fmt.Errorf("%w: %v", ErrInvalidURL, err)
 	}
 	info.Query = u.RawQuery
+	info.Sensitive = URLHasSensitiveParams(info.Query, info.Fragment)
 
 	switch canonical {
 	case "github.com":
@@ -256,6 +301,12 @@ func splitPathSegments(escaped string) ([]string, error) {
 		dec, err := url.PathUnescape(s)
 		if err != nil {
 			return nil, fmt.Errorf("invalid path escape: %w", err)
+		}
+		// Reject dot segments (also when percent-encoded) exactly like the /gh/
+		// gateway does, so Route/CLI and the gateway agree and a literal ".."
+		// is never forwarded to a mirror where it could normalize elsewhere.
+		if dec == "." || dec == ".." {
+			return nil, fmt.Errorf("dot segment %q is not allowed in a GitHub path", dec)
 		}
 		out[i] = dec
 	}

@@ -53,7 +53,9 @@ function safeHomeURL(env) {
   if (!candidate) return DEFAULT_HOME_URL;
   try {
     const u = new URL(candidate);
-    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+    // Only a clean https URL is an acceptable 302 target; http:// or
+    // credentialed URLs would violate the "Location is https" invariant.
+    if (u.protocol === "https:" && !u.username && !u.password) return u.href;
   } catch (e) { /* fall through to the default */ }
   return DEFAULT_HOME_URL;
 }
@@ -62,7 +64,12 @@ function isHttpsTarget(value) {
   if (typeof value !== "string" || !value || /[\r\n]/.test(value)) return false;
   try {
     const u = new URL(value);
-    return u.protocol === "https:" && !!u.host;
+    if (u.protocol !== "https:" || !u.host) return false;
+    // Defense-in-depth: a redirect target must never carry credentials, and a
+    // trailing-dot host is an IDN/alternate-root confusion risk.
+    if (u.username || u.password) return false;
+    if (u.hostname.endsWith(".")) return false;
+    return true;
   } catch (e) {
     return false;
   }
@@ -113,7 +120,7 @@ function jump(id){for(var i=0;i<DATA.mirrors.length;i++){if(DATA.mirrors[i].id==
 function cached(){try{var c=JSON.parse(localStorage.getItem(KEY)||"null");if(c&&c.id&&typeof c.t==="number"&&(Date.now()-c.t)<TTL)return c.id;}catch(e){}return "";}
 var c=cached();if(c){jump(c);return;}
 var list=DATA.mirrors.slice(0,8),out=[],i=0;
-function timeFetch(url,mode,ms){var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},ms),t0=performance.now();return fetch(url,{mode:mode,cache:"no-store",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",signal:ctl.signal}).then(function(res){clearTimeout(timer);var el=performance.now()-t0;if(mode==="cors"&&(res.status===429||res.status===403))return{ok:false,ms:el};return{ok:true,ms:el};},function(){clearTimeout(timer);return{ok:false,ms:performance.now()-t0};});}
+function timeFetch(url,mode,ms){var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},ms),t0=performance.now();return fetch(url,{mode:mode,cache:"no-store",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",signal:ctl.signal}).then(function(res){clearTimeout(timer);var el=performance.now()-t0;if(mode==="cors"){var s=res.status;if(s===429||s===403||s<200||s>=400)return{ok:false,ms:el};}return{ok:true,ms:el};},function(){clearTimeout(timer);return{ok:false,ms:performance.now()-t0};});}
 function timeOne(m){return timeFetch(m.url,"cors",DATA.timeoutMs).then(function(r){if(r.ok)return{id:m.id,ok:true,ms:r.ms};return timeFetch(m.url,"no-cors",DATA.timeoutMs).then(function(o){return{id:m.id,ok:o.ok,ms:o.ms};});});}
 function run(){if(i>=list.length)return Promise.resolve();var idx=i++;return timeOne(list[idx]).then(function(r){out.push(r);return run();});}
 Promise.all([run(),run(),run(),run()]).then(function(){out.sort(function(a,b){var am=a.ok?a.ms:1e12,bm=b.ok?b.ms:1e12;return am-bm;});var best=null;for(var j=0;j<out.length;j++){if(out[j].ok){best=out[j];break;}}if(best){try{localStorage.setItem(KEY,JSON.stringify({id:best.id,t:Date.now()}));}catch(e){}jump(best.id);}else{location.replace(DATA.url);}});
@@ -186,6 +193,9 @@ export async function handleRequest(request, env) {
     return jsonResponse(400, { ok: false, error: "invalid-request", message: "request URL is malformed" }, {}, head);
   }
   const pathname = requestURL.pathname || "/";
+  // Fixed endpoints are matched case-insensitively and tolerate a trailing
+  // slash so /_HEALTH and /robots.txt/ do not fall through to GitHub routing.
+  const endpoint = (pathname.replace(/\/+$/, "") || "/").toLowerCase();
 
   if (method === "OPTIONS") {
     const headers = Object.assign(baseHeaders(), {
@@ -205,11 +215,11 @@ export async function handleRequest(request, env) {
     );
   }
 
-  if (pathname === "/robots.txt") {
+  if (endpoint === "/robots.txt") {
     return textResponse(200, ROBOTS_TXT, "text/plain; charset=utf-8", { "Cache-Control": "public, max-age=3600" }, head);
   }
 
-  if (pathname === "/_health") {
+  if (endpoint === "/_health") {
     return jsonResponse(200, {
       ok: true,
       service: "mirrorgate-go",

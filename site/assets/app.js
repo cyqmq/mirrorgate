@@ -17,6 +17,7 @@
   const state = {
     data: null,
     dataError: "",
+    dataAbort: null,
     info: null,
     strategy: "auto",
     showAll: false,
@@ -91,20 +92,27 @@
   /* ---------- Data loading ---------- */
 
   async function loadData() {
+    // Guard against overlapping loads (retry spam / double init): cancel the
+    // previous request so a stale response can never overwrite a fresh one.
+    if (state.dataAbort) state.dataAbort.abort();
+    const abort = new AbortController();
+    state.dataAbort = abort;
     state.dataError = "";
     state.data = null;
     renderFreshness();
     renderDirectory();
     try {
-      const res = await fetch("./data/mirrors.json", { cache: "no-cache" });
+      const res = await fetch("./data/mirrors.json", { cache: "no-cache", signal: abort.signal });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       if (!data || !Array.isArray(data.mirrors) || !data.probeUrls || !data.probeUrls.latency) {
         throw new Error("数据格式无效");
       }
+      if (state.dataAbort !== abort) return; // a newer load superseded us
       state.data = data;
       setParseMessage("", "error");
     } catch (err) {
+      if (abort.signal.aborted || state.dataAbort !== abort) return;
       state.data = null;
       state.dataError = "无法加载镜像目录数据（" + (err && err.message ? err.message : "网络错误") + "）。";
       if (state.info) setParseMessage(state.dataError + " 你仍然可以直接打开 GitHub 原链接。", "error");
@@ -868,7 +876,9 @@
       rerankAndRender();
     }
     const rec = state.ranking && state.ranking.recommended;
-    window.location.href = (rec && rec.url) ? rec.url : state.info.full;
+    // Never navigate to a non-https target (defense-in-depth): a crafted mirror
+    // base could otherwise become a javascript:/data: navigation.
+    window.location.href = safeHttp((rec && rec.url) || "", state.info.full);
   }
 
   async function probeSingle(id) {

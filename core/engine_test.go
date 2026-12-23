@@ -521,6 +521,10 @@ func TestStatePersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer e2.Close()
+	// The reloaded engine must share the same clock, otherwise the persisted
+	// CircuitOpenUntil is compared against the real wall clock and the test
+	// becomes time-dependent (fails once now > 12:01 UTC).
+	e2.now = func() time.Time { return now }
 	h := e2.healthSnapshot("m1")
 	if h == nil || h.ConsecutiveFailures != 2 || h.CircuitLevel != 1 || !h.CircuitOpenUntil.Equal(now.Add(60*time.Second)) {
 		t.Fatalf("reloaded health mismatch: %+v", h)

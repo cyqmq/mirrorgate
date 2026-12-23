@@ -143,7 +143,7 @@ func resolveConfig(cfg Config) (ResolvedConfig, error) {
 	if rp.EWMA == 0 {
 		rp.EWMA = DefaultEWMA
 	}
-	if rp.EWMA < 0 || rp.EWMA > 1 {
+	if !(rp.EWMA > 0 && rp.EWMA <= 1) {
 		return out, fmt.Errorf("%w: probe.ewma must be within (0, 1]", ErrInvalidConfig)
 	}
 	if p.AutoProbe != nil {
