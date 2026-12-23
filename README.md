@@ -23,6 +23,7 @@ MirrorGate 是一个 **零第三方依赖的 Go 模块**（`module mirrorgate`�
 - [快速开始](#快速开始)
 - [工作方式](#工作方式)
 - [本地 HTTP 网关](#本地-http-网关)
+- [路由控制台（网站）](#路由控制台网站)
 - [嵌入到你的程序](#嵌入到你的程序)
 - [配置](#配置)
 - [导入镜像](#导入镜像)
@@ -243,6 +244,97 @@ git config --global url."http://127.0.0.1:8787/gh/github.com/".insteadOf "https:
 
 ---
 
+## 路由控制台（网站）
+
+MirrorGate 同时提供一个**公开路由控制台**（`site/`）与一个 **`go.<域名>` 短链 Worker**（`edge/`）。它的定位是**路由而非镜像站**：不缓存、不存储任何文件，只在你粘贴一个 GitHub 链接后，把“哪个镜像当前最快、哪个刚被熔断、哪个只支持 raw”等决策展示出来，并给你一条可直接使用的镜像地址、下载命令或短链。
+
+> 公开镜像清单随时可能失效或被限流。控制台展示的评分只是**参考**，不保证任何镜像长期可用；运行时请以实测与失败切换为准。**只应路由公开资源**——私有仓库、带 `Authorization`/`Cookie`/token 的链接一律不要走第三方镜像。
+
+### 静态控制台（`mirror.<域名>` 或 `mg.<域名>`）
+
+`site/` 是完全静态、零构建、可任意托管的单页控制台（无外部 CDN、无内联脚本，CSP 通过 `_headers` 与页面内 meta 双重声明）：
+
+| 功能 | 说明 |
+| --- | --- |
+| 粘贴解析 | 识别 `github.com` / `raw.githubusercontent.com` / `gist` / `codeload` / `api` 等主机与 URL 类型（release / archive / raw / git / web / gist / codeload / api / other） |
+| 候选排序 | 按内置基线评分排序；`release`/`archive`/`codeload` 用速度权重，其余用延迟权重；浏览器内再做一次本地探测修正 |
+| 推荐卡片 | 给出最优镜像 URL、复制按钮、`curl`/`git clone` 命令、`go.` 短链、直连对照 |
+| 候选列表 | 每个候选的实测延迟/吞吐/健康/来源/状态，以及“不可用/熔断/不支持”原因 |
+| 本地探测 | 仅在你的操作触发下批量探测（Top 8、并发 4、256 KiB 速度采样），结果缓存 15 分钟；`saveData`/`2g` 连接跳过速度采样 |
+| 镜像目录 | 展示全部镜像、基线时间戳与过期警告（>24h 黄色、>72h 红色） |
+
+数据快照为 `site/data/mirrors.json`（含 `probeUrls`、`direct`、`sources` 归属）；`edge/src/mirrors.generated.js` 是同一次生成的、供 Worker 使用的紧凑排序副本。二者都**不应手改**，由 [`cmd/sitegen`](cmd/sitegen/main.go) 生成：
+
+```powershell
+# 用已提交的 hiwiki 快照重新生成（离线、可复现、不探测）
+go run ./cmd/sitegen -probe=false -no-lifecycle -hiwiki-file site/data/hiwiki-fallback.json
+
+# 在维护者的真实网络上重新探测并生成基线（会发起真实请求，耗时较长）
+go run ./cmd/sitegen -hiwiki-file site/data/hiwiki-fallback.json
+```
+
+> 默认的 `sitegen` 会拉取 `https://git.hiwiki.org/data/mirror-speeds.json`（Brotli 压缩，Go 标准库无法直接解码），因此离线构建必须显式传 `-hiwiki-file site/data/hiwiki-fallback.json`；生命周期数据同理用 `-lifecycle-file`。hiwiki 仅作为**种子/来源**，不当作可信后端，页面与数据中会保留来源链接与署名。
+
+### `go.<域名>` 短链 Worker（`edge/`）
+
+`edge/` 是一个零依赖的 Cloudflare Worker，做**纯 302 重定向**，不代理任何响应体：
+
+| 行为 | 说明 |
+| --- | --- |
+| `GET /owner/repo/...` | 解析为 `github.com/owner/repo/...`，302 到评分最高的可用镜像 |
+| `GET /?url=<encoded>&via=...` | 供 `raw.githubusercontent.com` 等非 `github.com` 主机使用 |
+| `GET /<host>/<path>` | 显式指定 GitHub 主机（如 `/raw.githubusercontent.com/o/r/main/x`） |
+| `?via=<id|host|direct|auto>` | 强制指定镜像 / 直连 / 自动 |
+| 安全 | 只接受 GitHub 白名单主机；拒绝凭据、非默认端口、非 http(s)、超长 URL；`Cache-Control: no-store`、`Referrer-Policy: no-referrer`、CORS `*` |
+| `/_health` | JSON：镜像数、可用数、数据版本 |
+| `/robots.txt` | `Disallow: /` |
+| `OPTIONS` / 其它方法 | 204 预检 / 405 |
+
+部署：
+
+```powershell
+cd edge
+npm test                       # Node 单测（纯逻辑，无需账号）
+npx wrangler deploy            # 需要 Cloudflare 账号与 token
+# 然后在 Workers -> mirrorgate-go -> Settings -> Domains & Routes 添加 go.<域名>
+```
+
+> Worker 免费额度按官方文档约为 10 万请求/天、10 ms CPU、50 个子请求/连接；它只做字符串解析与 302，远低于这些限制。**不要**把 Worker 当作大文件 CDN（Range/重定向/滥用风险）。
+
+### 双宿主与域名
+
+主面向中国大陆用户，推荐：
+
+1. **Cloudflare Pages（主）**：项目根 `site/`，构建命令留空，输出目录 `site/`（或直接目录选择 `site`），自定义域名 `mirror.<域名>`；`_headers` 会在此生效（含 CSP）。
+2. **GitHub Pages（备份/源）**：仓库 Settings → Pages → Source = GitHub Actions；CI 用 [`.github/workflows/site.yml`](.github/workflows/site.yml) 发布。项目路径为 `/mirrorgate/`（站点内全部使用相对路径，可在任意子路径工作）。
+3. **Cloudflare Worker**：见上，绑定 `go.<域名>`。
+
+> Cloudflare 自定义域名 + GitHub Pages 源站时务必使用 **SSL/TLS Full (strict)**，绝不要用 Flexible，否则浏览器会报证书/回环错误。GitHub Pages 证书签发期间可临时把 DNS 设为“仅 DNS”，签发后再切回“代理”。Cloudflare Pages 作为主站可避免此类双 TLS 问题。
+
+配置 `site/site-config.js`：
+
+```js
+window.MIRRORGATE_CONFIG = {
+  goBase: "",                 // 例如 "https://go.example.com"；留空时“go 短链”退化为 go.html 静态预览
+  repoUrl: "https://github.com/cyqmq/mirrorgate",
+  hiwikiUrl: "https://git.hiwiki.org/zh-CN/mirrors",
+};
+```
+
+当 `goBase` 为空时，页面生成的 `go.` 链接指向同站的 `go.html?url=...&via=...`，这是一个**纯前端预览跳转**（不做真实 302），用于在尚未部署 Worker 时先行体验；配置了 `goBase` 后则直接给出 `https://go.<域名>/<路径>?via=...`。
+
+### 本地预览与测试
+
+```powershell
+# 从仓库根运行全部站点测试（解析/改写/排名/探测/数据一致性/Worker）
+node --test site/tests edge/test
+
+# 本地静态预览（任意静态服务器均可，例如）
+npx serve site
+```
+
+---
+
 ## 嵌入到你的程序
 
 ### Go 库
@@ -452,6 +544,12 @@ cd examples\csharp; dotnet run -c Release
 
 # 移动端 AAR
 .\scripts\build-mobile.ps1 -AndroidSdk 'C:\Android\sdk'
+
+# 站点测试（Node，无需账号；67 项：解析/改写/排名/探测/数据一致性/Worker）
+node --test site/tests edge/test
+
+# 校验生成的数据与已提交快照结构一致（CI 用 scripts/check-sitegen.mjs）
+node scripts/check-sitegen.mjs --expected-mirrors site/data/mirrors.json --expected-worker edge/src/mirrors.generated.js --actual-mirrors <重新生成的 mirrors.json> --actual-worker <重新生成的 mirrors.generated.js>
 ```
 
 **2026-12-23 实网验证摘要**（开发环境网络对部分域名解析受限，结果仅供参考）：`probe --mode speed --timeout 20000` 得到 3/8 可用，最佳 `gh-proxy.org`（约 334 KB/s），其次 `gh-proxy.com`（269 KB/s）与直连（255 KB/s）；`ghproxy.net` 读超时；`ghproxy.link`、`ghproxy.cfd` 返回 HTML 着陆页；`ghproxy.homeboyc.cn` 返回 403；`gh.ddlc.top` 返回 429；`ghfast.top`、`github.moeyy.xyz`、`raw.gitmirror.com`、`hub.gitmirror.com` 在本机 DNS 解析失败（其中 `github.moeyy.xyz` 通过公共 DNS 可解析，疑似本机网络限制）。据此内置目录 v2 将 7 个确认不可用/不稳定的条目改为默认禁用，保留定义以便通过配置重新启用；运行时会持续探测并自动规避失效镜像。实网跑通了：CLI `probe`/`route`/`download`/`serve`、网关代理与跨源拒绝、C（w64devkit gcc）与 C#（.NET 8）调用原生 DLL、Android AAR 构建。
@@ -467,6 +565,7 @@ cd examples\csharp; dotnet run -c Release
 - **TLS**：默认校验证书；`insecureTLS` 仅供测试，请勿在生产使用。
 - **不可信清单**：镜像定义决定请求发往何处。导入第三方清单前请人工检查模板域名；不要把网关暴露到公网。
 - **状态文件**：只包含健康数据与本机状态，不包含凭据；按普通用户文件权限保存。
+- **站点/短链**：`go.<域名>` Worker 只接受 GitHub 白名单主机、拒绝凭据与非常规端口、不做开放代理；控制台只应粘贴**公开** GitHub 链接，切勿把私有仓库或带 token 的链接交给第三方镜像。
 
 ## 已知限制
 

@@ -63,6 +63,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/sitegen"
           go run ./cmd/sitegen \
             -probe=false \
+            -no-lifecycle \
             -hiwiki-file site/data/hiwiki-fallback.json \
             -out "$RUNNER_TEMP/sitegen/mirrors.json" \
             -worker-out "$RUNNER_TEMP/sitegen/mirrors.generated.js"
@@ -76,7 +77,10 @@ jobs:
         run: node --test site/tests edge/test
 
   pages:
-    if: github.ref == 'refs/heads/main'
+    # Deploy from main in production. feat/site is included temporarily so the
+    # branch can be previewed live before it is merged; trim back to main-only
+    # once feat/site is merged into main.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/site'
     needs: test
     runs-on: ubuntu-latest
     environment:

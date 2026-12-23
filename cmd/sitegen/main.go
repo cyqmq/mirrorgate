@@ -154,6 +154,7 @@ func main() {
 		lifecycleURL  = flag.String("lifecycle-url", defaultLifecycleURL, "hiwiki mirror lifecycle endpoint")
 		hiwikiFile    = flag.String("hiwiki-file", "", "optional local JSON file with hiwiki speed data (overrides -hiwiki-url; hiwiki serves Brotli, which Go's stdlib cannot decode)")
 		lifecycleFile = flag.String("lifecycle-file", "", "optional local JSON file with hiwiki lifecycle data")
+		noLifecycle   = flag.Bool("no-lifecycle", false, "skip hiwiki lifecycle entirely (offline/reproducible builds)")
 		fallbackPath  = flag.String("fallback", defaultFallbackPath, "snapshot used when the hiwiki endpoint is unavailable")
 		outPath       = flag.String("out", defaultOutputPath, "output JSON path")
 		workerOut     = flag.String("worker-out", "edge/src/mirrors.generated.js", "output ES module for the go. Worker (empty to skip)")
@@ -181,6 +182,9 @@ func main() {
 		fatalf("load hiwiki data: %v", err)
 	}
 	life, _ := loadLifecycle(ctx, client, *lifecycleURL, *lifecycleFile)
+	if *noLifecycle {
+		life = lifecycleFeed{}
+	}
 
 	builtin, err := core.BuiltinMirrors()
 	if err != nil {
