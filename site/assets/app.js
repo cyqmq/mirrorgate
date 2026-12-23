@@ -29,7 +29,6 @@
     probeStatusText: "",
     ranking: null,
     deepLinkHandled: false,
-    warmupDone: false,
     dirPage: 1,
     probeRange: "8",
   };
@@ -394,6 +393,10 @@
     return { kind: link.kind, href: href };
   }
 
+  function scoreBarClass(score) {
+    return score < 40 ? " is-bad" : (score < 60 ? " is-warn" : "");
+  }
+
   function renderReco() {
     const area = $("reco-area");
     const info = state.info;
@@ -478,7 +481,7 @@
           '<span class="reco-label">推荐线路</span>' +
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
-          '<span class="reco-score">综合得分 <strong>' + rec.score100 + "</strong> / 100<span class=\"score-bar\" aria-hidden=\"true\"><i style=\"width:" + rec.score100 + "%\"></i></span></span>" +
+          '<span class="reco-score">综合得分 <strong>' + rec.score100 + "</strong> / 100<span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
           (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : "") +
         "</div>" +
         '<div class="reco-title">' +
@@ -628,7 +631,7 @@
         '<span class="m-base" title="站点基线速度">' + esc(baseSpeed) + "</span>" +
         (shownProbe ? localSpeedCell(shownProbe, stale) : "") +
       "</div>" +
-      '<div class="score-cell" title="' + esc("综合得分 " + item.score100 + "（延迟 " + Math.round(item.parts.lat * 100) + "% · 速度 " + Math.round(item.parts.speed * 100) + "% · 稳定 " + Math.round(item.parts.rel * 100) + "% · 优先级 " + Math.round(item.parts.prio * 100) + "%）") + '"><span class="score-num">' + item.score100 + "<small>分</small></span><span class=\"score-bar\" aria-hidden=\"true\"><i style=\"width:" + item.score100 + "%\"></i></span></div>" +
+      '<div class="score-cell" title="' + esc("综合得分 " + item.score100 + "（延迟 " + Math.round(item.parts.lat * 100) + "% · 速度 " + Math.round(item.parts.speed * 100) + "% · 稳定 " + Math.round(item.parts.rel * 100) + "% · 优先级 " + Math.round(item.parts.prio * 100) + "%）") + '"><span class="score-num">' + item.score100 + "<small>分</small></span><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(item.score100) + "\" style=\"width:" + item.score100 + "%\"></i></span></div>" +
       '<div class="row-actions">' +
         '<a class="btn btn-sm btn-open" href="' + esc(candHref(item.url)) + '" target="_blank" rel="noopener noreferrer" title="在新标签页打开镜像链接">打开</a>' +
         '<button type="button" class="btn btn-sm" data-action="copy-cand" data-id="' + esc(m.id) + '" title="复制镜像链接">复制</button>' +
@@ -1059,10 +1062,15 @@
         ? '<span class="cand-host">' + esc(m.host) + "</span>"
         : "";
       const net = [m.network, m.region].filter(Boolean).join(" · ");
-      const kindCount = (m.kinds || []).length;
-      const kindBadge = kindCount > 0
-        ? '<span class="badge badge-muted dir-kinds" title="支持：' + esc((m.kinds || []).map(function (k) { return core.KIND_LABELS[k] || k; }).join(" / ")) + '">支持 ' + kindCount + ' 类</span>'
-        : "";
+      const kindLabels = (m.kinds || []).map(function (k) { return core.KIND_LABELS[k] || k; });
+      const kindCount = kindLabels.length;
+      let kindBadge = "";
+      if (kindCount > 0) {
+        const shown = kindLabels.slice(0, 2).map(function (l) { return '<span class="kind-chip">' + esc(l) + "</span>"; }).join("");
+        const more = kindCount > 2 ? '<span class="kind-more">+' + (kindCount - 2) + "</span>" : "";
+        const full = kindCount > 2 ? '<span class="kind-full" hidden>' + esc(kindLabels.join(" / ")) + "</span>" : "";
+        kindBadge = '<span class="dir-kinds" tabindex="0" role="button" aria-expanded="false" data-action="dir-kinds" aria-label="支持类型：' + esc(kindLabels.join(" / ")) + '">' + shown + more + full + "</span>";
+      }
       const baseLat = b && b.latencyMs > 0 ? core.formatLatency(b.latencyMs) : "—";
       const baseSpeed = b && b.speedBps > 0 && b.speedOk ? core.formatSpeed(b.speedBps) : (b && b.speedFallback ? "仅延迟" : "—");
       const sub = b ? (b.source === "hiwiki" ? "hiwiki 观测 · " : "基线 · ") + core.formatRelative(b.checkedAt) : "无基线数据";
@@ -1220,11 +1228,20 @@
     rerankAndRender();
   }
 
+  function toggleDirKinds(t) {
+    const expanded = t.getAttribute("aria-expanded") === "true";
+    t.setAttribute("aria-expanded", expanded ? "false" : "true");
+    const full = t.querySelector(".kind-full");
+    if (full) full.hidden = expanded;
+  }
+
   function onClick(ev) {
     const t = ev.target.closest("[data-action]");
     if (!t) return;
     const action = t.dataset.action;
-    if (action === "copy-reco") {
+    if (action === "dir-kinds") {
+      toggleDirKinds(t);
+    } else if (action === "copy-reco") {
       const kind = t.dataset.kind;
       const labels = { url: "已复制镜像链接。", cmd: "已复制命令。", go: "已复制分享链接。", direct: "已复制 GitHub 链接。" };
       copyText(recoCopyText(kind), labels[kind]);
@@ -1321,6 +1338,13 @@
     $("dir-kind").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
 
     document.addEventListener("click", onClick);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      const t = ev.target.closest ? ev.target.closest('[data-action="dir-kinds"]') : null;
+      if (!t) return;
+      ev.preventDefault();
+      toggleDirKinds(t);
+    });
     const smartBtn = $("smart-route-btn");
     if (smartBtn) smartBtn.addEventListener("click", function () { smartRoute(); });
     window.addEventListener("pagehide", function () {
