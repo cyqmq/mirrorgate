@@ -94,6 +94,13 @@ const GH_PRE = process.argv.includes("--gh-precheck");
 const GH_CONTROL_TIMEOUT_MS = 20000;
 const GH_MIRROR_TIMEOUT_MS = 15000;
 
+// Third vantage: mirrors that BOTH overseas vantages (Cloudflare edge + GitHub
+// runner) missed, while GitHub is up, are adjudicated with ONE random mainland
+// probe (1 Globalping location = ~1 unit of the 250/h quota). This is the
+// cheapest way to tell "really dead" from "mainland-only and healthy".
+const GP_CN_CITIES = [].concat(...REGION_ORDER.map((r) => REGION_PROBE_CITIES[r] || []));
+const GP_DEAD = new Set();  // ids the mainland probe confirmed dead (3 vantages + GitHub up)
+
 // ---- helpers ---------------------------------------------------------------
 
 const median = (xs) => {
@@ -453,8 +460,9 @@ function applyPrecheckFailed(m, p) {
     speedStatus: prev.speedStatus,
     probes: 0,
     reliability: 0,
+    precheckFails: prev.precheckFails || 0,
     regions: prev.regions || {},
-    globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: { reachable: false, status: p.status, ms: p.ms, error: p.error } },
+    globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms, error: p.error } : null },
   };
 }
 
@@ -535,13 +543,15 @@ function finalClass(p, ghView, id) {
 
 // Whether a mirror should get a Globalping measurement this round.
 // Qualified: any vantage answered (2xx / 4xx / 5xx / no data), OR the mirror is
-// double-dead (both overseas vantages miss but it gets one verification), OR it
-// was recently healthy (benefit of the doubt: a CN-reachable mirror may block
+// double-dead (both overseas vantages miss) AND has NOT been confirmed dead by
+// the third vantage (a single mainland probe) — an unverified double-dead gets
+// measured normally, only a confirmed-dead one is skipped. Recently-healthy
+// mirrors also get benefit of the doubt (a CN-reachable mirror may block
 // overseas vantages, so a curl negative is never trusted over a good baseline).
 function isQualified(m, p, ghView) {
   const fc = finalClass(p, ghView, m.id);
   if (fc.q) return true;
-  if (fc.w >= 2) return true;  // double-dead: one Globalping verification
+  if (fc.w >= 2) return !GP_DEAD.has(m.id);  // double-dead: not confirmed dead
   const s = m.baseline && m.baseline.status;
   return s === "ok" || s === "degraded";
 }
@@ -598,6 +608,50 @@ async function ghPrecheck(mirrors, preById) {
   }
   console.log("gh-precheck: GitHub up; re-checked " + gh.size + " CF-ambiguous mirrors | double-dead: " + double);
   return gh;
+}
+
+// Third vantage (final adjudication): a mirror that BOTH overseas vantages
+// missed, while GitHub is up, is curled by ONE random mainland Globalping probe
+// (1 location = ~1 quota unit). A mainland probe reaching it means the mirror
+// is alive for CN users (measured normally); no response means three
+// independent vantages + a healthy GitHub all disagree -> confirmed dead (no
+// full ~20-probe measurement wasted on it). On quota exhaustion we stop and
+// leave the rest unverified, so they fall back to a normal measurement.
+async function gpCnVerify(doubleDead, preById) {
+  let measured = 0, confirmed = 0;
+  for (const m of doubleDead) {
+    const url = probeUrl(m, infoFor(ARCHIVE_PROBE, ARCHIVE_KIND));
+    if (!url) continue;
+    const u = new URL(url);
+    const city = GP_CN_CITIES[Math.floor(Math.random() * GP_CN_CITIES.length)];
+    try {
+      const post = await postMeasurement({
+        type: "http",
+        target: u.host,
+        locations: [{ city: city, limit: 1 }],
+        measurementOptions: { request: { method: "GET", path: u.pathname } },
+      });
+      const d = await pollMeasurement(post.id);
+      const res = d.results && d.results[0] && d.results[0].result;
+      if (res && res.statusCode) {
+        console.log("  gp-cn verify " + m.id + " @" + city + " status=" + res.statusCode + " -> alive (mainland-only), measuring normally");
+      } else {
+        console.log("  gp-cn verify " + m.id + " @" + city + " no response -> confirmed dead (3 vantages + GitHub up)");
+        GP_DEAD.add(m.id);
+        applyPrecheckFailed(m, null);
+        confirmed++;
+      }
+      measured++;
+    } catch (e) {
+      if (/GLOBALPING_QUOTA/.test(e.message || "")) {
+        console.log("  gp-cn verify " + m.id + ": quota hit — stopping adjudication (rest fall back to normal measurement)");
+        break;
+      }
+      console.log("  gp-cn verify " + m.id + ": " + e.message + " — leaving unverified");
+    }
+  }
+  if (measured) console.log("gp-cn verify: " + measured + " double-dead adjudicated, " + confirmed + " confirmed dead");
+  return confirmed;
 }
 
 // Order the round's queue: mirrors that will be measured (isQualified) first,
@@ -662,6 +716,16 @@ async function main() {
   // is judged down this round (a healthy mirror would fail too).
   const ghView = GH_PRE ? await ghPrecheck(mirrors, preById) : null;
 
+  // Third vantage: mirrors both overseas vantages missed (and GitHub is up) are
+  // adjudicated by ONE random mainland probe. This distinguishes "really dead"
+  // from "mainland-only and healthy" at ~1 quota unit per mirror, instead of
+  // spending a full ~20-probe measurement on a likely-dead mirror.
+  let gpConfirmedDead = 0;
+  if (ghView && ghView !== "down") {
+    const doubleDead = mirrors.filter((m) => finalClass(preById.get(m.id), ghView, m.id).w >= 2);
+    if (doubleDead.length) gpConfirmedDead = await gpCnVerify(doubleDead, preById);
+  }
+
   // ---- Stage 2: queue + Globalping fine measurement ("快不快") ----
   // Strike non-qualified mirrors (timeout / network error) from the free curl
   // so the limited Globalping quota is only spent on likely-alive mirrors.
@@ -670,10 +734,12 @@ async function main() {
   // consecutive misses is marked failed — a transient blip never kills it.
   let failed = 0, updated = 0, kept = 0;
   for (const m of mirrors) {
+    if (GP_DEAD.has(m.id)) continue;  // already confirmed dead by the 3rd vantage
     const p = preById.get(m.id);
     const fc = finalClass(p, ghView, m.id);
     if (isQualified(m, p, ghView)) {
-      // Qualified (or recently-healthy / double-dead given the doubt): measure.
+      // Qualified (or recently-healthy / unverified double-dead given the
+      // doubt): measure.
       if (m.baseline) m.baseline.precheckFails = 0;
     } else if (fc.w > 0) {
       // Deferred: strike toward failed; re-checked by the free curl next round.
@@ -684,13 +750,14 @@ async function main() {
   if (!dryRun && failed) persist(data, mirrors);
 
   // Order the queue and measure the mirrors that passed the gate (any vantage
-  // answered / recently-healthy / double-dead), oldest baseline first so every
-  // mirror takes a turn over successive rounds.
+  // answered / recently-healthy / unverified double-dead), oldest baseline first
+  // so every mirror takes a turn over successive rounds.
   const ordered = queueOrder(mirrors, preById, ghView);
   const qualified = ordered.filter((m) => isQualified(m, preById.get(m.id), ghView));
   const toMeasure = limit > 0 ? qualified.slice(offset, offset + limit) : qualified.slice(offset);
   console.log("queue:", ordered.length, "| qualified:", qualified.length, "| deferred:", ordered.length - qualified.length,
     "| to measure:", toMeasure.length, "| locations:", locsDesc);
+  if (gpConfirmedDead) console.log("NOTE: " + gpConfirmedDead + " mirror(s) confirmed dead by the mainland probe (3 vantages + GitHub up).");
 
   const results = {};
   let done = 0;
