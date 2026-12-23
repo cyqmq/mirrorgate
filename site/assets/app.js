@@ -374,6 +374,7 @@
     } else if (b.speedError) {
       parts.push("速度探测失败");
     }
+    if (b.source === "globalping") parts.push("Globalping 探针" + (b.probes ? " · " + b.probes + " 点" : ""));
     if (b.source === "hiwiki") parts.push("hiwiki 快照");
     if (b.checkAt || b.checkedAt) parts.push(core.formatRelative(b.checkedAt));
     return parts.join(" · ");
@@ -575,7 +576,7 @@
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-meta">' +
-          '<div class="meta-item"><span class="meta-label" title="基线 = 作者从服务器测的参考值，不是你现在的网络；以本地实测为准">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="基线 = Globalping 全球探针（含中国大陆）从多视点测的参考值，不是你现在的网络；以本地实测为准">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="本地 = 你的浏览器此刻实测，只存本机 15 分钟">本地实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
         "</div>" +

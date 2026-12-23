@@ -1,0 +1,61 @@
+# MirrorGate Globalping baseline refresh.
+#
+# Runs the two-stage baseline (Worker /_precheck reachability gate + Globalping
+# mainland-China fine measurement), commits the refreshed
+# site/data/mirrors.json + edge/src/mirrors.generated.js, and (if a
+# CLOUDFLARE_API_TOKEN secret is configured) redeploys static + go. Worker.
+#
+# Secrets:
+#   GLOBALPING_TOKEN       optional; anonymous Globalping is heavily rate limited
+#                          (free token: https://globalping.io -> account -> API)
+#   CLOUDFLARE_API_TOKEN   optional; enables the deploy steps
+#   WORKER_BASE            optional; default https://go.clc.ccwu.cc
+name: Globalping baseline refresh
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Refresh baseline (pre-check + Globalping)
+        env:
+          GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
+          WORKER_BASE: ${{ secrets.WORKER_BASE || 'https://go.clc.ccwu.cc' }}
+        run: node scripts/globalping-baseline.mjs
+
+      - name: Commit data snapshot
+        run: |
+          git config user.name "mirrorgate-bot"
+          git config user.email "bot@mirrorgate.invalid"
+          git add site/data/mirrors.json edge/src/mirrors.generated.js
+          if git diff --cached --quiet; then
+            echo "no data change"
+          else
+            git commit -m "data: Globalping baseline refresh"
+            git push
+          fi
+
+      - name: Deploy static console
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy
+
+      - name: Deploy go. Worker
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --config edge/wrangler.toml

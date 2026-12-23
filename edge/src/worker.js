@@ -16,6 +16,10 @@ import { parseGoRequest, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_UR
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 const EXPOSE_HEADERS = "X-MirrorGate-Mirror, X-MirrorGate-Mode, X-MirrorGate-Kind, X-MirrorGate-Reason";
+// Canonical archive used by the /_precheck reachability gate and by the
+// Globalping baseline probe (it returns 200 directly, unlike the raw/ path
+// which 302s to raw.githubusercontent.com).
+const ARCHIVE_PROBE = "https://github.com/git/git/archive/refs/tags/v2.43.0.zip";
 // Successful 302s are deterministic for a given (path, via), so let BROWSERS
 // cache them: repeat clicks of the same go.<domain> link within 5 minutes are
 // served from the browser HTTP cache and never re-invoke the Worker. This is
@@ -181,11 +185,52 @@ function buildProbePage(info, head, opts) {
   return new Response(head ? null : html, { status: 200, headers });
 }
 
+/**
+ * Free reachability pre-check ("通不通"): HEAD/GET each usable mirror's archive
+ * probe URL from the Worker's edge (Cloudflare network), returning the HTTP
+ * status and time-to-headers. This is the cheap gate used before spending
+ * Globalping quota on the fine multi-region measurement ("快不快"). It runs the
+ * fetches concurrently (a Worker request has a wall-clock budget) and cancels
+ * each body as soon as the headers arrive.
+ */
+async function runPrecheck() {
+  const info = {
+    original: ARCHIVE_PROBE,
+    pathname: "/git/git/archive/refs/tags/v2.43.0.zip",
+    kind: "archive",
+    query: "",
+    fragment: "",
+    directOnly: false,
+  };
+  const targets = [];
+  for (const m of MIRRORS) {
+    if (m.offlineSince) continue;
+    const url = mirrorURL(m, info);
+    if (url) targets.push({ id: m.id, host: m.host, url });
+  }
+  const results = await Promise.allSettled(targets.map(async (t) => {
+    const t0 = Date.now();
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const res = await fetch(t.url, { method: "GET", redirect: "follow", signal: ctl.signal, headers: { "Accept": "*/*" } });
+      clearTimeout(timer);
+      const ms = Date.now() - t0;
+      const status = res.status;
+      try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
+      return { id: t.id, host: t.host, reachable: true, status, ok: status >= 200 && status < 300, ms };
+    } catch (e) {
+      clearTimeout(timer);
+      return { id: t.id, host: t.host, reachable: false, status: 0, ok: false, ms: Date.now() - t0, error: e && e.name === "AbortError" ? "timeout" : "unreachable" };
+    }
+  }));
+  return results.map((r) => r.status === "fulfilled" ? r.value : { id: "?", host: "", reachable: false, status: 0, ok: false, ms: 0, error: "worker-error" });
+}
+
 export async function handleRequest(request, env) {
   env = env || {};
   const method = String(request.method || "GET").toUpperCase();
   const head = method === "HEAD";
-
   let requestURL;
   try {
     requestURL = new URL(request.url);
@@ -227,6 +272,23 @@ export async function handleRequest(request, env) {
       usable: countUsableMirrors(MIRRORS),
       generatedAt: MIRROR_DATA.generatedAt,
       catalogVersion: MIRROR_DATA.catalogVersion,
+    }, {}, head);
+  }
+
+  // Free reachability gate used by scripts/globalping-baseline.mjs: no quota,
+  // single Cloudflare-edge vantage. Mirrors that are unreachable here are dead
+  // and are not worth spending Globalping quota on.
+  if (endpoint === "/_precheck") {
+    const results = await runPrecheck();
+    const ok = results.filter((r) => r.ok).length;
+    return jsonResponse(200, {
+      ok: true,
+      service: "mirrorgate-go",
+      generatedAt: MIRROR_DATA.generatedAt,
+      mirrors: results.length,
+      reachable: results.filter((r) => r.reachable).length,
+      ok,
+      results,
     }, {}, head);
   }
 
