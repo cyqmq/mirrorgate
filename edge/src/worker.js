@@ -11,7 +11,7 @@
  */
 
 import { MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
-import { parseGoRequest, resolveTarget, countUsableMirrors, DIRECT_URL } from "./routing.js";
+import { parseGoRequest, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
 
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
@@ -100,6 +100,69 @@ export function redirectResponse(info, decision, head) {
   return new Response(null, { status: 302, headers });
 }
 
+// Inline probe page served to browsers for auto (no via) requests. It measures
+// each candidate mirror from the VISITOR'S OWN browser (the only endpoint that
+// determines their real download latency), picks the fastest one, and redirects
+// there. The chosen mirror is cached in localStorage for 15 minutes keyed by the
+// target URL; the page itself is browser-cached for 5 minutes (see
+// PROBE_CACHE_CONTROL), so a repeat visit to the same go.<domain> link neither
+// re-invokes the Worker for the probe nor re-probes the mirrors.
+const PROBE_PAGE_TEMPLATE = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MirrorGate · 正在选择最佳线路</title><style>html,body{height:100%}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b1220;color:#e6edf3;display:flex;align-items:center;justify-content:center;margin:0}.box{text-align:center;padding:24px;max-width:560px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3b82f6;margin-right:8px;animation:p 1s infinite ease-in-out}@keyframes p{50%{opacity:.25}}.muted{color:#8b949e;font-size:13px;line-height:1.6}</style></head><body><div class="box"><p><span class="dot"></span>正在测速最佳镜像…</p><p class="muted">测速在您的浏览器内完成（并发 4、每镜像最多 4.5 秒、最多 8 个候选），本站不托管文件。结果仅存本机 15 分钟；同链接的重复访问会直接使用上次测得的最佳线路。</p></div><script>(function(){
+var DATA=__DATA__,KEY="mirrorgate:go:v1:"+DATA.url,TTL=15*60*1000;
+function jump(id){for(var i=0;i<DATA.mirrors.length;i++){if(DATA.mirrors[i].id===id){location.replace(DATA.mirrors[i].url);return;}}location.replace(DATA.url);}
+function cached(){try{var c=JSON.parse(localStorage.getItem(KEY)||"null");if(c&&c.id&&typeof c.t==="number"&&(Date.now()-c.t)<TTL)return c.id;}catch(e){}return "";}
+var c=cached();if(c){jump(c);return;}
+var list=DATA.mirrors.slice(0,8),out=[],i=0;
+function timeFetch(url,mode,ms){var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},ms),t0=performance.now();return fetch(url,{mode:mode,cache:"no-store",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",signal:ctl.signal}).then(function(res){clearTimeout(timer);var el=performance.now()-t0;if(mode==="cors"&&(res.status===429||res.status===403))return{ok:false,ms:el};return{ok:true,ms:el};},function(){clearTimeout(timer);return{ok:false,ms:performance.now()-t0};});}
+function timeOne(m){return timeFetch(m.url,"cors",4500).then(function(r){if(r.ok)return{id:m.id,ok:true,ms:r.ms};return timeFetch(m.url,"no-cors",4500).then(function(o){return{id:m.id,ok:o.ok,ms:o.ms};});});}
+function run(){if(i>=list.length)return Promise.resolve();var idx=i++;return timeOne(list[idx]).then(function(r){out.push(r);return run();});}
+Promise.all([run(),run(),run(),run()]).then(function(){out.sort(function(a,b){var am=a.ok?a.ms:1e12,bm=b.ok?b.ms:1e12;return am-bm;});var best=null;for(var j=0;j<out.length;j++){if(out[j].ok){best=out[j];break;}}if(best){try{localStorage.setItem(KEY,JSON.stringify({id:best.id,t:Date.now()}));}catch(e){}jump(best.id);}else{location.replace(DATA.url);}});
+})();</script></body></html>`;
+
+// Browser user agents always carry a "Mozilla/" token; curl/wget/scripts do not.
+const BROWSER_UA_RE = /(^|\s)Mozilla\//;
+// The probe page is browser-cached for 5 minutes (same as the 302) so a repeat
+// visit to the same go.<domain> link is served without invoking the Worker.
+const PROBE_CACHE_CONTROL = "public, max-age=300";
+
+function isBrowserRequest(request) {
+  const ua = String((request.headers && request.headers.get("User-Agent")) || "");
+  return BROWSER_UA_RE.test(ua) || /AppleWebKit\//.test(ua) || /Gecko\//.test(ua);
+}
+
+/**
+ * Build the inline probe page for an auto request. The Worker pre-computes the
+ * full mirror URL for every usable candidate (mirrorURL() needs the parsed info
+ * object), so the page only has to fetch and time them - it does not re-parse
+ * the GitHub URL. Returns null when no mirror can serve this kind of target.
+ */
+function buildProbePage(info, head) {
+  const mirrors = [];
+  for (const m of MIRRORS) {
+    if (m.offlineSince) continue;
+    const st = m.status;
+    if (st && st !== "ok" && st !== "degraded" && st !== "unknown" && st !== "unprobed") continue;
+    const url = mirrorURL(m, info);
+    if (!url) continue;
+    mirrors.push({ id: m.id, url: url });
+    if (mirrors.length >= 8) break;
+  }
+  if (!mirrors.length) return null;
+  // Escape <, > and & so a malicious mirror/URL string can never break out of
+  // the inline <script> (JSON.stringify keeps \u003c valid for JSON.parse).
+  const payload = JSON.stringify({ url: info.full, mirrors: mirrors })
+    .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+  const html = PROBE_PAGE_TEMPLATE.replace("__DATA__", payload);
+  const headers = Object.assign(baseHeaders(), {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": PROBE_CACHE_CONTROL,
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https:",
+    "X-MirrorGate-Mode": "probe",
+    "X-MirrorGate-Kind": String(info.kind || "other"),
+  });
+  return new Response(head ? null : html, { status: 200, headers });
+}
+
 export async function handleRequest(request, env) {
   env = env || {};
   const method = String(request.method || "GET").toUpperCase();
@@ -159,6 +222,18 @@ export async function handleRequest(request, env) {
   const parsed = parseGoRequest(request.url);
   if (!parsed.ok) {
     return jsonResponse(400, { ok: false, error: parsed.error, message: parsed.message }, {}, head);
+  }
+
+  // Browser + auto (no explicit via): serve the inline probe page so each
+  // visitor picks the mirror that is fastest FOR THEM, measured from their own
+  // browser. curl/wget and other non-browser UAs, ?probe=0 and HEAD always get
+  // the plain 302 so the Worker stays usable from the command line.
+  const viaLower = String(parsed.via || "").toLowerCase();
+  const isAuto = !viaLower || viaLower === "auto";
+  if (!head && isAuto && !parsed.info.directOnly &&
+      requestURL.searchParams.get("probe") !== "0" && isBrowserRequest(request)) {
+    const probe = buildProbePage(parsed.info, false);
+    if (probe) return probe;
   }
 
   const decision = resolveTarget(parsed.info, MIRRORS, parsed.via);

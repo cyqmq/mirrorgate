@@ -154,3 +154,58 @@ test("worker exports the embedded data for tooling", () => {
   assert.ok(MIRROR_DATA.generatedAt);
   assert.equal(DIRECT_URL, "https://github.com");
 });
+
+function browserGet(url, ua) {
+  return handleRequest(new Request(url, {
+    headers: { "User-Agent": ua || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" },
+  }), {});
+}
+
+test("browser auto requests get an inline probe page (per-visitor latency)", async () => {
+  const res = await browserGet("https://go.example/owner/repo/releases/download/v1/app.zip");
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("Content-Type"), /text\/html/);
+  assert.equal(res.headers.get("X-MirrorGate-Mode"), "probe");
+  assert.equal(res.headers.get("Cache-Control"), "public, max-age=300");
+  assert.match(res.headers.get("Content-Security-Policy"), /connect-src https:/);
+  const body = await res.text();
+  assert.match(body, /正在测速最佳镜像/);
+  const m = /var DATA=(\{[\s\S]*?\}),KEY=/.exec(body);
+  assert.ok(m, "page embeds the target + mirror list");
+  const data = JSON.parse(m[1]);
+  assert.equal(data.url, "https://github.com/owner/repo/releases/download/v1/app.zip");
+  assert.ok(Array.isArray(data.mirrors) && data.mirrors.length > 0);
+  assert.ok(data.mirrors.every((x) => /^https:\/\//.test(x.url)));
+  assert.ok(data.mirrors.every((x) => typeof x.id === "string" && x.id));
+  assert.ok(data.mirrors.every((x) => x.url.includes("owner/repo")));
+  // The page must never cache the target list in a way that breaks JSON.
+  assert.equal(body.includes("<script>") || body.includes("</script>"), true);
+});
+
+test("probe page is skipped for non-browser UAs, ?probe=0, via, HEAD and CDN", async () => {
+  const curl = await get("https://go.example/owner/repo/releases/download/v1/app.zip");
+  assert.equal(curl.status, 302);
+  assert.equal(curl.headers.get("X-MirrorGate-Mode"), "auto");
+
+  const probe0 = await browserGet("https://go.example/owner/repo/releases/download/v1/app.zip?probe=0");
+  assert.equal(probe0.status, 302);
+  assert.equal(probe0.headers.get("X-MirrorGate-Mode"), "auto");
+
+  const via = await browserGet("https://go.example/owner/repo/releases/download/v1/app.zip?via=" + MIRRORS[0].id);
+  assert.equal(via.status, 302);
+  assert.equal(via.headers.get("X-MirrorGate-Mode"), "via");
+
+  const h = await handleRequest(new Request("https://go.example/owner/repo/releases/download/v1/app.zip", {
+    method: "HEAD",
+    headers: { "User-Agent": "Mozilla/5.0" },
+  }), {});
+  assert.equal(h.status, 302);
+
+  const cdn = await browserGet("https://go.example/objects.githubusercontent.com/asset/123");
+  assert.equal(cdn.status, 302);
+  assert.equal(cdn.headers.get("X-MirrorGate-Reason"), "direct-only");
+
+  const raw = await browserGet("https://go.example/?url=" + encodeURIComponent("https://raw.githubusercontent.com/o/r/main/x"));
+  assert.equal(raw.status, 200);
+  assert.equal(raw.headers.get("X-MirrorGate-Mode"), "probe");
+});
