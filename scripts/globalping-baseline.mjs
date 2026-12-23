@@ -83,6 +83,10 @@ const RETRY_BACKOFF_MS = 10000;
 const WAIT_QUOTA = process.argv.includes("--wait-quota");
 const CHECK_LIMITS = !process.argv.includes("--no-check-limits");
 const HOURLY_WAIT_MAX_MS = 80 * 60 * 1000;
+// Hard cap on one Globalping request (incl. body read). CONCURRENCY=1 means a
+// single stuck request would otherwise stall the whole batch forever; this
+// bounds it so a hung connection retries instead.
+const GP_FETCH_TIMEOUT_MS = 120000;
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -135,7 +139,11 @@ async function gpFetch(url, opts) {
   const maxTries = WAIT_QUOTA ? 100 : RETRIES;
   for (let i = 0; i < maxTries; i++) {
     let r;
-    try { r = await fetch(url, opts); }
+    // Hard per-request timeout: a half-open TCP connection to the Globalping
+    // API must never hang the batch forever (CONCURRENCY=1 means one stuck
+    // request stalls the whole queue). AbortSignal.timeout also aborts the
+    // body read, so r.text() below cannot hang either.
+    try { r = await fetch(url, { ...opts, signal: AbortSignal.timeout(GP_FETCH_TIMEOUT_MS) }); }
     catch (e) { last = "network: " + e.message; await sleep(RETRY_BACKOFF_MS); continue; }
     const t = await r.text();
     if (r.status === 429) {
@@ -654,7 +662,15 @@ async function main() {
   let running = 0;
   const pump = async () => {
     while (queue.length) {
-      if (quotaExhausted) { queue.length = 0; break; }
+      if (quotaExhausted) {
+        // Mirrors still queued were never measured. Count them as done so the
+        // "while (done < toMeasure.length)" wait below cannot spin forever:
+        // without this, a quota abort mid-queue leaves done short of the target
+        // and the run hangs on sleep(400) indefinitely.
+        done += queue.length;
+        queue.length = 0;
+        break;
+      }
       if (running >= CONCURRENCY) { await sleep(400); continue; }
       const m = queue.shift();
       running++;
