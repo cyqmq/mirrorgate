@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AssemblyName>MirrorGateDemo</AssemblyName>
+    <RootNamespace>MirrorGateDemo</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Copy the native library next to the executable when it has been built. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\dist\windows-amd64\mirrorgate.dll')">
+    <None Include="$(MSBuildThisFileDirectory)..\..\dist\windows-amd64\mirrorgate.dll" Link="mirrorgate.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

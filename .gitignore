@@ -1,0 +1,22 @@
+# Build outputs
+/dist/
+/bin/
+/out/
+*.exe
+*.dll
+*.so
+*.dylib
+*.aar
+*.xcframework/
+*.test
+
+# .NET
+examples/csharp/bin/
+examples/csharp/obj/
+*.user
+
+# Local state / downloads
+*.part
+state.json
+.DS_Store
+Thumbs.db
