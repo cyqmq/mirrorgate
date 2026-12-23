@@ -326,9 +326,9 @@
         "checkedAt": "2026-12-23T22:11:31.0652765+08:00",
         "ok": false,
         "status": "failed",
-        "latencyError": "Get \"https://git.yylx.win/https://github.com/octocat/Hello-World/raw/master/README\": read tcp 192.168.3.33:10292-\u003e162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.",
-        "speedError": "Get \"https://git.yylx.win/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": read tcp 192.168.3.33:10328-\u003e162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.",
-        "note": "延迟探测失败: Get \"https://git.yylx.win/https://github.com/octocat/Hello-World/raw/master/README\": read tcp 192.168.3.33:10292-\u003e162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.；速度探��"
+        "latencyError": "Get \"https://git.yylx.win/https://github.com/octocat/Hello-World/raw/master/README\": read tcp 192.168.3.33:10292->162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.",
+        "speedError": "Get \"https://git.yylx.win/https://github.com/git/git/archive/refs/tags/v2.43.0.zip\": read tcp 192.168.3.33:10328->162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.",
+        "note": "延迟探测失败: Get \"https://git.yylx.win/https://github.com/octocat/Hello-World/raw/master/README\": read tcp 192.168.3.33:10292->162.159.130.234:443: wsarecv: An existing connection was forcibly closed by the remote host.；速度探��"
       },
       "hiwiki": {
         "key": "git.yylx.win",
@@ -493,8 +493,8 @@
       "baseline": {
         "source": "mirrorgate-probe",
         "checkedAt": "2026-12-23T22:11:34.8830892+08:00",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "throttled",
         "latencyOk": true,
         "latencyMs": 1864.57,
         "latencyStatus": 200,
@@ -751,8 +751,8 @@
       "baseline": {
         "source": "mirrorgate-probe",
         "checkedAt": "2026-12-23T22:11:36.1392188+08:00",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "throttled",
         "latencyOk": true,
         "latencyMs": 1309.07,
         "latencyStatus": 206,
@@ -1273,8 +1273,8 @@
       "baseline": {
         "source": "mirrorgate-probe",
         "checkedAt": "2026-12-23T22:11:38.538532+08:00",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "throttled",
         "latencyOk": true,
         "latencyMs": 1395.15,
         "latencyStatus": 206,

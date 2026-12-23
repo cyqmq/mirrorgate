@@ -117,24 +117,6 @@ export const MIRROR_DATA = {
       "speedBps": 197882
     },
     {
-      "id": "hi-gg-z321-cc-cd",
-      "name": "gg.z321.cc.cd",
-      "host": "gg.z321.cc.cd",
-      "style": "url",
-      "base": "https://gg.z321.cc.cd/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 18,
-      "score": 0.3343,
-      "latencyMs": 1395.15,
-      "speedBps": 327379
-    },
-    {
       "id": "hi-gitproxy-127731-xyz",
       "name": "gitproxy.127731.xyz",
       "host": "gitproxy.127731.xyz",
@@ -168,42 +150,6 @@ export const MIRROR_DATA = {
       "score": 0.3137,
       "latencyMs": 3073.97,
       "speedBps": 358368
-    },
-    {
-      "id": "hi-g-z321-cc-cd",
-      "name": "g.z321.cc.cd",
-      "host": "g.z321.cc.cd",
-      "style": "url",
-      "base": "https://g.z321.cc.cd/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 30,
-      "score": 0.3119,
-      "latencyMs": 1309.07,
-      "speedBps": 148615
-    },
-    {
-      "id": "hi-777-z321-cc-cd",
-      "name": "777.z321.cc.cd",
-      "host": "777.z321.cc.cd",
-      "style": "url",
-      "base": "https://777.z321.cc.cd/",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 36,
-      "score": 0.3094,
-      "latencyMs": 1864.57,
-      "speedBps": 231833
     },
     {
       "id": "gh-proxy-org",
@@ -508,6 +454,60 @@ export const MIRROR_DATA = {
       "priority": 26,
       "score": 0.1342,
       "speedBps": 61139
+    },
+    {
+      "id": "hi-gg-z321-cc-cd",
+      "name": "gg.z321.cc.cd",
+      "host": "gg.z321.cc.cd",
+      "style": "url",
+      "base": "https://gg.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "throttled",
+      "priority": 18,
+      "score": 0.3343,
+      "latencyMs": 1395.15,
+      "speedBps": 327379
+    },
+    {
+      "id": "hi-g-z321-cc-cd",
+      "name": "g.z321.cc.cd",
+      "host": "g.z321.cc.cd",
+      "style": "url",
+      "base": "https://g.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "throttled",
+      "priority": 30,
+      "score": 0.3119,
+      "latencyMs": 1309.07,
+      "speedBps": 148615
+    },
+    {
+      "id": "hi-777-z321-cc-cd",
+      "name": "777.z321.cc.cd",
+      "host": "777.z321.cc.cd",
+      "style": "url",
+      "base": "https://777.z321.cc.cd/",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "throttled",
+      "priority": 36,
+      "score": 0.3094,
+      "latencyMs": 1864.57,
+      "speedBps": 231833
     },
     {
       "id": "ghproxy-net",
