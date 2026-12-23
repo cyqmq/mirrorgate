@@ -209,3 +209,26 @@ test("probe page is skipped for non-browser UAs, ?probe=0, via, HEAD and CDN", a
   assert.equal(raw.status, 200);
   assert.equal(raw.headers.get("X-MirrorGate-Mode"), "probe");
 });
+
+test("probe page honors bounded probeN / probeTimeout parameters", async () => {
+  const small = await browserGet("https://go.example/owner/repo/releases/download/v1/app.zip?probeN=3&probeTimeout=2000");
+  assert.equal(small.status, 200);
+  const m = /var DATA=(\{[\s\S]*?\}),KEY=/.exec(await small.text());
+  assert.ok(m);
+  const d = JSON.parse(m[1]);
+  assert.ok(d.mirrors.length <= 3, "probeN caps the candidate count, got " + d.mirrors.length);
+  assert.equal(d.timeoutMs, 2000);
+
+  // Out-of-range values are clamped to safe bounds.
+  const clamped = await browserGet("https://go.example/owner/repo/releases/download/v1/app.zip?probeN=99&probeTimeout=99999");
+  const m2 = /var DATA=(\{[\s\S]*?\}),KEY=/.exec(await clamped.text());
+  const d2 = JSON.parse(m2[1]);
+  assert.ok(d2.mirrors.length <= 8);
+  assert.equal(d2.timeoutMs, 8000);
+
+  const junk = await browserGet("https://go.example/owner/repo/releases/download/v1/app.zip?probeN=abc&probeTimeout=xyz");
+  const m3 = /var DATA=(\{[\s\S]*?\}),KEY=/.exec(await junk.text());
+  const d3 = JSON.parse(m3[1]);
+  assert.equal(d3.timeoutMs, 4500);
+  assert.ok(d3.mirrors.length >= 1);
+});

@@ -114,7 +114,7 @@ function cached(){try{var c=JSON.parse(localStorage.getItem(KEY)||"null");if(c&&
 var c=cached();if(c){jump(c);return;}
 var list=DATA.mirrors.slice(0,8),out=[],i=0;
 function timeFetch(url,mode,ms){var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},ms),t0=performance.now();return fetch(url,{mode:mode,cache:"no-store",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",signal:ctl.signal}).then(function(res){clearTimeout(timer);var el=performance.now()-t0;if(mode==="cors"&&(res.status===429||res.status===403))return{ok:false,ms:el};return{ok:true,ms:el};},function(){clearTimeout(timer);return{ok:false,ms:performance.now()-t0};});}
-function timeOne(m){return timeFetch(m.url,"cors",4500).then(function(r){if(r.ok)return{id:m.id,ok:true,ms:r.ms};return timeFetch(m.url,"no-cors",4500).then(function(o){return{id:m.id,ok:o.ok,ms:o.ms};});});}
+function timeOne(m){return timeFetch(m.url,"cors",DATA.timeoutMs).then(function(r){if(r.ok)return{id:m.id,ok:true,ms:r.ms};return timeFetch(m.url,"no-cors",DATA.timeoutMs).then(function(o){return{id:m.id,ok:o.ok,ms:o.ms};});});}
 function run(){if(i>=list.length)return Promise.resolve();var idx=i++;return timeOne(list[idx]).then(function(r){out.push(r);return run();});}
 Promise.all([run(),run(),run(),run()]).then(function(){out.sort(function(a,b){var am=a.ok?a.ms:1e12,bm=b.ok?b.ms:1e12;return am-bm;});var best=null;for(var j=0;j<out.length;j++){if(out[j].ok){best=out[j];break;}}if(best){try{localStorage.setItem(KEY,JSON.stringify({id:best.id,t:Date.now()}));}catch(e){}jump(best.id);}else{location.replace(DATA.url);}});
 })();</script></body></html>`;
@@ -130,13 +130,24 @@ function isBrowserRequest(request) {
   return BROWSER_UA_RE.test(ua) || /AppleWebKit\//.test(ua) || /Gecko\//.test(ua);
 }
 
+function toBoundedInt(raw, dflt, min, max) {
+  const v = parseInt(raw, 10);
+  if (!isFinite(v)) return dflt;
+  return Math.max(min, Math.min(max, v));
+}
+
 /**
  * Build the inline probe page for an auto request. The Worker pre-computes the
  * full mirror URL for every usable candidate (mirrorURL() needs the parsed info
  * object), so the page only has to fetch and time them - it does not re-parse
  * the GitHub URL. Returns null when no mirror can serve this kind of target.
+ * opts.n (1..8) and opts.timeoutMs (1000..8000) bound how many mirrors are
+ * probed and how long each may take; the console can tune these per link.
  */
-function buildProbePage(info, head) {
+function buildProbePage(info, head, opts) {
+  opts = opts || {};
+  const n = toBoundedInt(opts.n, 8, 1, 8);
+  const timeoutMs = toBoundedInt(opts.timeoutMs, 4500, 1000, 8000);
   const mirrors = [];
   for (const m of MIRRORS) {
     if (m.offlineSince) continue;
@@ -145,12 +156,12 @@ function buildProbePage(info, head) {
     const url = mirrorURL(m, info);
     if (!url) continue;
     mirrors.push({ id: m.id, url: url });
-    if (mirrors.length >= 8) break;
+    if (mirrors.length >= n) break;
   }
   if (!mirrors.length) return null;
   // Escape <, > and & so a malicious mirror/URL string can never break out of
   // the inline <script> (JSON.stringify keeps \u003c valid for JSON.parse).
-  const payload = JSON.stringify({ url: info.full, mirrors: mirrors })
+  const payload = JSON.stringify({ url: info.full, mirrors: mirrors, timeoutMs: timeoutMs })
     .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   const html = PROBE_PAGE_TEMPLATE.replace("__DATA__", payload);
   const headers = Object.assign(baseHeaders(), {
@@ -232,7 +243,10 @@ export async function handleRequest(request, env) {
   const isAuto = !viaLower || viaLower === "auto";
   if (!head && isAuto && !parsed.info.directOnly &&
       requestURL.searchParams.get("probe") !== "0" && isBrowserRequest(request)) {
-    const probe = buildProbePage(parsed.info, false);
+    const probe = buildProbePage(parsed.info, false, {
+      n: toBoundedInt(requestURL.searchParams.get("probeN"), 8, 1, 8),
+      timeoutMs: toBoundedInt(requestURL.searchParams.get("probeTimeout"), 4500, 1000, 8000),
+    });
     if (probe) return probe;
   }
 

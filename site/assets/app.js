@@ -27,6 +27,9 @@
     probeStatusText: "",
     ranking: null,
     deepLinkHandled: false,
+    goProbeMode: false,
+    probeN: 8,
+    probeTimeout: 4500,
   };
 
   function esc(v) {
@@ -367,13 +370,45 @@
     return s;
   }
 
+  function selOpt(value, label, current) {
+    return '<option value="' + value + '"' + (value === current ? " selected" : "") + ">" + label + "</option>";
+  }
+
+  function probeNOptions(cur) {
+    return [3, 5, 8].map(function (v) { return selOpt(v, v + " 个", cur); }).join("");
+  }
+
+  function probeTimeoutOptions(cur) {
+    return [[3000, "3 秒"], [4500, "4.5 秒"], [6000, "6 秒"], [8000, "8 秒"]]
+      .map(function (p) { return selOpt(p[0], p[1], cur); }).join("");
+  }
+
   function goLinkFor(info, id) {
     const link = core.buildGoLink(configuredGoBase(), info, id);
     let href = link.href;
     try {
       href = new URL(link.href, location.href).href;
     } catch (e) { /* keep raw href */ }
+    // Probe-page mode: drop the explicit via so the go. Worker serves an inline
+    // page that measures each VISITOR's own latency and picks the fastest one.
+    if (state.goProbeMode && link.kind === "worker") {
+      try {
+        const u = new URL(href);
+        u.searchParams.set("via", "auto");
+        u.searchParams.set("probeN", String(state.probeN));
+        u.searchParams.set("probeTimeout", String(state.probeTimeout));
+        href = u.href;
+      } catch (e) { /* keep the via link */ }
+    }
     return { kind: link.kind, href: href };
+  }
+
+  function persistGoSettings() {
+    try {
+      localStorage.setItem("mirrorgate:go-probe", JSON.stringify({
+        on: state.goProbeMode, n: state.probeN, timeout: state.probeTimeout,
+      }));
+    } catch (e) { /* storage may be blocked */ }
   }
 
   function renderReco() {
@@ -479,6 +514,13 @@
           '<span class="golink-code">' + esc(go.href) + "</span>" +
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享短链"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
+        (go.kind === "worker"
+          ? '<label class="golink-opt"><input type="checkbox" data-action="go-probe-toggle"' + (state.goProbeMode ? " checked" : "") + '> 探测页模式（不带 via，访问者自行测速）</label>' +
+            '<span class="golink-opts" data-probe-opts' + (state.goProbeMode ? "" : " hidden") + ">" +
+              '<label>候选 <select data-action="go-probe-n">' + probeNOptions(state.probeN) + "</select></label>" +
+              '<label>超时 <select data-action="go-probe-timeout">' + probeTimeoutOptions(state.probeTimeout) + "</select></label>" +
+            "</span>"
+          : "") +
         '<div class="reco-meta">' +
           '<div class="meta-item"><span class="meta-label">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">本地实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
@@ -747,6 +789,48 @@
       return;
     }
     await runProbes(targets, "batch");
+  }
+
+  /**
+   * Smart route: probe the top candidates from THIS visitor's browser (reusing
+   * fresh local results, never re-probing within the 15-minute TTL and never
+   * hitting backoff mirrors), then jump straight to the highest-scoring mirror.
+   * This is the "auto-route by local score" flow the console exposes as a button.
+   */
+  async function smartRoute() {
+    if (state.probing) {
+      toast("正在测速中，请稍候再试。");
+      return;
+    }
+    if (!state.info) {
+      handleRoute({ scroll: false });
+      if (!state.info) return;
+    }
+    if (state.info.directOnly) {
+      window.location.href = state.info.full;
+      return;
+    }
+    if (!state.data || !state.ranking) {
+      toast("镜像目录尚未就绪，请稍候再试。", "error");
+      return;
+    }
+    const top = state.ranking.items.slice(0, BATCH_LIMIT);
+    const now = Date.now();
+    const need = [];
+    for (const item of top) {
+      if (core.freshProbe(state.probes, item.mirror.id, now, core.LOCAL_TTL_MS)) continue;
+      if (skipReason(item.mirror.id, now) === "backoff") continue;
+      need.push(item.mirror.id);
+    }
+    if (need.length) {
+      setProbeStatus("智能路由：正在按你的网络实测前 " + need.length + " 个候选…");
+      renderProbeControls();
+      await runProbes(need, "smart");
+      if (!state.info) return;
+      rerankAndRender();
+    }
+    const rec = state.ranking && state.ranking.recommended;
+    window.location.href = (rec && rec.url) ? rec.url : state.info.full;
   }
 
   async function probeSingle(id) {
@@ -1101,6 +1185,12 @@
       probeSingle(t.dataset.id);
     } else if (action === "probe-batch") {
       startBatchProbe();
+    } else if (action === "smart-route") {
+      smartRoute();
+    } else if (action === "go-probe-toggle") {
+      state.goProbeMode = !!t.checked;
+      persistGoSettings();
+      renderReco();
     } else if (action === "retry") {
       loadData();
     }
@@ -1153,6 +1243,20 @@
     $("dir-kind").addEventListener("change", renderDirectory);
 
     document.addEventListener("click", onClick);
+    document.addEventListener("change", function (ev) {
+      const t = ev.target.closest("[data-action]");
+      if (!t) return;
+      const a = t.dataset.action;
+      if (a === "go-probe-n" || a === "go-probe-timeout") {
+        const v = parseInt(t.value, 10);
+        if (a === "go-probe-n") state.probeN = v || 8;
+        else state.probeTimeout = v || 4500;
+        persistGoSettings();
+        renderReco();
+      }
+    });
+    const smartBtn = $("smart-route-btn");
+    if (smartBtn) smartBtn.addEventListener("click", function () { smartRoute(); });
     window.addEventListener("pagehide", function () {
       if (state.abort) state.abort.abort();
     });
@@ -1165,6 +1269,14 @@
       if (saved && core.STRATEGIES[saved]) state.strategy = saved;
     } catch (e) { /* localStorage unavailable */ }
     state.probes = probeLib.loadCache(window.localStorage);
+    try {
+      const s = JSON.parse(localStorage.getItem("mirrorgate:go-probe") || "null");
+      if (s) {
+        state.goProbeMode = !!s.on;
+        state.probeN = [3, 5, 8].indexOf(s.n) >= 0 ? s.n : 8;
+        state.probeTimeout = [3000, 4500, 6000, 8000].indexOf(s.timeout) >= 0 ? s.timeout : 4500;
+      }
+    } catch (e) { /* storage may be blocked */ }
     updateStrategyUI();
     if (isHttpUrl(cfg.repoUrl)) {
       const repo = $("repo-link");

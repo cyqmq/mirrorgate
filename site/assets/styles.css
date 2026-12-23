@@ -1040,6 +1040,44 @@ code {
   flex-shrink: 0;
 }
 
+.golink-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.golink-opt input {
+  accent-color: var(--accent);
+}
+
+.golink-opts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.golink-opts[hidden] {
+  display: none;
+}
+
+.golink-opts select {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-elev);
+  color: var(--ink-1);
+  font: inherit;
+  font-size: 12px;
+}
+
 .reco-fallback {
   display: flex;
   align-items: flex-start;
