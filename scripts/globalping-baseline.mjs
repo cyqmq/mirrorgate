@@ -412,6 +412,70 @@ function writeWorkerModule(data, ranked) {
   fs.writeFileSync(WORKER_PATH, out);
 }
 
+// Write the current mirrors.json + mirrors.generated.js snapshot. Called after
+// every completed mirror so a run that is interrupted (timeout, quota window,
+// kill) never loses the mirrors it already measured.
+function persist(data, mirrors) {
+  fs.writeFileSync(MIRRORS_PATH, JSON.stringify(data, null, 2) + "\n");
+  const ranked = rankForWorker(mirrors);
+  writeWorkerModule(data, ranked);
+  return ranked.length;
+}
+
+// Mark a mirror failed because the Cloudflare edge could not resolve/connect at
+// all (a strong down signal). A timeout is ambiguous and is NOT handled here.
+function applyPrecheckFailed(m, p) {
+  const prev = m.baseline || {};
+  m.baseline = {
+    source: "globalping",
+    checkedAt: new Date().toISOString(),
+    status: "failed",
+    ok: false,
+    latencyOk: false,
+    latencyMs: prev.latencyMs || 0,
+    latencyStatus: 0,
+    speedOk: prev.speedOk,
+    speedBps: prev.speedBps || 0,
+    speedStatus: prev.speedStatus,
+    probes: 0,
+    reliability: 0,
+    regions: prev.regions || {},
+    globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: { reachable: false, status: p.status, ms: p.ms, error: p.error } },
+  };
+}
+
+// Apply a completed Globalping measurement to a mirror's baseline.
+function applyMeasured(m, p, agg) {
+  const prev = m.baseline || {};
+  const st = statusFrom(agg.national);
+  const regions = {};
+  for (const k of Object.keys(agg.regions)) regions[k] = roundRegion(agg.regions[k]);
+  m.baseline = {
+    source: "globalping",
+    checkedAt: new Date().toISOString(),
+    status: st.status,
+    ok: st.ok,
+    latencyOk: agg.national.latencyOk,
+    latencyMs: Math.round(agg.national.latencyMs * 100) / 100,
+    latencyStatus: 200,
+    speedOk: prev.speedOk,
+    speedBps: prev.speedBps || 0,
+    speedStatus: prev.speedStatus,
+    probes: agg.national.probes,
+    reliability: Math.round(agg.national.reliability * 100) / 100,
+    regions: regions,
+    globalping: {
+      probes: agg.national.probes,
+      ok: agg.national.ok,
+      throttled: agg.national.throttled,
+      failed: agg.national.failed,
+      reliability: Math.round(agg.national.reliability * 100) / 100,
+      regions: regions,
+      precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms } : null,
+    },
+  };
+}
+
 // ---- main ------------------------------------------------------------------
 
 async function main() {
@@ -465,6 +529,19 @@ async function main() {
   const results = {};
   let done = 0;
   let quotaExhausted = false;
+  let failed = 0, updated = 0, kept = 0;
+  // Mark clear-cut dead mirrors (the edge could not resolve/connect at all)
+  // as failed once, before spending any quota on the reachable ones. A
+  // pre-check timeout is ambiguous and is left as-is (kept).
+  for (const m of mirrors) {
+    const p = preById.get(m.id);
+    if (p && !p.reachable && p.error !== "timeout") {
+      applyPrecheckFailed(m, p);
+      failed++;
+    }
+  }
+  if (!dryRun && failed) persist(data, mirrors);
+
   const runOne = async (m) => {
     const url = probeUrl(m, infoFor(ARCHIVE_PROBE, ARCHIVE_KIND));
     if (!url) { results[m.id] = { skip: true }; done++; return; }
@@ -490,6 +567,10 @@ async function main() {
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id +
         " probes=" + r.agg.national.probes + " ok=" + r.agg.national.ok + " lat=" + Math.round(r.agg.national.latencyMs) + "ms -> " + st.status +
         " | " + regs);
+      applyMeasured(m, preById.get(m.id), r.agg);
+      updated++;
+      // Incremental persist: a run killed mid-way keeps everything so far.
+      if (!dryRun) persist(data, mirrors);
     } else if (r.quota) {
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " QUOTA EXHAUSTED — stopping batch");
     } else {
@@ -512,69 +593,13 @@ async function main() {
   await pump();
   while (done < toMeasure.length) await sleep(400);
 
-  // ---- Stage 3: write baselines ----
-  let failed = 0, updated = 0, kept = 0;
+  // ---- Stage 3: summary. Baselines were applied incrementally in runOne and
+  // for precheck-dead mirrors; here we only count the mirrors we left as-is.
   for (const m of mirrors) {
     const p = preById.get(m.id);
     const r = results[m.id];
-    // Clear-cut dead: Cloudflare's edge cannot resolve/connect at all (a DNS
-    // failure or connection refused is a strong down signal). A timeout is
-    // ambiguous (the mirror may just be slow for the edge), so we do not flip
-    // it to failed on a single miss — we skip it and keep the previous state.
-    if (p && !p.reachable && p.error !== "timeout") {
-      const prev = m.baseline || {};
-      m.baseline = {
-        source: "globalping",
-        checkedAt: new Date().toISOString(),
-        status: "failed",
-        ok: false,
-        latencyOk: false,
-        latencyMs: prev.latencyMs || 0,
-        latencyStatus: 0,
-        speedOk: prev.speedOk,
-        speedBps: prev.speedBps || 0,
-        speedStatus: prev.speedStatus,
-        probes: 0,
-        reliability: 0,
-        regions: prev.regions || {},
-        globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: { reachable: false, status: p.status, ms: p.ms, error: p.error } },
-      };
-      failed++;
-      continue;
-    }
-    // Fine measurement from Globalping (only for this batch).
-    if (r && r.agg && r.agg.national && r.agg.national.probes) {
-      const prev = m.baseline || {};
-      const st = statusFrom(r.agg.national);
-      const regions = {};
-      for (const k of Object.keys(r.agg.regions)) regions[k] = roundRegion(r.agg.regions[k]);
-      m.baseline = {
-        source: "globalping",
-        checkedAt: new Date().toISOString(),
-        status: st.status,
-        ok: st.ok,
-        latencyOk: r.agg.national.latencyOk,
-        latencyMs: Math.round(r.agg.national.latencyMs * 100) / 100,
-        latencyStatus: 200,
-        speedOk: prev.speedOk,
-        speedBps: prev.speedBps || 0,
-        speedStatus: prev.speedStatus,
-        probes: r.agg.national.probes,
-        reliability: Math.round(r.agg.national.reliability * 100) / 100,
-        regions: regions,
-        globalping: {
-          probes: r.agg.national.probes,
-          ok: r.agg.national.ok,
-          throttled: r.agg.national.throttled,
-          failed: r.agg.national.failed,
-          reliability: Math.round(r.agg.national.reliability * 100) / 100,
-          regions: regions,
-          precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms } : null,
-        },
-      };
-      updated++;
-      continue;
-    }
+    if (p && !p.reachable && p.error !== "timeout") continue; // already failed
+    if (r && r.agg && r.agg.national && r.agg.national.probes) continue; // already updated
     kept++;
   }
   console.log("baselines: failed(precheck-dead)=" + failed, "| updated(globalping)=" + updated, "| kept=" + kept);
@@ -582,10 +607,8 @@ async function main() {
 
   if (dryRun) { console.log("(dry-run; not writing)"); return; }
 
-  fs.writeFileSync(MIRRORS_PATH, JSON.stringify(data, null, 2) + "\n");
-  const ranked = rankForWorker(mirrors);
-  writeWorkerModule(data, ranked);
-  console.log("wrote mirrors.json + mirrors.generated.js (" + ranked.length + " ranked)");
+  const n = persist(data, mirrors);
+  console.log("wrote mirrors.json + mirrors.generated.js (" + n + " ranked)");
 }
 
 main().catch((e) => { console.error("fatal:", e); process.exit(1); });
