@@ -121,3 +121,18 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy --config edge/wrangler.toml
+
+      - name: Purge edge caches (5 zones)
+        # Deploying alone can leave stale assets on the edge; the manual deploy
+        # flow purges these zones, so the automated one must too.
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          zones=(f46bd322d3e90dbf35625a5ba20eee1e cf0923f646f9812b1f1d62e0fdb7e238 d58965412c018e1264ebf1205d8b0779 e50e15c5db05ad867492869198a2df50 cd8d05eb33399148c1b4ce975381cd50)
+          for z in "${zones[@]}"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" -X POST "https://api.cloudflare.com/client/v4/zones/$z/purge_cache" \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              --data '{"purge_everything":true}')
+            echo "purge $z -> $code"
+          done
