@@ -10,11 +10,11 @@
   <meta name="theme-color" content="#0a1215" media="(prefers-color-scheme: dark)">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; base-uri 'self'; form-action 'none'">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-  <link rel="stylesheet" href="./assets/styles.css?v=a8f2d61">
-  <script defer src="./site-config.js?v=a8f2d61"></script>
-  <script defer src="./assets/core.js?v=a8f2d61"></script>
-  <script defer src="./assets/probe.js?v=a8f2d61"></script>
-  <script defer src="./assets/app.js?v=a8f2d61"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=c91d3f7">
+  <script defer src="./site-config.js?v=c91d3f7"></script>
+  <script defer src="./assets/core.js?v=c91d3f7"></script>
+  <script defer src="./assets/probe.js?v=c91d3f7"></script>
+  <script defer src="./assets/app.js?v=c91d3f7"></script>
 </head>
 <body>
   <a class="skip-link" href="#console">跳到路由台</a>
@@ -89,11 +89,7 @@
               <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
               <span>生成路由</span>
             </button>
-            <button type="button" class="btn btn-ghost btn-lg" id="smart-route-btn" title="用你的浏览器实测仓库固定样本（全部可用镜像），按本机结果得分打开推荐镜像（会离开本页；仅测得延迟时会提示速度来自站点基线参考）">
-              <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
-              <span>智能路由</span>
-            </button>
-            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本机测速都在你的浏览器完成。默认按站点基线排序；顶部「一键测速」无需先粘贴链接，测完后按本机实测结果重排并更新镜像目录。智能路由会先实测全部固定样本再跳转。</span>
+            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本机测速都在你的浏览器完成。默认按站点基线排序；顶部「一键测速」无需先粘贴链接，测完后按本机实测结果重排并更新镜像目录。生成路由后可用「测速并打开最快的」一次完成实测与跳转。</span>
           </div>
         </form>
 
@@ -170,18 +166,6 @@
         <div id="rank-source" class="rank-source" role="status" aria-live="polite" hidden>
           <span class="rank-source-tag" id="rank-source-tag"></span>
           <span class="rank-source-text" id="rank-source-text"></span>
-        </div>
-
-        <div class="probe-controls workspace-probe">
-          <button type="button" class="btn btn-ghost btn-sm" id="probe-btn-workspace" data-probe-trigger>
-            <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
-            <span data-probe-label>一键测速</span>
-          </button>
-          <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel-workspace" data-probe-cancel hidden>
-            <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
-            <span>停止</span>
-          </button>
-          <span class="workspace-probe-note" id="workspace-probe-note"></span>
         </div>
 
         <div id="reco-area" class="reco-area"></div>

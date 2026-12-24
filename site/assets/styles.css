@@ -1139,7 +1139,7 @@ details[open] > .deploy-toggle .deploy-chevron,
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 10px 0 13px;
+  margin: 0 0 10px;
 }
 
 .reco-name {
@@ -1464,16 +1464,6 @@ details[open] > .deploy-toggle .deploy-chevron,
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 500;
-}
-
-.workspace-probe {
-  margin: 10px 0 2px;
-}
-
-.workspace-probe-note {
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
 }
 
 #probe-progress {
@@ -1852,8 +1842,10 @@ details[open] > .deploy-toggle .deploy-chevron,
   border: none;
   padding: 0;
   color: var(--ink-2);
-  word-break: break-all;
-  white-space: pre-wrap;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .reco-cmd .btn {
@@ -3042,6 +3034,70 @@ details[open] > .deploy-toggle .deploy-chevron,
     padding: 15px;
   }
 
+  .reco-title {
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 7px;
+  }
+
+  .reco-name {
+    font-size: 1.18rem;
+  }
+
+  .reco-sub {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+  }
+
+  .reco-top {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+
+  .reco-label,
+  .reco-rank {
+    display: none;
+  }
+
+  .reco-score {
+    margin-left: 0;
+    flex-basis: auto;
+    gap: 5px;
+  }
+
+  .reco-score-label {
+    display: none;
+  }
+
+  .reco-score .score-bar {
+    width: 32px;
+  }
+
+  #rank-source {
+    display: none;
+  }
+
+  .workspace-head {
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+
+  .workspace-head .kicker {
+    display: none;
+  }
+
+  .workspace-head .section-title {
+    margin: 2px 0 4px;
+    font-size: 1.3rem;
+  }
+
+  .workspace-sub {
+    font-size: 0.78125rem;
+  }
+
   .urlbar {
     padding-left: 11px;
     background: var(--bg-soft);
@@ -3072,16 +3128,26 @@ details[open] > .deploy-toggle .deploy-chevron,
   }
 
   .reco-actions .btn:not(.btn-primary) {
-    background: transparent;
-    border-color: transparent;
-    color: var(--muted);
+    background: var(--bg-elev);
+    border-color: var(--line);
+    color: var(--ink-2);
     box-shadow: none;
-    padding: 7px 10px;
+    padding: 8px 12px;
   }
 
-  .reco-score {
-    margin-left: 0;
-    flex-basis: 100%;
+  .reco-cmd {
+    flex-wrap: nowrap;
+  }
+
+  .reco-cmd .cmd-label,
+  .reco-cmd .btn {
+    flex-shrink: 0;
+  }
+
+  .reco-cmd code {
+    white-space: nowrap;
+    word-break: normal;
+    overflow-x: auto;
   }
 
   .panel {

@@ -244,6 +244,22 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.equal(html.includes("点击展开"), false);
   assert.ok(html.includes('id="i-chevron"') && html.includes("deploy-chevron"));
   assert.ok(css.includes("deployReveal") && css.includes(".deploy {") && css.includes("border-radius: 20px"));
+  // One CTA per action: no duplicate workspace probe row and no separate hero
+  // smart-route button; the recommendation card merges test+open into one step.
+  assert.equal(html.includes('id="probe-btn-workspace"'), false, "workspace duplicate probe row must stay removed");
+  assert.equal(html.includes('id="smart-route-btn"'), false, "hero smart-route button must stay removed");
+  assert.ok(app.includes('data-action="smart-route"') && app.includes("测速并打开最快的"));
+  // The merged CTA switches to a plain open link once every candidate is
+  // measured locally; both branches must exist in the actions builder.
+  assert.ok(app.includes("fullLocal") && app.includes("打开推荐镜像"));
+  assert.ok(app.includes("smartTitle") && app.includes("测速并打开最快的"));
+  // Mobile: hide the baseline banner, keep the command on one scrollable line,
+  // and keep secondary CTA buttons visibly bordered.
+  assert.match(css, /#rank-source\s*\{\s*display:\s*none;/);
+  assert.match(css, /\.reco-cmd code\s*\{[^}]*white-space:\s*nowrap;[^}]*word-break:\s*normal;/s);
+  assert.match(css, /\.reco-actions \.btn:not\(\.btn-primary\)\s*\{[^}]*background:\s*var\(--bg-elev\);/s);
+  assert.ok(css.includes(".reco-score-label") && css.includes(".reco-rank"));
+  assert.equal(css.includes("word-break: break-all"), false, "command must not break URLs mid-scheme");
   // The mobile menu a11y state, clear entry and traffic budget remain covered.
   // Asset URLs are versioned so a revalidated HTML page cannot keep running
   // stale browser-cached JS/CSS after a deployment (same reason max-age=600

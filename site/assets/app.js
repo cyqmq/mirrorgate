@@ -251,7 +251,7 @@
     }
     box.className = "rank-source is-baseline";
     tagEl.textContent = "站点基线排序";
-    textEl.textContent = "当前排序与镜像目录按站点基线参考值（不是你现在的网络），尚未本机实测。点「一键测速」用你的网络实测全部候选并重排。";
+    textEl.textContent = "当前排序与镜像目录按站点基线参考值（不是你现在的网络），尚未本机实测。点下方「测速并打开最快的」会先实测再跳转；只想更新目录可用顶部「一键测速」。";
   }
 
   /* ---------- Data loading ---------- */
@@ -904,7 +904,7 @@
     const fullLocal = source.full;
     const localText = local
       ? localSummary(local) + " · 测于 " + core.formatRelative(local.at, now)
-      : "尚未在本机测速（点击「一键测速」）；当前展示站点基线";
+      : "尚未在本机测速（点「测速并打开最快的」或顶部「一键测速」）；当前展示站点基线";
     let reasonText;
     if (localActive) {
       if (fullLocal && local) {
@@ -915,24 +915,24 @@
         reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选，其余沿用站点基线；该推荐镜像尚未在你的网络下实测。";
       }
     } else {
-      reasonText = "按站点基线参考值排序，尚未实测你的网络；点「一键测速」用你的网络实测全部候选并更新排序。";
+      reasonText = "按站点基线参考值排序，尚未实测你的网络；点「测速并打开最快的」会先实测再跳转，或顶部「一键测速」只更新目录。";
     }
     reasonText += rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
 
     let sourceBadge;
     if (state.probing) {
-      sourceBadge = '<span class="badge badge-probing">测速中 · 已测部分按本机，其余按基线</span>';
+      sourceBadge = '<span class="badge badge-probing">测速中</span>';
     } else if (localActive) {
       if (local) {
         sourceBadge = '<span class="badge badge-accent">' + (fullLocal
-          ? "本机实测排序 · 全部 " + source.local + "/" + source.total
-          : "本机实测排序 · " + source.local + "/" + source.total + " 已测") + "</span>";
+          ? "本机实测 · 全部 " + source.local + "/" + source.total
+          : "本机实测 · " + source.local + "/" + source.total) + "</span>";
       } else {
-        sourceBadge = '<span class="badge badge-muted">本机已测 ' + source.local + "/" + source.total + " · 该镜像未测</span>";
+        sourceBadge = '<span class="badge badge-muted">本机已测 ' + source.local + "/" + source.total + "</span>";
       }
     } else {
-      sourceBadge = '<span class="badge badge-unmeasured">按基线预估 · 未实测你的网络</span>';
+      sourceBadge = '<span class="badge badge-unmeasured" title="尚未本机实测，当前排序与速度来自站点基线参考值">按基线预估</span>';
     }
 
     const goAuto = goLinkFor(info, null);
@@ -943,10 +943,10 @@
 
     const cmdText = core.commandFor(info, rec.url);
 
-    // Decision-first CTA: default ranking is baseline. Until a full local
-    // measurement exists, the primary button invites 一键测速 (on-page,
-    // fixed sample, all mirrors); once all candidates are measured locally,
-    // the recommended mirror is the trustworthy default action.
+    // Decision-first CTA: until a full local measurement exists, the primary
+    // action runs the fixed-sample probe and then opens the best mirror (the
+    // former standalone "smart route" entry, now merged here). Once all
+    // candidates are measured locally, the primary action opens directly.
     const poolCount = allProbeMirrors().length;
     let actions;
     if (state.probing) {
@@ -958,30 +958,30 @@
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else {
       const openTitle = localActive
-        ? "当前为本机实测（" + source.local + "/" + source.total + "）与站点基线的混合排序；可先点「一键测速」补齐全部候选"
-        : "按站点基线参考值预估，未实测你的网络；建议先点「一键测速」";
-      const probeLabel = localActive ? "一键测速补齐全部候选" : "一键测速全部 " + poolCount + " 个镜像";
-      const probeBtn = poolCount > 0
-        ? '<button type="button" class="btn btn-primary" data-action="probe-batch" title="用你的浏览器实测固定样本，完成后按本机实测结果重排并更新镜像目录">' + esc(probeLabel) + '<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>'
+        ? "先用已有本机结果打开推荐镜像（已测 " + source.local + "/" + source.total + "，其余按站点基线）"
+        : "按站点基线预估打开推荐镜像（尚未实测你的网络）";
+      const smartTitle = "用你的浏览器实测仓库固定样本（全部 " + poolCount + " 个可用镜像，每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "），测完直接打开得分最高的镜像；会离开本页";
+      const smartBtn = poolCount > 0
+        ? '<button type="button" class="btn btn-primary" data-action="smart-route" title="' + esc(smartTitle) + '">测速并打开最快的<svg class="icon" aria-hidden="true"><use href="#i-route"/></svg></button>'
         : "";
-      actions = probeBtn +
+      actions = smartBtn +
         '<a class="btn' + (poolCount > 0 ? "" : " btn-primary") + '" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="' + esc(openTitle) + '">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     }
 
     area.innerHTML =
       '<div class="reco">' +
-        '<div class="reco-top">' +
-          '<span class="reco-label">推荐线路</span>' +
-          pillHtml(rec.health) +
-          '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
-          '<span class="reco-score" title="推荐指数：在本批已测/基线候选内相对归一，不代表全网绝对最快">推荐指数 <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
-          sourceBadge +
-        "</div>" +
         '<div class="reco-title">' +
           '<span class="reco-name">' + esc(m.name || m.host || m.id) + "</span>" +
           editBadge(m.priority) +
           '<span class="reco-sub">' + esc(subParts.join(" · ")) + "</span>" +
+        "</div>" +
+        '<div class="reco-top">' +
+          '<span class="reco-label">推荐线路</span>' +
+          pillHtml(rec.health) +
+          '<span class="badge badge-muted reco-rank">#' + rec.rank + " / " + ranking.items.length + "</span>" +
+          '<span class="reco-score" title="推荐指数：在本批已测/基线候选内相对归一，不代表全网绝对最快"><span class="reco-score-label">推荐指数</span> <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
+          sourceBadge +
         "</div>" +
         '<div class="urlbar">' +
           "<code>" + esc(primaryHref) + "</code>" +
@@ -1215,7 +1215,6 @@
     const cancels = Array.prototype.slice.call(document.querySelectorAll("[data-probe-cancel]"));
     const statusEl = $("probe-status");
     const progress = $("probe-progress");
-    const wsNote = $("workspace-probe-note");
     if (!statusEl) return;
 
     const poolCount = allProbeMirrors().length;
@@ -1307,18 +1306,6 @@
       statusEl.textContent = "";
     }
 
-    let note = "";
-    if (state.probing) {
-      note = "已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "，可随时停止";
-    } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
-      const info = rankSourceInfo();
-      if (info.active) note = "本机实测生效中（" + info.local + "/" + info.total + " 个候选）";
-      else note = "当前按站点基线排序（尚未本机实测）";
-    }
-    if (wsNote) {
-      wsNote.textContent = note;
-      wsNote.hidden = !note;
-    }
     renderRankSource();
   }
 
@@ -1427,7 +1414,7 @@
       need.push(item.id);
     }
     if (need.length) {
-      setProbeStatus("智能路由：正在按你的网络实测全部 " + pool.length + " 个可用镜像（待测 " + need.length + " 个）…");
+      setProbeStatus("测速并打开：正在按你的网络实测全部 " + pool.length + " 个可用镜像（待测 " + need.length + " 个）…");
       renderProbeControls();
       await runProbes(need, "smart");
       if (!state.info) return;
@@ -1576,7 +1563,7 @@
       return;
     }
     const coverage = rankSourceInfo();
-    let msg = (source === "all" ? "一键测速完成 " : (source === "smart" ? "智能路由测速完成 " : "本机测速完成 ")) +
+    let msg = (source === "all" ? "一键测速完成 " : (source === "smart" ? "测速并打开完成 " : "本机测速完成 ")) +
       completed + "/" + ids.length + " 个：可用 " + okCount + " 个";
     if (speedCount > 0) msg += "，其中可测速 " + speedCount + " 个";
     if (throttledCount > 0) msg += "，被限流 " + throttledCount + " 个（冷却 10 分钟）";
@@ -2147,8 +2134,6 @@
       ev.preventDefault();
       toggleDirKinds(t);
     });
-    const smartBtn = $("smart-route-btn");
-    if (smartBtn) smartBtn.addEventListener("click", function () { smartRoute(); });
     window.addEventListener("pagehide", function () {
       if (state.abort) state.abort.abort();
     });
