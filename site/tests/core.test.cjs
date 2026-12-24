@@ -522,6 +522,9 @@ test("rank: only invalid or future local probes are ignored; old cached probes s
   assert.equal(core.localHealth({ reachable: true, throttle: false, latencyMs: 30, canRead: false, speedBps: 0 }, "ok"), "unverified");
   assert.equal(core.localHealth({ reachable: true, throttled: true }, "ok"), "throttled");
   assert.equal(core.localHealth({ reachable: false }, "ok"), "failed");
+  // A readable non-2xx/3xx result (404/500/530 from the server precheck) is a
+  // definite failure, never an "ok" inherited from a healthy baseline.
+  assert.equal(core.localHealth({ reachable: true, ok: false, canRead: true, latencyMs: 30, speedBps: 0, status: 530 }, "ok"), "failed");
   assert.equal(core.STATUS_LABELS.unverified, "盲测可达");
 
   // Opaque (no-cors) local probes cannot verify HTTP status: health must be
@@ -570,6 +573,32 @@ test("rank: a blind/unverified local probe must not inherit the 0.75 reliability
   assert.equal(ob.usable, false, "a blind/unverified mirror is never usable (only proves the host answered)");
   assert.equal(ob.reliability, 0, "blind mirror on a throttled baseline must keep baseline reliability 0, not inherit 0.75");
   assert.equal(ranking.recommended.mirror.id, "healthy", "a verified healthy mirror must be recommended over a blind one");
+});
+
+test("rank: a server-verified non-2xx probe (530/404) is failed, not an inherited ok, and never recommended", () => {
+  const now = 1_700_000_000_000;
+  // Baseline says ok (stale snapshot), but the go. Worker /_precheck sees the
+  // mirror's origin error 530 on the real URL: readable but not ok -> failed.
+  const broken = mirror("broken", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 50, speedOk: true, speedBps: 8e6, reliability: 1 } });
+  const healthy = mirror("healthy", { priority: 90 });
+  const info = infoOf("https://github.com/o/r/releases/download/v1/app.zip");
+  const ranking = core.rankCandidates({
+    mirrors: [broken, healthy],
+    info,
+    strategy: "auto",
+    now,
+    probes: {
+      broken: {
+        id: "broken", at: now - 1000, reachable: true, ok: false,
+        latencyMs: 40, canRead: true, canSpeed: false, speedBps: 0,
+        status: 530, mode: "server", error: "HTTP 530",
+      },
+    },
+  });
+  const rb = ranking.items.find((x) => x.mirror.id === "broken");
+  assert.equal(rb.health, "failed");
+  assert.equal(rb.usable, false, "a server-verified 530 must not be usable even on an ok baseline");
+  assert.equal(ranking.recommended.mirror.id, "healthy");
 });
 
 test("go links: worker path form for github.com and url form for other GitHub hosts", () => {
