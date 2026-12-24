@@ -724,11 +724,11 @@
     let actions;
     if (state.probing) {
       actions = '<button type="button" class="btn btn-primary" disabled>测速中…<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>' +
-        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「帮我选最快的」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「智能路由」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else if (!measured) {
-      actions = '<button type="button" class="btn btn-primary" data-action="smart-route" title="先在你自己的网络实测候选，再打开最快的那一个">帮我选最快的（测速后打开）<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>' +
-        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「帮我选最快的」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+      actions = '<button type="button" class="btn btn-primary" data-action="smart-route" title="先在你自己的网络实测候选，再打开最快的那一个">智能路由（测速后打开）<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>' +
+        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「智能路由」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else {
       actions = '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
