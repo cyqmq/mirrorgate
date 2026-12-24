@@ -64,8 +64,16 @@ test("site data: top-level shape, probe URLs and direct baseline", () => {
   assert.ok(latencyStat.size > 0 && latencyStat.size < 4096, "latency sample should be tiny");
   assert.ok(speedStat.size >= 256 * 1024, "speed sample must cover the 256 KiB range probe");
 
-  // core/types.go holds the same defaults so cmd/sitegen reproduces probeUrls.
-  const goTypes = fs.readFileSync(path.join(ROOT, "core", "types.go"), "utf8");
+  // core/types.go (now in the engine repo cyqmq/mirrorgate-go) holds the same
+  // defaults so cmd/sitegen reproduces probeUrls. The engine is checked out at
+  // <workspace>/mirrorgate-go in CI, or as a sibling checkout locally.
+  const goTypesCandidates = [
+    path.join(ROOT, "mirrorgate-go", "core", "types.go"),
+    path.join(ROOT, "..", "mirrorgate-go", "core", "types.go"),
+  ];
+  const goTypesPath = goTypesCandidates.find((p) => fs.existsSync(p));
+  assert.ok(goTypesPath, "engine repo core/types.go not found (check out cyqmq/mirrorgate-go)");
+  const goTypes = fs.readFileSync(goTypesPath, "utf8");
   assert.ok(goTypes.includes('DefaultLatencyProbeURL = "' + data.probeUrls.latency + '"'));
   assert.ok(goTypes.includes('DefaultSpeedProbeURL   = "' + data.probeUrls.speed + '"'));
 
