@@ -90,7 +90,7 @@
     }
   }
 
-  async function probeLatency(url, external) {
+  async function probeLatency(url, external, serverStatus) {
     const cors = await fetchHeaders(url, "cors", LATENCY_TIMEOUT_MS, external);
     if (cors.aborted) throw abortError();
     if (cors.ok) {
@@ -117,16 +117,43 @@
       };
     }
 
-    // CORS/network failure: an opaque no-cors request can still tell us the
-    // host answered and roughly how long it took, but not its status code.
+    // CORS/network failure. An opaque no-cors request can still tell us the
+    // host answered and roughly how long it took, but not its status code — so
+    // a mirror that returns a Cloudflare block page (1027/403/429) would be
+    // misread as "盲测可达". When the caller has a server-side curl-like
+    // precheck result (go. Worker /_precheck?target=), that real HTTP status is
+    // authoritative for reachability/throttle; the browser only keeps its own
+    // latency. Without it we fall back to the opaque (host answered) verdict.
     const opaque = await fetchHeaders(url, "no-cors", NO_CORS_TIMEOUT_MS, external);
     if (opaque.aborted) throw abortError();
+    const latencyMs = opaque.ok ? opaque.elapsed : 0;
+    const ss = serverStatus && typeof serverStatus.status === "number" ? serverStatus : null;
+    if (ss && ss.status > 0) {
+      const status = ss.status;
+      const throttled = status === 429 || status === 403;
+      const okStatus = !throttled && status >= 200 && status < 400;
+      let error = "";
+      if (throttled) {
+        error = status === 429 ? "HTTP 429（被限流）" : "HTTP 403（被拒绝）";
+      } else if (!okStatus) {
+        error = "HTTP " + status;
+      }
+      return {
+        reachable: true,
+        ok: okStatus,
+        latencyMs: latencyMs,
+        status: status,
+        throttled: throttled,
+        canRead: true,
+        mode: "server",
+        error: error,
+      };
+    }
     if (opaque.ok) {
-      cancelBody(opaque.res);
       return {
         reachable: true,
         ok: true,
-        latencyMs: opaque.elapsed,
+        latencyMs: latencyMs,
         status: 0,
         throttled: false,
         canRead: false,
@@ -277,7 +304,11 @@
   }
 
   /**
-   * Probe one mirror. options: { signal, allowSpeed=true, now }.
+   * Probe one mirror. options: { signal, allowSpeed=true, now, serverStatus }.
+   * serverStatus (optional, per-mirror) is the go. Worker's /_precheck result
+   * {status, ok, ms} for this mirror; when the browser cannot read the HTTP
+   * status (no CORS) it is authoritative for reachability/throttle instead of
+   * the blind (opaque) guess.
    * Resolves to a plain result object; rejects with AbortError if cancelled.
    */
   async function probeOne(mirror, data, core, options) {
@@ -303,7 +334,7 @@
       return result;
     }
 
-    const latency = await probeLatency(withCacheBust(headersURL), signal);
+    const latency = await probeLatency(withCacheBust(headersURL), signal, options.serverStatus);
     result.reachable = latency.reachable;
     result.ok = latency.ok;
     result.latencyMs = latency.latencyMs > 0 ? round1(latency.latencyMs) : 0;
@@ -320,12 +351,14 @@
         : "省流/慢速网络下跳过速度采样";
       return result;
     }
-    if (!speedURL) {
-      result.speedError = "该镜像没有可用于测速的归档路由";
+    if (!latency.canRead || latency.mode === "server") {
+      result.speedError = latency.mode === "server"
+        ? "服务端已验证镜像可达（HTTP " + latency.status + "），但浏览器同源策略读不到内容，无法测速"
+        : "浏览器同源策略读不到响应状态与内容，只能做盲测延迟，无法测速";
       return result;
     }
-    if (!latency.canRead) {
-      result.speedError = "浏览器同源策略读不到响应状态与内容，只能做盲测延迟，无法测速";
+    if (!speedURL) {
+      result.speedError = "该镜像没有可用于测速的归档路由";
       return result;
     }
 

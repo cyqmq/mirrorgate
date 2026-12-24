@@ -1516,6 +1516,30 @@
 
     rerankAndRender();
 
+    // Server-side curl-like reachability precheck (go. Worker /_precheck), so a
+    // mirror that returns a Cloudflare block page (1027/403/429) is marked
+    // throttled instead of "盲测可达" during one-click speed test. Best-effort:
+    // if the Worker is unreachable the probe falls back to the browser's blind
+    // (opaque) latency probe.
+    let serverStatus = null;
+    try {
+      const goBase = configuredGoBase();
+      const latencyUrl = data.probeUrls && data.probeUrls.latency;
+      if (goBase && latencyUrl) {
+        const precheckUrl = goBase.replace(/\/+$/, "") + "/_precheck?target=" + encodeURIComponent(latencyUrl) + "&timeout=3000";
+        const pr = await fetch(precheckUrl, { signal: signal, credentials: "omit" });
+        if (pr.ok) {
+          const pj = await pr.json();
+          if (pj && Array.isArray(pj.results)) {
+            serverStatus = {};
+            for (const e of pj.results) {
+              serverStatus[e.id] = { status: e.status, ok: e.ok, ms: e.ms };
+            }
+          }
+        }
+      }
+    } catch (e) { /* Worker unreachable: browser blind probe is the fallback */ }
+
     const worker = async function () {
       while (queue.length && !signal.aborted) {
         const id = queue.shift();
@@ -1531,6 +1555,7 @@
             signal: signal,
             allowSpeed: !skipSpeed,
             skipSpeedReason: skipInfo.reason,
+            serverStatus: serverStatus ? serverStatus[id] : null,
           });
         } catch (err) {
           if (signal.aborted) return;

@@ -540,7 +540,9 @@ test("rank: only invalid or future local probes are ignored; old cached probes s
   assert.equal(oa.speedSource, "baseline");
   assert.equal(oa.latencyOnlyLocal, true);
   assert.equal(oa.localSpeedMeasured, false);
-  assert.equal(oa.usable, true);
+  // A blind/unverified result is never usable: it only proves the host answered
+  // (it may be a Cloudflare 1027/403/429 page), so it must not be recommended.
+  assert.equal(oa.usable, false);
 });
 
 test("rank: a blind/unverified local probe must not inherit the 0.75 reliability credit (throttled baseline stays 0, healthy verified mirror wins)", () => {
@@ -565,7 +567,7 @@ test("rank: a blind/unverified local probe must not inherit the 0.75 reliability
   });
   const ob = ranking.items.find((x) => x.mirror.id === "blind");
   assert.equal(ob.health, "unverified");
-  assert.equal(ob.usable, true, "blind mirror stays usable as a fallback");
+  assert.equal(ob.usable, false, "a blind/unverified mirror is never usable (only proves the host answered)");
   assert.equal(ob.reliability, 0, "blind mirror on a throttled baseline must keep baseline reliability 0, not inherit 0.75");
   assert.equal(ranking.recommended.mirror.id, "healthy", "a verified healthy mirror must be recommended over a blind one");
 });

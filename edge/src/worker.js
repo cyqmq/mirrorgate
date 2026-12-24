@@ -11,7 +11,7 @@
  */
 
 import { MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
-import { parseGoRequest, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
+import { parseGoRequest, parseGitHubURL, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
 import { regionForCf } from "./regions.js";
 
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
@@ -187,22 +187,33 @@ function buildProbePage(info, head, opts) {
 }
 
 /**
- * Free reachability pre-check ("通不通"): HEAD/GET each usable mirror's archive
- * probe URL from the Worker's edge (Cloudflare network), returning the HTTP
- * status and time-to-headers. This is the cheap gate used before spending
- * Globalping quota on the fine multi-region measurement ("快不快"). It runs the
- * fetches concurrently (a Worker request has a wall-clock budget) and cancels
- * each body as soon as the headers arrive.
+ * Free reachability pre-check ("通不通"): HEAD/GET each usable mirror's URL for
+ * the given target (default: the archive probe) from the Worker's edge
+ * (Cloudflare network), returning the HTTP status and time-to-headers. This is
+ * the cheap gate used before spending Globalping quota on the fine
+ * multi-region measurement ("快不快"), and the "curl preprocessing" the console
+ * calls during one-click speed test so a mirror that 1027/429s is marked
+ * throttled instead of "盲测可达". It runs the fetches concurrently (a Worker
+ * request has a wall-clock budget) and cancels each body as soon as the headers
+ * arrive. Returns null when targetRaw is present but not a public GitHub URL.
  */
-async function runPrecheck() {
-  const info = {
-    original: ARCHIVE_PROBE,
-    pathname: "/git/git/archive/refs/tags/v2.43.0.zip",
-    kind: "archive",
-    query: "",
-    fragment: "",
-    directOnly: false,
-  };
+async function runPrecheck(targetRaw, timeoutMs) {
+  let info;
+  if (targetRaw) {
+    const parsed = parseGitHubURL(targetRaw);
+    if (!parsed.ok) return null;
+    info = parsed.info;
+  } else {
+    info = {
+      original: ARCHIVE_PROBE,
+      pathname: "/git/git/archive/refs/tags/v2.43.0.zip",
+      kind: "archive",
+      query: "",
+      fragment: "",
+      directOnly: false,
+    };
+  }
+  const perHostTimeout = typeof timeoutMs === "number" ? Math.max(1000, Math.min(8000, timeoutMs)) : 6000;
   const targets = [];
   for (const m of MIRRORS) {
     if (m.offlineSince) continue;
@@ -212,7 +223,7 @@ async function runPrecheck() {
   const results = await Promise.allSettled(targets.map(async (t) => {
     const t0 = Date.now();
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 6000);
+    const timer = setTimeout(() => ctl.abort(), perHostTimeout);
     try {
       const res = await fetch(t.url, { method: "GET", redirect: "follow", signal: ctl.signal, headers: { "Accept": "*/*" } });
       clearTimeout(timer);
@@ -334,11 +345,18 @@ export async function handleRequest(request, env) {
     }, {}, head);
   }
 
-  // Free reachability gate used by scripts/globalping-baseline.mjs: no quota,
-  // single Cloudflare-edge vantage. Mirrors that are unreachable here are dead
-  // and are not worth spending Globalping quota on.
+  // Free reachability gate used by scripts/globalping-baseline.mjs (no target)
+  // and by the console's one-click speed test (?target=<github sample URL>):
+  // no quota, single Cloudflare-edge vantage. Mirrors that are unreachable here
+  // are dead and are not worth spending Globalping quota on (or, for the
+  // console, should be marked throttled instead of "盲测可达").
   if (endpoint === "/_precheck") {
-    const results = await runPrecheck();
+    const target = requestURL.searchParams.get("target") || "";
+    const timeoutMs = toBoundedInt(requestURL.searchParams.get("timeout"), 6000, 1000, 8000);
+    const results = await runPrecheck(target, timeoutMs);
+    if (results === null) {
+      return jsonResponse(400, { ok: false, error: "invalid-target", message: "target must be a public GitHub URL" }, {}, head);
+    }
     const ok = results.filter((r) => r.ok).length;
     return jsonResponse(200, {
       ok: true,

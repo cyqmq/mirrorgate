@@ -294,6 +294,53 @@ test("probeOne: a CORS failure falls back to an opaque no-cors latency probe", a
   assert.ok(result.speedError.includes("同源"));
 });
 
+test("probeOne: server-side precheck status is authoritative when CORS is blocked (1027 -> throttled, not blind)", async () => {
+  const calls = [];
+  const mirror = { id: "mS1", host: "s1.example", style: "url", base: "https://s1.example", kinds: ["raw"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    if (init.mode === "cors") throw new TypeError("CORS blocked");
+    return {}; // opaque no-cors: host answered, but status unreadable
+  }, async () => probeLib.probeOne(mirror, DATA, core, {
+    serverStatus: { status: 403, ok: false, ms: 42 }, // Cloudflare 1027 block page
+  }));
+
+  assert.equal(calls.length, 2, "cors + opaque no-cors latency only");
+  assert.equal(calls[0].init.mode, "cors");
+  assert.equal(calls[1].init.mode, "no-cors");
+  assert.equal(result.reachable, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.throttled, true);
+  assert.equal(result.status, 403);
+  assert.equal(result.canRead, true, "server status is a verified read, not the blind guess");
+  assert.equal(result.canSpeed, false);
+  assert.equal(result.mode, "server");
+  assert.equal(result.speedBps, 0);
+  assert.match(result.error, /403/);
+});
+
+test("probeOne: server-verified reachable mirror skips the doomed CORS speed probe", async () => {
+  const calls = [];
+  const mirror = { id: "mS2", host: "s2.example", style: "url", base: "https://s2.example", kinds: ["raw"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    if (init.mode === "cors") throw new TypeError("CORS blocked");
+    return {};
+  }, async () => probeLib.probeOne(mirror, DATA, core, {
+    serverStatus: { status: 200, ok: true, ms: 80 },
+  }));
+
+  assert.equal(calls.length, 2, "no doomed CORS speed request");
+  assert.equal(result.reachable, true);
+  assert.equal(result.ok, true);
+  assert.equal(result.throttled, false);
+  assert.equal(result.status, 200);
+  assert.equal(result.canRead, true);
+  assert.equal(result.canSpeed, false);
+  assert.equal(result.mode, "server");
+  assert.match(result.speedError, /服务端/);
+});
+
 test("probeOne: 429 on latency is throttled, keeps latency, and never speed-probes", async () => {
   const calls = [];
   const mirror = { id: "m3", host: "m3.example", style: "url", base: "https://m3.example", kinds: ["raw"] };
