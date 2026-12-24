@@ -162,6 +162,7 @@ func main() {
 		timeoutMS     = flag.Int("probe-timeout-ms", 5000, "per-probe timeout in milliseconds")
 		concurrency   = flag.Int("probe-concurrency", 8, "maximum concurrent probes")
 		probeBytes    = flag.Int64("probe-bytes", 256*1024, "bytes sampled by speed probes")
+		monitorBaseline = flag.String("monitor-baseline", "site/data/baseline.monitor.json", "monitor-station baseline JSON (map of mirror id -> baseline); empty to disable")
 	)
 	flag.Parse()
 
@@ -207,6 +208,9 @@ func main() {
 	}
 	if *doProbe {
 		applyProbes(ctx, data, probeSettings{TimeoutMS: *timeoutMS, Concurrency: *concurrency, Bytes: *probeBytes}, now)
+	}
+	if *monitorBaseline != "" {
+		applyMonitorBaseline(data, *monitorBaseline)
 	}
 
 	encoded, err := json.MarshalIndent(data, "", "  ")
@@ -707,13 +711,63 @@ func uniqueID(base string, used map[string]bool) string {
 	}
 }
 
+// monitorBaselineEntry is one mirror's live baseline as exported by the
+// monitor-station /api/baseline (via scripts/pull-baseline.mjs).
+type monitorBaselineEntry struct {
+	Source      string  `json:"source"`
+	CheckedAt   int64   `json:"checkedAt"` // epoch ms
+	Status      string  `json:"status"`    // ok | failed | throttled | unknown
+	LatencyMS   float64 `json:"latencyMs"`
+	SpeedBps    float64 `json:"speedBps"`
+	Reliability float64 `json:"reliability"`
+}
+
+// applyMonitorBaseline overlays the monitor-station measured baseline onto the
+// catalog. It is authoritative over Globalping/hiwiki/probe baselines: the
+// monitor probes the exact same fixed samples on a 5-minute cadence and is the
+// operator's chosen source. Missing mirrors keep their existing baseline.
+func applyMonitorBaseline(data *siteData, path string) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "sitegen: no monitor baseline at %s, skipping (%v)\n", path, err)
+		return
+	}
+	var entries map[string]monitorBaselineEntry
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		fmt.Fprintf(os.Stderr, "sitegen: invalid monitor baseline %s: %v\n", path, err)
+		return
+	}
+	applied := 0
+	for _, m := range data.Mirrors {
+		e, ok := entries[m.ID]
+		if !ok || e.Status == "" {
+			continue
+		}
+		b := &baseline{
+			Source:      "monitor",
+			Status:      e.Status,
+			LatencyMS:   e.LatencyMS,
+			SpeedBps:    e.SpeedBps,
+			Reliability: e.Reliability,
+		}
+		if e.CheckedAt > 0 {
+			b.CheckedAt = time.UnixMilli(e.CheckedAt).UTC()
+		}
+		b.OK = e.Status == "ok"
+		b.LatencyOK = e.Status == "ok" && e.LatencyMS > 0
+		b.SpeedOK = e.Status == "ok" && e.SpeedBps > 0
+		m.Baseline = b
+		applied++
+	}
+	fmt.Fprintf(os.Stderr, "sitegen: monitor baseline applied to %d/%d mirrors\n", applied, len(data.Mirrors))
+}
+
 func applyProbes(ctx context.Context, data *siteData, settings probeSettings, now time.Time) {
 	cores := make([]core.Mirror, 0, len(data.Mirrors))
 	for _, entry := range data.Mirrors {
 		if entry.probeMirror.ID != "" {
 			cores = append(cores, entry.probeMirror)
-		}
-	}
+		}	}
 	eng, err := core.New(core.Config{
 		DisableBuiltin: true,
 		EnableDirect:   core.Bool(true),
