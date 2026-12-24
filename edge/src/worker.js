@@ -197,7 +197,7 @@ function buildProbePage(info, head, opts) {
  * request has a wall-clock budget) and cancels each body as soon as the headers
  * arrive. Returns null when targetRaw is present but not a public GitHub URL.
  */
-async function runPrecheck(targetRaw, timeoutMs) {
+async function runPrecheck(targetRaw, timeoutMs, ids) {
   let info;
   if (targetRaw) {
     const parsed = parseGitHubURL(targetRaw);
@@ -214,9 +214,11 @@ async function runPrecheck(targetRaw, timeoutMs) {
     };
   }
   const perHostTimeout = typeof timeoutMs === "number" ? Math.max(1000, Math.min(8000, timeoutMs)) : 6000;
+  const idSet = Array.isArray(ids) && ids.length ? new Set(ids) : null;
   const targets = [];
   for (const m of MIRRORS) {
     if (m.offlineSince) continue;
+    if (idSet && !idSet.has(m.id)) continue;
     const url = mirrorURL(m, info);
     if (url) targets.push({ id: m.id, host: m.host, url });
   }
@@ -225,12 +227,15 @@ async function runPrecheck(targetRaw, timeoutMs) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), perHostTimeout);
     try {
-      const res = await fetch(t.url, { method: "GET", redirect: "follow", signal: ctl.signal, headers: { "Accept": "*/*" } });
+      // redirect:"manual" — a mirror that 3xxes (e.g. to GitHub or a CDN) is
+      // reachable, and NOT following the hop avoids burning an extra subrequest
+      // per mirror against the Worker's per-invocation subrequest budget.
+      const res = await fetch(t.url, { method: "GET", redirect: "manual", signal: ctl.signal, headers: { "Accept": "*/*" } });
       clearTimeout(timer);
       const ms = Date.now() - t0;
       const status = res.status;
       try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
-      return { id: t.id, host: t.host, reachable: true, status, ok: status >= 200 && status < 300, ms };
+      return { id: t.id, host: t.host, reachable: true, status, ok: status >= 200 && status < 400, ms };
     } catch (e) {
       clearTimeout(timer);
       return { id: t.id, host: t.host, reachable: false, status: 0, ok: false, ms: Date.now() - t0, error: e && e.name === "AbortError" ? "timeout" : "unreachable" };
@@ -346,14 +351,17 @@ export async function handleRequest(request, env) {
   }
 
   // Free reachability gate used by scripts/globalping-baseline.mjs (no target)
-  // and by the console's one-click speed test (?target=<github sample URL>):
+  // and by the console's one-click speed test (?target=<github sample URL>,
+  // optional ?ids=<mirror id list> to check only the mirrors being probed):
   // no quota, single Cloudflare-edge vantage. Mirrors that are unreachable here
   // are dead and are not worth spending Globalping quota on (or, for the
   // console, should be marked throttled instead of "盲测可达").
   if (endpoint === "/_precheck") {
     const target = requestURL.searchParams.get("target") || "";
     const timeoutMs = toBoundedInt(requestURL.searchParams.get("timeout"), 6000, 1000, 8000);
-    const results = await runPrecheck(target, timeoutMs);
+    const idsRaw = (requestURL.searchParams.get("ids") || "").slice(0, 1000);
+    const ids = idsRaw ? idsRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
+    const results = await runPrecheck(target, timeoutMs, ids);
     if (results === null) {
       return jsonResponse(400, { ok: false, error: "invalid-target", message: "target must be a public GitHub URL" }, {}, head);
     }

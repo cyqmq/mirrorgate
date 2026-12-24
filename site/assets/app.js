@@ -1526,7 +1526,11 @@
       const goBase = configuredGoBase();
       const latencyUrl = data.probeUrls && data.probeUrls.latency;
       if (goBase && latencyUrl) {
-        const precheckUrl = goBase.replace(/\/+$/, "") + "/_precheck?target=" + encodeURIComponent(latencyUrl) + "&timeout=3000";
+        // Only precheck the mirrors this run is about to probe (a single-mirror
+        // probe is 1 subrequest, not all 39), so the Worker's per-invocation
+        // subrequest budget is never spent on mirrors we are not measuring.
+        const precheckUrl = goBase.replace(/\/+$/, "") + "/_precheck?target=" + encodeURIComponent(latencyUrl)
+          + "&timeout=3000&ids=" + encodeURIComponent(ids.join(","));
         const pr = await fetch(precheckUrl, { signal: signal, credentials: "omit" });
         if (pr.ok) {
           const pj = await pr.json();
