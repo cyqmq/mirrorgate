@@ -87,8 +87,20 @@
     return { saveData: !!(c.saveData || slowType) };
   }
 
+  function probeBudgetText(count) {
+    const bytes = Math.max(0, count | 0) * probeLib.SPEED_MAX_BYTES;
+    if (bytes >= 1024 * 1024) return "约 " + Math.max(1, Math.round(bytes / (1024 * 1024))) + " MB";
+    return "约 " + Math.round(bytes / 1024) + " KB";
+  }
+
   function probeNoteText() {
-    return "一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    const count = state.data ? allProbeMirrors().length : 0;
+    const total = count > 0
+      ? "；全部 " + count + " 个镜像合计最多" + probeBudgetText(count) + "（省流/慢速网络跳过速度采样时更少）"
+      : "";
+    return "一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求）" + total +
+      "，不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" +
+      (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度，速度列按站点基线参考。" : "");
   }
 
   function parseProbeSamples(data) {
@@ -188,7 +200,7 @@
     if (state.probing) {
       box.className = "rank-source is-probing";
       tagEl.textContent = "本机实测中";
-      textEl.textContent = "正在用你的浏览器实测固定样本（已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "）；已得到的结果立即参与排序并写入镜像目录，未测镜像仍显示站点基线。本机结果会长期保存在当前浏览器里。";
+      textEl.textContent = "正在用你的浏览器实测固定样本（已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "）；已得到的结果立即参与排序并写入镜像目录，未测镜像仍显示站点基线。";
       return;
     }
     if (info.active) {
@@ -198,12 +210,12 @@
         : "本机实测排序 · 已测 " + info.local + "/" + info.total;
       textEl.textContent = "当前排序与镜像目录基于你的浏览器本机实测结果（" +
         (info.full ? "全部 " + info.total + " 个候选" : info.local + "/" + info.total + " 个候选已测，未测候选沿用站点基线") +
-        "）。最近测于 " + core.formatRelative(info.latestAt) + "；本机结果长期保存在当前浏览器，不会按时间过期；只有某个镜像的站点基线更新时，才用新基线替换该镜像的旧本机结果。";
+        "）。最近测于 " + core.formatRelative(info.latestAt) + "。";
       return;
     }
     box.className = "rank-source is-baseline";
     tagEl.textContent = "站点基线排序";
-    textEl.textContent = "当前排序与镜像目录按站点基线参考值（来源见各镜像标注，不是你现在的网络），尚未本机实测。点「一键测速」用你的网络实测全部候选并重排；本机结果会长期保存，基线更新时仅替换对应镜像。";
+    textEl.textContent = "当前排序与镜像目录按站点基线参考值（不是你现在的网络），尚未本机实测。点「一键测速」用你的网络实测全部候选并重排。";
   }
 
   /* ---------- Data loading ---------- */
@@ -603,10 +615,10 @@
   // must never claim "Globalping" before the data really is Globalping, so the
   // phrase is keyed off the real source in the data (see applyBaselineLabeling).
   function baselineSourcePhrase(src) {
-    if (src === "globalping") return "Globalping 全球探针（含中国大陆）从多视点测的参考值，不是你现在的网络；以本地实测为准";
-    if (src === "hiwiki") return "hiwiki 快照参考值，不是你现在的网络；以本地实测为准";
-    if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") return "构建主机（作者/CI 网络）单视点测的参考值，不是你现在的网络；以本地实测为准";
-    return "基线参考值（来源未标注），以本地实测为准";
+    if (src === "globalping") return "Globalping 全球探针（含中国大陆）从多视点测的参考值，不是你现在的网络；以本机实测为准";
+    if (src === "hiwiki") return "hiwiki 快照参考值，不是你现在的网络；以本机实测为准";
+    if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") return "构建主机（作者/CI 网络）单视点测的参考值，不是你现在的网络；以本机实测为准";
+    return "基线参考值（来源未标注），以本机实测为准";
   }
 
   // Directory-wide legend / subtitle / FAQ describe the baseline as a whole, so
@@ -639,25 +651,24 @@
     // are NOT a measurement source — call them out separately, never "混合测得".
     const dead = total - gp - bh - hw - other;
     const keepRule = "本机测速结果长期保存在当前浏览器，不会按时间过期；当某个镜像的站点基线更新时，只用新基线替换该镜像的旧本机结果，其他镜像的本机结果保留。";
-    const subTail = "这里同时展示站点基线快照与你浏览器里的本机实测：有本机实测的镜像显示本机结果并标注「本机实测」（非站点基线），其余显示站点基线参考值（不是你现在的网络）。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录；" + keepRule;
-    let legend, sub, faq;
+    const regionPrefix = state.region && gp > 0 ? "（当前地区：" + state.region + "）" : "";
+    // Directory subtitle: exactly two sentences; cache / replacement policy
+    // lives only in the FAQ and the probe tooltip.
+    const sub = "这里展示站点基线快照与你的本机实测" + regionPrefix + "：有本机实测的镜像优先显示并标注「本机实测」，其余为站点基线参考值。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录。";
+    let legend, faq;
     if (!total || other >= total) {
-      legend = "站点基线是参考值，本机实测结果优先并长期缓存。";
+      legend = "站点基线来源未标注，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线是参考值（来源未标注），可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-      sub = subTail;
     } else if (gp > 0 && bh === 0 && hw === 0 && dead === 0) {
-      legend = "站点基线是 Globalping 探针（含中国大陆）的多视点参考值，本机实测结果优先并长期缓存。";
+      legend = "站点基线来自 Globalping 全球探针（含中国大陆）的定期多视点测速，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-      sub = subTail;
     } else if (bh > 0 && gp === 0 && hw === 0 && dead === 0) {
-      legend = "站点基线是构建主机（作者/CI 网络）单视点测的参考值，本机实测结果优先并长期缓存。";
+      legend = "站点基线来自构建主机（作者/CI 网络）的单视点测速，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线是构建时单视点探测的快照，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-      sub = subTail;
     } else if (gp === 0 && bh === 0 && hw === 0 && other === 0) {
       // No usable baseline from any recognized source.
-      legend = "基线无有效测量（" + dead + " 个镜像均失败/未测），本机实测结果优先并长期缓存。";
+      legend = "站点基线暂无有效测量（" + dead + " 个镜像均失败/未测）；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线无有效测量，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-      sub = "这里同时展示站点基线快照与你浏览器里的本机实测：<strong>基线</strong>无有效测量（" + dead + " 个镜像均失败/未测），有本机实测的镜像显示本机结果并标注「本机实测」，其余仍显示基线参考值。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录；" + keepRule;
     } else {
       const parts = [];
       if (gp > 0) parts.push("Globalping 全球探针（" + gp + " 个镜像）");
@@ -665,17 +676,13 @@
       if (bh > 0) parts.push("构建主机单视点（" + bh + " 个镜像）");
       const who = parts.join("，") || "无有效基线来源";
       const deadPart = dead > 0 ? "；另有 " + dead + " 个镜像无有效基线（失败/限流/未测，不参与排序）" : "";
-      legend = "站点基线参考值由 " + who + " 测得" + deadPart + "；本机实测结果优先并长期缓存。";
+      legend = "站点基线参考值由 " + who + " 测得" + deadPart + "，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线参考值由 " + who + " 测得" + deadPart + "，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-      sub = "这里同时展示站点基线快照与你浏览器里的本机实测：<strong>基线</strong>参考值由 " + who + " 测得" + deadPart + "（不是你现在的网络），有本机实测的镜像会显示本机结果并标注「本机实测」（非站点基线），其余显示基线参考值。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录；" + keepRule;
     }
     const legendEl = document.querySelector(".metric-legend");
-    const regionNote = state.region && gp > 0
-      ? " 当前地区：" + state.region + "（基线按该地区 Globalping 探针测速）。"
-      : "";
-    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend + regionNote + " 本机结果长期缓存，基线更新时仅替换对应镜像。";
+    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend;
     const subEl = document.querySelector(".section-sub");
-    if (subEl) subEl.innerHTML = sub + (state.region && gp > 0 ? " 当前地区：" + state.region + "。" : "");
+    if (subEl) subEl.textContent = sub;
     const faqEl = document.querySelector("#faq-baseline");
     if (faqEl) faqEl.innerHTML = "<strong>可用性随时变化。</strong>" + faq;
   }
@@ -683,23 +690,22 @@
   function localSummary(p) {
     if (!p) return "";
     if (p.throttled) {
-      return "本地被限流/拒绝" + (p.latencyMs > 0 ? " · 延迟 " + core.formatLatency(p.latencyMs) : "");
+      return "本机实测被限流" + (p.latencyMs > 0 ? " · 延迟 " + core.formatLatency(p.latencyMs) : "");
     }
     if (!p.reachable) {
-      return "本地不可达" + (p.error ? "（" + p.error + "）" : "");
+      return "本机实测不可达" + (p.error ? "：" + p.error : "");
     }
-    let s = "本地可达";
-    if (p.latencyMs > 0) s += " · 延迟 " + core.formatLatency(p.latencyMs);
+    if (!p.ok) {
+      return "本机实测失败" + (p.error ? "：" + p.error : "");
+    }
+    const parts = ["本机实测可访问"];
+    if (p.latencyMs > 0) parts.push("延迟 " + core.formatLatency(p.latencyMs));
     if (p.canSpeed && p.speedBps > 0) {
-      s += " · 速度 " + core.formatSpeed(p.speedBps);
-    } else if (p.ok && !p.canRead) {
-      s += "（仅延迟，镜像未开放跨域读取）";
-    } else if (p.ok && p.speedError) {
-      s += "（" + p.speedError + "）";
-    } else if (!p.ok && p.error) {
-      s += "（" + p.error + "）";
+      parts.push("速度 " + core.formatSpeed(p.speedBps));
+    } else if (p.latencyMs > 0) {
+      parts.push("已测延迟，跳过速度采样");
     }
-    return s;
+    return parts.join(" · ");
   }
 
   // Compact "how fast on MY network" label for a mirror, preferring a fresh
@@ -708,11 +714,11 @@
   function rateTextFor(id) {
     const p = state.probes[id];
     if (p) {
-      if (p.throttled) return "本地被限流";
-      if (!p.reachable) return "本地不可达";
-      if (p.speedBps > 0) return "速度 " + core.formatSpeed(p.speedBps);
-      if (p.latencyMs > 0) return "延迟 " + core.formatLatency(p.latencyMs);
-      return "本地可达";
+      if (p.throttled) return "本机实测被限流";
+      if (!p.reachable) return "本机实测不可达";
+      if (p.speedBps > 0) return "本机实测速度 " + core.formatSpeed(p.speedBps);
+      if (p.latencyMs > 0) return "本机实测延迟 " + core.formatLatency(p.latencyMs) + "（跳过速度采样）";
+      return "本机实测可访问";
     }
     const item = state.ranking && state.ranking.items.find(function (x) { return x.mirror.id === id; });
     const b = item && item.baseline;
@@ -734,12 +740,12 @@
     const b = m && m.baseline;
     const name = m ? (m.name || m.id) : id;
     const verdict = p
-      ? (p.reachable ? (p.throttled ? "本地限流（但仍可达）" : "本地可达/恢复正常") : "本地不可达/疑似死亡")
-      : "本地未测速（主观报告）";
+      ? (p.reachable ? (p.throttled ? "本机实测限流（但仍可达）" : "本机实测可达/恢复正常") : "本机实测不可达/疑似死亡")
+      : "本机实测未测速（主观报告）";
     const title = "报告：" + name + "（" + verdict + "）";
     let body = "## 镜像\n`" + id + "`（" + name + "）\n\n";
     body += "## 访问地区\n" + (state.region || "未知") + "\n\n";
-    body += "## 本地实测（浏览器）\n";
+    body += "## 本机实测（浏览器）\n";
     if (p) {
       body += "- 可达：" + (p.reachable ? "是" : "否") + (p.throttled ? "（限流）" : "") + "\n";
       if (p.latencyMs > 0) body += "- 延迟：" + core.formatLatency(p.latencyMs) + "\n";
@@ -853,19 +859,19 @@
     const localActive = source.active;
     const fullLocal = source.full;
     const localText = local
-      ? localSummary(local) + "（测于 " + core.formatRelative(local.at, now) + "，长期缓存在当前浏览器，非站点基线）"
+      ? localSummary(local) + " · 测于 " + core.formatRelative(local.at, now)
       : "尚未在本机测速（点击「一键测速」）；当前展示站点基线";
     let reasonText;
     if (localActive) {
       if (fullLocal && local) {
-        reasonText = "已在本机实测全部 " + source.local + "/" + source.total + " 个候选；该镜像按当前策略综合得分最高（" + localSummary(local) + "）。本机结果长期缓存，对应镜像站点基线更新时由新基线替换。";
+        reasonText = "已在本机实测全部 " + source.local + "/" + source.total + " 个候选，该镜像按当前策略综合得分最高。" + localSummary(local) + "。";
       } else if (local) {
-        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选（其余沿用基线）；该镜像已实测（" + localSummary(local) + "），尚未与全部候选在你的网络下对比。";
+        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选，其余沿用站点基线；该镜像已在本机实测。" + localSummary(local) + "，尚未与全部候选在你的网络下对比。";
       } else {
-        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选（其余沿用基线）；该推荐镜像尚未在你的网络下实测。";
+        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选，其余沿用站点基线；该推荐镜像尚未在你的网络下实测。";
       }
     } else {
-      reasonText = "按站点基线参考值排序，尚未实测你的网络；点「一键测速」用你的网络实测全部候选，结果会长期保存在当前浏览器并更新镜像目录。";
+      reasonText = "按站点基线参考值排序，尚未实测你的网络；点「一键测速」用你的网络实测全部候选并更新排序。";
     }
     reasonText += rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
@@ -912,7 +918,7 @@
         : "按站点基线参考值预估，未实测你的网络；建议先点「一键测速」";
       const probeLabel = localActive ? "一键测速补齐全部候选" : "一键测速全部 " + poolCount + " 个镜像";
       const probeBtn = poolCount > 0
-        ? '<button type="button" class="btn btn-primary" data-action="probe-batch" title="用你的浏览器实测固定样本，完成后按本机实测结果重排并更新镜像目录（本机结果长期缓存，基线更新时仅替换对应镜像）">' + esc(probeLabel) + '<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>'
+        ? '<button type="button" class="btn btn-primary" data-action="probe-batch" title="用你的浏览器实测固定样本，完成后按本机实测结果重排并更新镜像目录">' + esc(probeLabel) + '<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>'
         : "";
       actions = probeBtn +
         '<a class="btn' + (poolCount > 0 ? "" : " btn-primary") + '" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="' + esc(openTitle) + '">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
@@ -953,7 +959,7 @@
         "</div>" +
         '<div class="reco-meta">' +
           '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
-          '<div class="meta-item"><span class="meta-label" title="本地实测 = 你的浏览器用固定样本实测，长期缓存在当前浏览器；站点基线更新时由新基线替换该镜像结果">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="本机实测 = 你的浏览器用仓库固定样本实测，非站点基线；长期缓存在当前浏览器，仅当该镜像站点基线更新时由新基线替换">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
         "</div>" +
       "</div>";
@@ -1013,8 +1019,12 @@
     if (p.throttled) return '<span class="m-local is-bad">限流</span>';
     if (!p.reachable) return '<span class="m-local is-bad">不可达</span>';
     if (!p.ok) return '<span class="m-local is-bad">失败</span>';
-    const note = p.speedError ? "未测速" : "仅延迟";
-    return '<span class="m-local is-muted" title="' + esc(p.speedError || "本机仅测延迟") + '">' + esc(note) + "</span>";
+    // Reachable but no speed sample (browser saveData / 2g / 3g skipped the
+    // speed request, or the mirror does not permit a browser speed read).
+    // Do not label this "未测速": latency WAS measured locally. Show "仅延迟"
+    // and explain in the tooltip that scoring falls back to the baseline speed.
+    const reason = p.speedError || "本机只测了延迟";
+    return '<span class="m-local is-muted" title="' + esc("本机未采样速度（" + reason + "）；速度对照与综合得分按站点基线参考") + '">仅延迟</span>';
   }
 
   function candHref(url) {
@@ -1054,7 +1064,7 @@
           : "无基线数据");
 
     const probeDisabled = state.probing ? " disabled" : "";
-    const probeTitle = "在本地浏览器探测此镜像：约 256 KB/个（很小流量）";
+    const probeTitle = "在当前浏览器探测此镜像：约 256 KB/个（很小流量）";
 
     const localLat = shownProbe ? localLatencyCell(shownProbe) : "";
     const localSpeed = shownProbe ? localSpeedCell(shownProbe) : "";
@@ -1107,7 +1117,9 @@
     const items = ranking.items;
     const label = core.KIND_LABELS[state.info.kind] || state.info.kind;
     metaEl.textContent = "「" + label + "」类型 · 支持该类型的候选 " + items.length + " 个（当前可用 " + ranking.usableCount + " 个" +
-      (ranking.localUsedCount > 0 ? "，其中本机实测 " + ranking.localUsedCount + " 个" : "，尚未本机实测") +
+      (ranking.localUsedCount > 0
+        ? (ranking.localUsedCount >= items.length ? "，全部为本机实测" : "，其中本机实测 " + ranking.localUsedCount + " 个")
+        : "，尚未本机实测") +
       "）· 实际策略「" + ranking.strategyLabel + "」";
     if (!items.length) {
       list.innerHTML = '<div class="empty">没有候选镜像声明支持「' + esc(label) + "」类型的链接。可直接使用下方 GitHub 直连。</div>";
@@ -1170,7 +1182,7 @@
           ? "镜像目录尚未加载完成，暂时无法测速"
           : (poolCount === 0
               ? "没有可探测的候选镜像"
-              : "用你的浏览器实测仓库中的固定样本，覆盖全部 " + poolCount + " 个可用镜像（约 256 KB/个，很小流量；结果长期保存在当前浏览器，对应镜像站点基线更新时由新基线替换）"));
+              : "用你的浏览器实测仓库中的固定样本，覆盖全部 " + poolCount + " 个可用镜像（每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "；结果长期保存在当前浏览器，对应镜像站点基线更新时由新基线替换）"));
     triggers.forEach(function (btn) {
       btn.disabled = !enabled;
       btn.title = title;
@@ -1178,6 +1190,16 @@
       if (labelEl) labelEl.textContent = state.probing ? "测速中…" : "一键测速";
     });
     cancels.forEach(function (cancel) { cancel.hidden = !state.probing; });
+    const clearBtn = $("probe-clear");
+    if (clearBtn) {
+      clearBtn.hidden = Object.keys(state.probes || {}).length === 0;
+      clearBtn.disabled = state.probing;
+    }
+    const trustProbe = $("trust-probe");
+    if (trustProbe && poolCount > 0) {
+      trustProbe.textContent = "一键测速只在你点击后触发，用仓库固定样本实测全部可用镜像（当前 " + poolCount +
+        " 个，每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "；省流/慢速网络跳过速度采样时更少）";
+    }
     if (progress) {
       if (state.probing) {
         progress.hidden = false;
@@ -1197,9 +1219,9 @@
     } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
       const info = rankSourceInfo();
       if (info.active) {
-        statusEl.textContent = "本机实测已生效（" + info.local + "/" + info.total + " 个候选）：延迟、速度与健康已写入镜像目录并长期保存在当前浏览器，不会按时间过期；仅当对应镜像的站点基线更新时，才用新基线替换该镜像结果。";
+        statusEl.textContent = "本机实测已生效（" + info.local + "/" + info.total + " 个候选）：结果已写入镜像目录并保存在当前浏览器。";
       } else {
-        statusEl.textContent = "尚未进行一键测速；当前排序与镜像目录基于站点基线。点击「一键测速」用你当前的网络实测全部候选并更新镜像目录。";
+        statusEl.textContent = "尚未一键测速；当前排序按站点基线。点「一键测速」用你当前的网络实测全部候选并更新镜像目录。";
       }
     } else if (state.data) {
       const now = Date.now();
@@ -1210,9 +1232,10 @@
       if (!poolCount) {
         statusEl.textContent = "没有可探测的可用镜像（镜像目录为空或尚未声明固定样本路由）。";
       } else if (localCount > 0) {
-        statusEl.textContent = "本机已有 " + localCount + "/" + poolCount + " 个可用镜像的实测结果并展示在镜像目录中，长期保存在当前浏览器、不按时间过期；粘贴 GitHub 链接后按本机实测排序，对应镜像站点基线更新时仅替换该镜像结果。";
+        statusEl.textContent = "本机已有 " + localCount + "/" + poolCount + " 个可用镜像的实测结果并展示在镜像目录中；粘贴 GitHub 链接后按本机实测排序。";
       } else {
-        statusEl.textContent = "尚未一键测速：粘贴 GitHub 链接后默认按站点基线排序；也可以先点「一键测速」，用你的浏览器实测全部 " + poolCount + " 个可用镜像并更新镜像目录（结果长期缓存，不会按时间过期）。";
+        statusEl.textContent = "尚未一键测速：粘贴 GitHub 链接后默认按站点基线排序。点「一键测速」会实测目录里全部 " + poolCount +
+          " 个可用镜像的固定样本（与你要下载的文件无关），测完按本机实测重排并更新镜像目录。";
       }
     } else {
       statusEl.textContent = "";
@@ -1223,7 +1246,7 @@
       note = "已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "，可随时停止";
     } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
       const info = rankSourceInfo();
-      if (info.active) note = "本机实测生效中（" + info.local + "/" + info.total + " 个候选）· 长期缓存";
+      if (info.active) note = "本机实测生效中（" + info.local + "/" + info.total + " 个候选）";
       else note = "当前按站点基线排序（尚未本机实测）";
     }
     if (wsNote) {
@@ -1237,6 +1260,22 @@
     state.probeStatusText = text || "";
     const el = $("probe-status");
     if (el) el.textContent = state.probeStatusText;
+  }
+
+  function clearLocalProbes() {
+    if (state.probing) {
+      toast("测速进行中，请先停止再清除本机结果。", "error");
+      return;
+    }
+    state.probes = {};
+    state.baselineReplacedIds = new Set();
+    state.probeStatusText = "";
+    state.recoChanged = null;
+    try { window.localStorage.removeItem(probeLib.STORAGE_KEY); } catch (e) { /* storage may be blocked */ }
+    rerankAndRender();
+    renderDirectory();
+    renderProbeControls();
+    toast("已清除本机测速结果，恢复站点基线展示。");
   }
 
   function skipReason(id, now) {
@@ -1284,6 +1323,18 @@
    * baseline changes, and never hitting backoff mirrors), then jump straight to
    * the highest-scoring mirror.
    */
+  // Smart route destination: among usable candidates prefer one whose speed
+  // was actually measured locally. A latency-only opaque probe cannot confirm
+  // download/speed, so it must not be pushed as the "fastest" mirror while any
+  // speed-measured candidate exists.
+  function smartRoutePick(ranking) {
+    const items = ranking && ranking.items ? ranking.items : [];
+    const usable = items.filter(function (it) { return it.usable; });
+    if (!usable.length) return null;
+    const measured = usable.filter(function (it) { return it.localSpeedMeasured; });
+    return measured.length ? measured[0] : usable[0];
+  }
+
   async function smartRoute() {
     if (state.probing) {
       toast("正在测速中，请稍候再试。");
@@ -1316,23 +1367,28 @@
       if (!state.info) return;
       rerankAndRender();
     }
-    const rec = state.ranking && state.ranking.recommended;
+    const rec = smartRoutePick(state.ranking);
     // Never navigate to a non-https target (defense-in-depth): a crafted mirror
     // base could otherwise become a javascript:/data: navigation.
     const dest = safeHttp((rec && rec.url) || "", state.info.full);
-    let navDelay = 900;
+    const backHint = " 如果打不开，请返回本页换其它镜像或 GitHub 直连。";
+    let navDelay = 1500;
     if (rec) {
-      const p = state.probes[rec.mirror.id];
-      const speedBps = (p && p.speedBps > 0) ? p.speedBps : (rec.baseline && rec.baseline.speedBps > 0 ? rec.baseline.speedBps : 0);
-      const speed = speedBps > 0 ? core.formatSpeed(speedBps) : "";
+      const name = rec.mirror.name || rec.mirror.host || rec.mirror.id;
       const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
       if (changed) {
         // The visitor's own network overturned the baseline guess: show the
         // before/after comparison and give it enough time to read.
-        toast(changed.text + " 正在打开" + (rec.mirror.name || rec.mirror.host || rec.mirror.id) + "…", "ok");
+        toast(changed.text + " 正在打开" + name + "…" + backHint, "ok", 3200);
         navDelay = 2400;
+      } else if (rec.localSpeedMeasured) {
+        toast("已选择 " + name + "（本机实测速度 " + core.formatSpeed(rec.speedBps) + "），正在打开…" + backHint, "ok", 3000);
       } else {
-        toast("已选择 " + (rec.mirror.name || rec.mirror.host || rec.mirror.id) + (speed ? "（预计 " + speed + "）" : "") + "，正在打开…", "ok");
+        const speedNote = rec.speedBps > 0
+          ? "本机仅测得延迟，速度按站点基线参考 " + core.formatSpeed(rec.speedBps) + "（本机跳过速度采样）"
+          : "本机仅测得延迟，跳过速度采样";
+        toast("已选择 " + name + "（" + speedNote + "），正在打开…" + backHint, "ok", 3400);
+        navDelay = 2400;
       }
     } else {
       toast("已选择 GitHub 直连，正在打开…", "ok");
@@ -1445,7 +1501,7 @@
 
     if (aborted) {
       renderDirectory();
-      setProbeStatus("已停止本机测速（完成 " + completed + "/" + ids.length + " 个）。已得到的结果已写入本机缓存和镜像目录，长期保留。");
+      setProbeStatus("已停止本机测速（完成 " + completed + "/" + ids.length + " 个）。已得到的结果已写入本机缓存和镜像目录。");
       return;
     }
     const coverage = rankSourceInfo();
@@ -1455,13 +1511,13 @@
     if (throttledCount > 0) msg += "，被限流 " + throttledCount + " 个（冷却 10 分钟）";
     if (failCount > 0) msg += "，不可达或失败 " + failCount + " 个";
     if (saveData) {
-      msg += "。检测到省流/慢速网络，本次未采样速度；结果已写入镜像目录并长期缓存在当前浏览器。";
+      msg += "。检测到省流/慢速网络，本次只测延迟、不采样速度；速度列与综合得分按站点基线参考，结果已写入镜像目录。";
     } else if (coverage.total > 0 && coverage.full) {
-      msg += "。全部 " + coverage.total + " 个候选已按本机实测重排并更新镜像目录；结果长期缓存在当前浏览器，对应镜像的站点基线更新时由新基线替换。";
+      msg += "。全部 " + coverage.total + " 个候选已按本机实测重排并更新镜像目录。";
     } else if (coverage.total > 0) {
-      msg += "。已测 " + coverage.local + "/" + coverage.total + " 个候选按本机实测，其余沿用站点基线；结果长期缓存在当前浏览器，对应镜像的站点基线更新时由新基线替换。";
+      msg += "。已测 " + coverage.local + "/" + coverage.total + " 个候选按本机实测，其余沿用站点基线。";
     } else {
-      msg += "。结果已写入镜像目录并长期缓存在当前浏览器。";
+      msg += "。结果已写入镜像目录。";
     }
     setProbeStatus(msg);
     renderDirectory();
@@ -1489,14 +1545,23 @@
     }
   }
 
-  function directorySpeedOf(m, now) {
-    const p = core.localProbe(state.probes, m.id, now);
-    if (p) return p.canSpeed && p.speedBps > 0 ? p.speedBps : 0;
-    const b = m.baseline;
+  function directoryBaselineSpeed(m) {
+    const b = m && m.baseline;
     if (!b) return 0;
     const rb = regionBaseline(b);
     if (rb && rb.speedOk && rb.speedBps > 0) return rb.speedBps;
     return b.speedOk && b.speedBps > 0 ? b.speedBps : 0;
+  }
+
+  function directorySpeedOf(m, now) {
+    const p = core.localProbe(state.probes, m.id, now);
+    if (p) {
+      if (p.canSpeed && p.speedBps > 0) return p.speedBps;
+      if (p.throttled || !p.reachable || !p.ok) return 0;
+      // Latency-only local row: scoring/fallback uses the baseline speed.
+      return directoryBaselineSpeed(m);
+    }
+    return directoryBaselineSpeed(m);
   }
 
   function renderDirectory() {
@@ -1537,7 +1602,9 @@
       (failed > 0 ? '<span class="stat-chip is-bad"><strong>' + failed + "</strong>不可用</span>" : "") +
       (unknown > 0 ? '<span class="stat-chip"><strong>' + unknown + "</strong>未探测</span>" : "") +
       '<span class="dir-stats-note">本站精选 / hiwiki 种子是来源口径（同一镜像可属多个来源）；延迟、速度与健康按当前展示结果统计' +
-      (localCount > 0 ? "：本机实测优先，其余为站点基线。" : "，当前均为站点基线。") + "</span>";
+      (localCount > 0
+        ? (localCount >= mirrors.length ? "：全部为本机实测。" : "：本机实测优先，其余为站点基线。")
+        : "，当前均为站点基线。") + "</span>";
 
     const q = $("dir-search").value.trim().toLowerCase();
     const status = $("dir-status").value;
@@ -1579,9 +1646,11 @@
       return String(a.name || a.host || "").localeCompare(String(b.name || b.host || ""));
     });
 
-    const sourceMix = localCount > 0
-      ? "其中 " + localCount + " 个展示本机实测、其余为站点基线"
-      : "当前均为站点基线";
+    const sourceMix = localCount <= 0
+      ? "当前均为站点基线"
+      : (localCount >= mirrors.length
+          ? "全部为本机实测"
+          : "其中 " + localCount + " 个展示本机实测、其余 " + (mirrors.length - localCount) + " 个为站点基线");
     const countBase = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " +
       core.formatDateTime(state.data.generatedAt) + " · " + sourceMix + " · 按可用性、再按速度排序";
     countEl.textContent = countBase;
@@ -1662,7 +1731,7 @@
           (openAddr
             ? '<a class="btn btn-sm btn-open" href="' + esc(openAddr) + '" target="_blank" rel="noopener noreferrer" title="打开该镜像站点">打开镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>'
             : "") +
-          '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="在本地浏览器实测该镜像（更新本机结果）">测速</button>' +
+          '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="在当前浏览器实测该镜像（更新本机结果）">测速</button>' +
           '<button type="button" class="btn btn-sm" data-action="copy-dir" data-id="' + esc(m.id) + '" title="复制镜像地址" data-addr="' + esc(copyAddr) + '">复制地址</button>' +
           '<button type="button" class="btn btn-sm btn-ghost" data-action="report" data-id="' + esc(m.id) + '" title="报告该镜像死亡/恢复（自动带上你的实测结果）">报告</button>' +
         "</div>" +
@@ -1684,14 +1753,14 @@
 
   /* ---------- Copy actions ---------- */
 
-  function toast(msg, kind) {
+  function toast(msg, kind, durationMs) {
     const el = $("toast");
     if (!el) return;
     el.textContent = msg;
     el.dataset.kind = kind || "ok";
     el.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, typeof durationMs === "number" ? durationMs : 2600);
   }
   let toastTimer = null;
 
@@ -1876,15 +1945,16 @@
     const navToggle = $("nav-toggle");
     const nav = $("site-nav");
     if (navToggle && nav) {
-      navToggle.addEventListener("click", function () {
-        const open = nav.classList.toggle("open");
+      const setNavOpen = function (open) {
+        nav.classList.toggle("open", open);
         navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        navToggle.setAttribute("aria-label", open ? "关闭菜单" : "打开菜单");
+      };
+      navToggle.addEventListener("click", function () {
+        setNavOpen(!nav.classList.contains("open"));
       });
       nav.addEventListener("click", function (ev) {
-        if (ev.target.closest("a")) {
-          nav.classList.remove("open");
-          navToggle.setAttribute("aria-expanded", "false");
-        }
+        if (ev.target.closest("a")) setNavOpen(false);
       });
     }
 
@@ -1899,6 +1969,8 @@
         }
       });
     });
+    const probeClear = $("probe-clear");
+    if (probeClear) probeClear.addEventListener("click", clearLocalProbes);
     $("toggle-candidates").addEventListener("click", function () {
       state.showAll = !state.showAll;
       renderCandidates();
@@ -1930,6 +2002,7 @@
           openNav.classList.remove("open");
           if (navBtn) {
             navBtn.setAttribute("aria-expanded", "false");
+            navBtn.setAttribute("aria-label", "打开菜单");
             navBtn.focus();
           }
         }

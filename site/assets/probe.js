@@ -142,7 +142,7 @@
       throttled: false,
       canRead: false,
       mode: "",
-      error: opaque.timedOut ? "超时（5 秒内无响应）" : "无法连接（网络或跨域限制）",
+      error: opaque.timedOut ? "超时（5 秒内无响应）" : "无法连接（网络或浏览器限制）",
     };
   }
 
@@ -182,7 +182,7 @@
           throttled: false,
           status: 0,
           speedBps: 0,
-          error: timedOut ? "测速请求超时" : "镜像不允许跨域读取响应（无法测速）",
+          error: timedOut ? "测速请求超时" : "浏览器读不到镜像响应，测不了速",
         };
       }
       const status = res.status;
@@ -323,7 +323,7 @@
       return result;
     }
     if (!latency.canRead) {
-      result.speedError = "镜像未开放跨域读取，仅能测延迟";
+      result.speedError = "浏览器读不到镜像响应，只能测延迟";
       return result;
     }
 

@@ -208,6 +208,16 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(css.includes(".badge-local"));
   assert.ok(app.includes("reconcileProbes") && app.includes("baselineKey"));
   assert.ok(html.includes("不会按时间过期"));
+  // Latency-only local results (browser saveData/2g/3g or opaque mirrors) must
+  // keep the baseline speed as an explicit fallback instead of collapsing scores.
+  assert.ok(coreJs.includes('speedSource = "baseline"') && coreJs.includes("latencyOnlyLocal"));
+  assert.ok(app.includes("smartRoutePick") && app.includes("localSpeedMeasured"));
+  assert.ok(app.includes("如果打不开，请返回本页换其它镜像或 GitHub 直连"));
+  // Regression guards: clear entry, traffic budget and mobile menu a11y state.
+  assert.ok(html.includes('id="probe-clear"') && html.includes("清除本机测速结果"));
+  assert.ok(html.includes('id="trust-probe"') && html.includes("约 10 MB"));
+  assert.ok(app.includes("clearLocalProbes") && app.includes('setAttribute("aria-label", open ? "关闭菜单" : "打开菜单")'));
+  assert.ok(app.includes("未采样速度") && app.includes("仅延迟"));
   // Asset URLs are versioned so a revalidated HTML page cannot keep running
   // stale browser-cached JS/CSS after a deployment (same reason max-age=600
   // was removed from /assets/* in site/_headers).

@@ -289,7 +289,7 @@ test("probeOne: a CORS failure falls back to an opaque no-cors latency probe", a
   assert.equal(result.mode, "no-cors");
   assert.equal(result.status, 0);
   assert.ok(result.latencyMs >= 0);
-  assert.ok(result.speedError.includes("跨域"));
+  assert.ok(result.speedError.includes("浏览器"));
 });
 
 test("probeOne: 429 on latency is throttled, keeps latency, and never speed-probes", async () => {

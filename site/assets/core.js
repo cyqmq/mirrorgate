@@ -575,14 +575,24 @@
             speedSource = "local";
             rel = 1;
           } else {
-            speed = 0;
-            speedSource = "";
+            // A reachable latency-only local result (e.g. browser saveData /
+            // 2g / 3g skipped speed sampling, or the mirror does not allow
+            // CORS reads) must not zero out the speed half of the score:
+            // keep the baseline speed as an explicitly labelled reference.
+            if (!(speed > 0)) {
+              speed = 0;
+              speedSource = "";
+            } else {
+              speedSource = "baseline";
+            }
             rel = Math.max(rel, 0.75);
           }
         }
       }
 
       const usable = health !== "failed" && health !== "throttled";
+      const localSpeedMeasured = !!(local && local.speedBps > 0);
+      const latencyOnlyLocal = !!(local && local.reachable && !local.throttled && !localSpeedMeasured);
       rows.push({
         mirror: m,
         url: url,
@@ -597,6 +607,8 @@
         latencySource: latencySource,
         speedBps: speed,
         speedSource: speedSource,
+        localSpeedMeasured: localSpeedMeasured,
+        latencyOnlyLocal: latencyOnlyLocal,
       });
     }
 

@@ -1452,6 +1452,19 @@ details[open] .deploy-chevron {
   line-height: 1.6;
 }
 
+.probe-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+#probe-clear {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-size: 0.6875rem;
+}
+
 #probe-status {
   color: var(--ink-2);
   font-weight: 500;

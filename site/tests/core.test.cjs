@@ -445,10 +445,50 @@ test("rank: fresh local probes override baselines; throttled, unreachable and sp
   const lb = latencyOnly.items.find((x) => x.mirror.id === "b");
   assert.equal(la.health, "ok");
   assert.equal(lb.health, "degraded");
+  // Latency-only local results keep any baseline speed as a labelled fallback
+  // instead of zeroing the speed half of the score.
+  assert.equal(la.speedSource, "baseline");
+  assert.equal(lb.speedSource, "");
+  assert.equal(la.localSpeedMeasured, false);
+  assert.equal(lb.localSpeedMeasured, false);
+  assert.equal(la.latencyOnlyLocal, true);
+  assert.equal(lb.latencyOnlyLocal, true);
+  assert.equal(la.speedBps, 8e6);
   assert.equal(lb.speedBps, 0);
   assert.equal(lb.latencyMs, 25);
   assert.ok(lb.reliability >= 0.75);
   assert.equal(latencyOnly.recommended.mirror.id, "a");
+  // Download (auto -> speed weights) scores stay above the old 0.37 ceiling.
+  assert.ok(la.score > 0.37, "latency-only local score should not collapse to 0.37: " + la.score);
+});
+
+test("rank: latency-only local probe (saveData/2g/3g) falls back to baseline speed and keeps a usable score", () => {
+  const now = 1_700_000_000_000;
+  const a = mirror("a", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 120, speedOk: true, speedBps: 6e6, reliability: 0.9 } });
+  const info = infoOf("https://github.com/o/r/releases/download/v1/app.zip");
+  const ranking = core.rankCandidates({
+    mirrors: [a],
+    info,
+    strategy: "auto",
+    now,
+    probes: {
+      a: {
+        id: "a", at: now - 1000, reachable: true, ok: true,
+        latencyMs: 240, canRead: true, canSpeed: false, speedBps: 0,
+        speedError: "省流/慢速网络下跳过速度采样",
+      },
+    },
+  });
+  const row = ranking.items[0];
+  assert.equal(ranking.effectiveStrategy, "speed");
+  assert.equal(row.localUsed, true);
+  assert.equal(row.latencyMs, 240);
+  assert.equal(row.latencySource, "local");
+  assert.equal(row.speedBps, 6e6);
+  assert.equal(row.speedSource, "baseline");
+  assert.equal(row.latencyOnlyLocal, true);
+  assert.equal(row.localSpeedMeasured, false);
+  assert.ok(row.score > 0.37, "score should include the baseline speed reference: " + row.score);
 });
 
 test("rank: only invalid or future local probes are ignored; old cached probes still apply", () => {
