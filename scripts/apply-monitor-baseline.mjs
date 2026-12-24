@@ -31,18 +31,46 @@ function readJSON(p) {
   return JSON.parse(fs.readFileSync(p, "utf8"));
 }
 
-function loadEntries() {
-  const url = process.env.MONITOR_BASELINE_URL;
-  if (url) {
-    throw new Error("MONITOR_BASELINE_URL fetch is not used by the local overlay; use the file instead");
-  }
-  if (!fs.existsSync(LOCAL_BASELINE)) return new Map();
-  const raw = readJSON(LOCAL_BASELINE);
+function loadEntries(raw) {
   // Accept the map shape ({id: entry}) or the API envelope ({baseline:[entry]}).
   if (Array.isArray(raw.baseline)) {
     return new Map(raw.baseline.filter((e) => e && e.id).map((e) => [e.id, e]));
   }
   return new Map(Object.entries(raw).filter(([, e]) => e && e.status));
+}
+
+async function monitorEntries() {
+  // MONITOR_BASELINE_URL points at the live monitor station /api/baseline
+  // envelope ({ok, baseline:[...]}), which refreshes on a 5-minute cadence.
+  // The hourly refresh must use the LIVE baseline, not a committed cache that
+  // nothing refreshes automatically; we also write the cache so a later local
+  // run (or a monitor-station outage) still has the last known good snapshot.
+  const url = process.env.MONITOR_BASELINE_URL;
+  if (url) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`monitor baseline fetch failed: HTTP ${res.status}`);
+    const raw = await res.json();
+    const entries = loadEntries(raw);
+    // Cache the live snapshot as the lean map shape ({id: entry}) the overlay
+    // consumes, so a later run without the URL (or a monitor-station outage)
+    // still has the last known good data.
+    const cache = {};
+    for (const [id, e] of entries) {
+      cache[id] = {
+        source: e.source || "monitor",
+        checkedAt: e.checkedAt,
+        status: e.status,
+        latencyMs: e.latencyMs,
+        speedBps: e.speedBps,
+        reliability: e.reliability,
+      };
+    }
+    fs.mkdirSync(path.dirname(LOCAL_BASELINE), { recursive: true });
+    fs.writeFileSync(LOCAL_BASELINE, JSON.stringify(cache, null, 2) + "\n");
+    return entries;
+  }
+  if (!fs.existsSync(LOCAL_BASELINE)) return new Map();
+  return loadEntries(readJSON(LOCAL_BASELINE));
 }
 
 function monitorBaseline(entry, prev) {
@@ -69,7 +97,15 @@ function monitorBaseline(entry, prev) {
 }
 
 const data = readJSON(MIRRORS_PATH);
-const entries = loadEntries();
+const entries = await monitorEntries();
+// --fetch-only: refresh the local baseline.monitor.json cache from the live
+// monitor station and stop (no overlay). The hourly workflow runs this FIRST so
+// globalping-baseline.mjs's sitegen pass ranks from the fresh monitor baseline,
+// then the overlay (without the URL) reads the just-written cache.
+if (process.argv.includes("--fetch-only")) {
+  console.log(`apply-monitor-baseline: fetched ${entries.size} live monitor entries (cache updated)`);
+  process.exit(0);
+}
 let applied = 0;
 for (const m of data.mirrors || []) {
   const e = entries.get(m.id);

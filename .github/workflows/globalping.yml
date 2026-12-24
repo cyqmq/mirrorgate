@@ -54,6 +54,17 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Refresh monitor baseline cache (live, 5-min cadence)
+        # The committed baseline.monitor.json is not auto-refreshed by any other
+        # job, so the hourly refresh MUST pull the live monitor-station baseline
+        # BEFORE the Globalping pass: sitegen ranks both mirrors.json and
+        # mirrors.generated.js from it, keeping the two consistent and the go.
+        # Worker's ranking fresh. --fetch-only writes the cache and stops; the
+        # overlay step below reads it.
+        env:
+          MONITOR_BASELINE_URL: https://ms.clc.ccwu.cc/api/baseline
+        run: node scripts/apply-monitor-baseline.mjs --fetch-only
+
       - name: Refresh baseline (pre-check + Globalping)
         env:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
@@ -93,7 +104,8 @@ jobs:
           # this run, and a push race may force us to rebase/reset.
           cp site/data/mirrors.json "${RUNNER_TEMP}/mirrors.json"
           cp edge/src/mirrors.generated.js "${RUNNER_TEMP}/mirrors.generated.js"
-          git add site/data/mirrors.json edge/src/mirrors.generated.js
+          cp site/data/baseline.monitor.json "${RUNNER_TEMP}/baseline.monitor.json"
+          git add site/data/mirrors.json edge/src/mirrors.generated.js site/data/baseline.monitor.json
           if git diff --cached --quiet; then
             echo "no data change"
           else

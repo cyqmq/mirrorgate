@@ -1,143 +1,143 @@
 {
   "gh-proxy-org": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 114,
+    "latencyMs": 233,
     "speedBps": 0,
     "reliability": 1
   },
   "gh-proxy": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 118,
+    "latencyMs": 233,
     "speedBps": 0,
     "reliability": 1
   },
   "ghproxy-net": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 302,
+    "latencyMs": 76,
     "speedBps": 0,
     "reliability": 1
   },
   "ghfast": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "failed",
-    "latencyMs": 22,
+    "latencyMs": 19,
     "speedBps": 0,
     "reliability": 0
   },
   "moeyy": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "failed",
-    "latencyMs": 342,
+    "latencyMs": 375,
     "speedBps": 0,
     "reliability": 0
   },
   "raw-gitmirror": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
-    "status": "failed",
-    "latencyMs": 404,
-    "speedBps": 0,
-    "reliability": 0
-  },
-  "hub-gitmirror": {
-    "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "failed",
     "latencyMs": 403,
     "speedBps": 0,
     "reliability": 0
   },
+  "hub-gitmirror": {
+    "source": "monitor",
+    "checkedAt": 1798144229250,
+    "status": "failed",
+    "latencyMs": 400,
+    "speedBps": 0,
+    "reliability": 0
+  },
   "hi-git-yylx-win": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 416,
+    "latencyMs": 238,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gh-monlor-com": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 68,
+    "latencyMs": 49,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-fastgit-cc": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 32,
+    "latencyMs": 78,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-getgit-love8yun-eu-org": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 36,
+    "latencyMs": 51,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-777-z321-cc-cd": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 5,
+    "latencyMs": 11,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-cdn-akaere-online": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 17,
+    "latencyMs": 34,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gh-acmsz-top": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 237,
+    "latencyMs": 232,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-down-mxw-xx-kg": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 4,
+    "latencyMs": 12,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-tvv-tw": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 25,
+    "latencyMs": 27,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gh-ddlc-top": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 3,
+    "latencyMs": 12,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-g-z321-cc-cd": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
     "latencyMs": 4,
     "speedBps": 0,
@@ -145,170 +145,170 @@
   },
   "hi-gh-idayer-com": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 4,
+    "latencyMs": 11,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-api-gitproxy-dev": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 5,
+    "latencyMs": 16,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-gh-07150721-xyz": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 231,
+    "latencyMs": 236,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-cdn-gh-proxy-com": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 180,
+    "latencyMs": 34,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gh-noki-icu": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 66,
+    "latencyMs": 265,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-xsadwsd-kdns-fr": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 24,
+    "latencyMs": 64,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-ghfile-geekertao-top": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 206,
+    "latencyMs": 211,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-gh-sixyin-com": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 202,
+    "latencyMs": 584,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-github-tbap-top": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 320,
+    "latencyMs": 391,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gh-dpik-top": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 299,
+    "latencyMs": 524,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-free-cn-eu-org": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 277,
+    "latencyMs": 77,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-gg-z321-cc-cd": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "throttled",
-    "latencyMs": 4,
+    "latencyMs": 5,
     "speedBps": 0,
     "reliability": 0
   },
   "hi-github-ednovas-xyz": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 447,
+    "latencyMs": 617,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-git-669966-xyz": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 688,
+    "latencyMs": 2336,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-g-blfrp-cn": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 495,
+    "latencyMs": 923,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-ghproxy-felicity-land": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 231,
+    "latencyMs": 230,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-github-chenc-dev": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 774,
+    "latencyMs": 1809,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-github-cnxiaobai-com": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 379,
+    "latencyMs": 598,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gitproxy-127731-xyz": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 1030,
+    "latencyMs": 814,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-ghproxy-monkeyray-net": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
+    "checkedAt": 1798144229250,
     "status": "ok",
-    "latencyMs": 759,
+    "latencyMs": 784,
     "speedBps": 0,
     "reliability": 1
   },
   "hi-gh-nxnow-top": {
     "source": "monitor",
-    "checkedAt": 1798139428893,
-    "status": "ok",
-    "latencyMs": 362,
+    "checkedAt": 1798144229250,
+    "status": "failed",
+    "latencyMs": 4139,
     "speedBps": 0,
-    "reliability": 1
+    "reliability": 0
   }
 }
