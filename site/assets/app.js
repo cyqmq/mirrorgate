@@ -455,35 +455,59 @@
   // they must reflect the DOMINANT source actually present in the data rather
   // than a hard-coded claim. Runs after each load; updates the static text in
   // place so a stale "Globalping" label can never outlive non-Globalping data.
+  // A mirror has a usable baseline only when some probe actually responded and
+  // left a metric. failed/throttled/unknown baselines have reliability 0 and no
+  // latency/speed — they must NOT be counted as "measured" (a legacy
+  // mirrorgate-probe label on a dead mirror is not a build-host measurement).
+  function hasUsableBaseline(b) {
+    return !!b && b.reliability > 0 && (b.latencyMs > 0 || b.speedBps > 0);
+  }
+
   function applyBaselineLabeling() {
     if (!state.data || !Array.isArray(state.data.mirrors)) return;
     let gp = 0, bh = 0, hw = 0, other = 0, total = 0;
     for (const m of state.data.mirrors) {
       if (m.offlineSince) continue;
-      const src = (m.baseline && m.baseline.source) || "";
+      total++;
+      const b = m.baseline;
+      const src = (b && b.source) || "";
+      if (!hasUsableBaseline(b)) continue;
       if (src === "globalping") gp++;
       else if (src === "hiwiki") hw++;
       else if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") bh++;
       else other++;
-      total++;
     }
+    // Mirrors that have no usable baseline (failed/throttled/unknown/legacy-dead)
+    // are NOT a measurement source — call them out separately, never "混合测得".
+    const dead = total - gp - bh - hw - other;
     let legend, sub, faq;
     if (!total || other >= total) {
       legend = "基线是参考值，本地才是你的实测值。";
       sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
       faq = "基线是参考值（来源未标注），可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
-    } else if (gp === total) {
+    } else if (gp > 0 && bh === 0 && hw === 0 && dead === 0) {
       legend = "基线是 Globalping 探针（含中国大陆）的多视点参考值，本地才是你的实测值。";
       sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是 Globalping 全球探针（含中国大陆）从多视点测的参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
       faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
-    } else if (bh === total) {
+    } else if (bh > 0 && gp === 0 && hw === 0 && dead === 0) {
       legend = "基线是构建主机（作者/CI 网络）单视点测的参考值，本地才是你的实测值。";
       sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是作者从构建主机单视点测的参考值（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
       faq = "基线是构建时单视点探测的快照，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
+    } else if (gp === 0 && bh === 0 && hw === 0 && other === 0) {
+      // No usable baseline from any recognized source.
+      legend = "基线无有效测量（" + dead + " 个镜像均失败/未测），以本地实测为准。";
+      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>无有效测量（" + dead + " 个镜像均失败/未测），要看你的网络请用路由台的「本地测速」。";
+      faq = "基线无有效测量，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
     } else {
-      legend = "基线是 Globalping 探针（" + gp + " 个）与构建主机探针（" + bh + " 个）混合的参考值，本地才是你的实测值。";
-      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>由 Globalping 全球探针（" + gp + " 个）与构建主机单视点（" + bh + " 个）混合测得（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
-      faq = "基线由 Globalping 探针（" + gp + " 个）与构建主机单视点（" + bh + " 个）混合测得，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
+      const parts = [];
+      if (gp > 0) parts.push("Globalping 全球探针（" + gp + " 个镜像）");
+      if (hw > 0) parts.push("hiwiki 快照（" + hw + " 个镜像）");
+      if (bh > 0) parts.push("构建主机单视点（" + bh + " 个镜像）");
+      const who = parts.join("，") || "无有效基线来源";
+      const deadPart = dead > 0 ? "；另有 " + dead + " 个镜像无有效基线（失败/限流/未测，不参与排序）" : "";
+      legend = "基线参考值由 " + who + " 测得" + deadPart + "；本地才是你的实测值。";
+      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>参考值由 " + who + " 测得" + deadPart + "（不是你现在的网络），要看你的网络请用路由台的「本地测速」。";
+      faq = "基线参考值由 " + who + " 测得" + deadPart + "，可能已经过期；本地探测结果只保存在你的浏览器里，仅代表你当前网络下的一次采样。";
     }
     const legendEl = document.querySelector(".metric-legend");
     const regionNote = state.region && gp > 0
