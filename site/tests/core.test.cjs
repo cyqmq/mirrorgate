@@ -543,6 +543,33 @@ test("rank: only invalid or future local probes are ignored; old cached probes s
   assert.equal(oa.usable, true);
 });
 
+test("rank: a blind/unverified local probe must not inherit the 0.75 reliability credit (throttled baseline stays 0, healthy verified mirror wins)", () => {
+  const now = 1_700_000_000_000;
+  // The mirror answers the no-cors probe but its own Cloudflare blocks real
+  // reads (error 1027); the monitor baseline already flags it throttled (rel 0).
+  const blind = mirror("blind", { priority: 80, baseline: { status: "throttled", latencyOk: true, latencyMs: 97, speedOk: false, speedBps: 0, reliability: 0 } });
+  const healthy = mirror("healthy", { priority: 90 });
+  const info = infoOf("https://github.com/o/r/raw/main/x.txt"); // raw -> auto resolves to latency
+  const ranking = core.rankCandidates({
+    mirrors: [blind, healthy],
+    info,
+    strategy: "auto",
+    now,
+    probes: {
+      blind: {
+        id: "blind", at: now - 1000, reachable: true, ok: true,
+        latencyMs: 60, canRead: false, canSpeed: false, speedBps: 0,
+        mode: "no-cors", speedError: "浏览器同源策略读不到响应状态与内容，只能做盲测延迟，无法测速",
+      },
+    },
+  });
+  const ob = ranking.items.find((x) => x.mirror.id === "blind");
+  assert.equal(ob.health, "unverified");
+  assert.equal(ob.usable, true, "blind mirror stays usable as a fallback");
+  assert.equal(ob.reliability, 0, "blind mirror on a throttled baseline must keep baseline reliability 0, not inherit 0.75");
+  assert.equal(ranking.recommended.mirror.id, "healthy", "a verified healthy mirror must be recommended over a blind one");
+});
+
 test("go links: worker path form for github.com and url form for other GitHub hosts", () => {
   const rel = infoOf("https://github.com/owner/repo/releases/download/v1.2.3/app.zip?download=1#frag");
   assert.deepEqual(core.buildGoLink("https://go.example", rel, "gh-proxy-org"), {

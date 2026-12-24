@@ -31,6 +31,10 @@
     baselineReplacedIds: new Set(),
     ranking: null,
     recoChanged: null,
+    // Index into the usable-ranked candidates shown in the recommendation card
+    // (0 = the scored recommendation; >0 = the user manually switched to the
+    // next usable line, e.g. when the recommended one is blocked/1027).
+    recoCursor: 0,
     deepLinkHandled: false,
     dirPage: 1,
     // Visitor's mainland-China region (华北/东北/.../西北) from /_region, or
@@ -450,6 +454,8 @@
     if (state.recoChanged && parsed.info.full !== (state._prevFull || "")) {
       state.recoChanged = null;
     }
+    // A new route also resets any manual "switch line" cursor.
+    state.recoCursor = 0;
     state._prevFull = parsed.info.full;
     if (!state.data && !state.dataError) {
       setParseMessage("链接已识别，正在等待镜像目录加载…", "info");
@@ -862,7 +868,8 @@
       return;
     }
 
-    const rec = ranking.recommended;
+    const usableRows = ranking.items.filter(function (r) { return r.usable; });
+    const rec = currentReco();
     if (!rec) {
       const total = ranking.items.length;
       let title, desc;
@@ -918,6 +925,9 @@
       reasonText = "按站点基线参考值排序，尚未实测你的网络；点「测速并打开最快的」会先实测再跳转，或顶部「一键测速」只更新目录。";
     }
     reasonText += rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
+    if (state.recoCursor > 0) {
+      reasonText = "已手动切换到第 " + (state.recoCursor + 1) + " 条可用候选（排序第 " + rec.rank + "），并非默认推荐；仍可按「换一条线路」继续切换。" + reasonText;
+    }
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
 
     let sourceBadge;
@@ -969,6 +979,23 @@
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     }
 
+    // "换一条线路": the scored recommendation can still be unusable in practice
+    // (a blind probe only proves the host *answered* — e.g. a Cloudflare
+    // 1027/403 page), so let the visitor walk through the remaining usable
+    // candidates instead of being stuck on a broken line.
+    let switchRow = "";
+    if (usableRows.length > 1) {
+      switchRow = '<div class="reco-switch">' +
+        '<button type="button" class="btn btn-sm btn-ghost" data-action="switch-line" title="当前线路不可用时（如被 1027/403/超时等拦截），切换到下一条可用候选">换一条线路<svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>' +
+        (state.recoCursor > 0
+          ? '<button type="button" class="btn btn-sm btn-ghost" data-action="switch-reset" title="回到得分最高的推荐线路">回到推荐</button>'
+          : "") +
+        '<span class="switch-note">' + (state.recoCursor > 0
+          ? "已切换：第 " + (state.recoCursor + 1) + " 条可用候选 / 共 " + usableRows.length + " 条"
+          : "按当前策略排序，共 " + usableRows.length + " 条可用候选") + "</span>" +
+        "</div>";
+    }
+
     area.innerHTML =
       '<div class="reco">' +
         '<div class="reco-title">' +
@@ -977,7 +1004,8 @@
           '<span class="reco-sub">' + esc(subParts.join(" · ")) + "</span>" +
         "</div>" +
         '<div class="reco-top">' +
-          '<span class="reco-label">推荐线路</span>' +
+          '<span class="reco-label">' + (state.recoCursor > 0 ? "候选线路" : "推荐线路") + "</span>" +
+          (state.recoCursor > 0 ? '<span class="badge badge-muted">手动切换 · 第 ' + (state.recoCursor + 1) + " 条可用</span>" : "") +
           pillHtml(rec.health) +
           '<span class="badge badge-muted reco-rank">#' + rec.rank + " / " + ranking.items.length + "</span>" +
           '<span class="reco-score" title="推荐指数：在本批已测/基线候选内相对归一，不代表全网绝对最快"><span class="reco-score-label">推荐指数</span> <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
@@ -990,6 +1018,7 @@
         '<div class="reco-actions">' +
           actions +
         "</div>" +
+        switchRow +
         (changed ? '<div class="reco-change">' + esc(changed.text) + "</div>" : "") +
         (cmdText ? '<div class="reco-cmd">' +
           '<span class="cmd-label">命令</span>' +
@@ -1914,12 +1943,25 @@
     }
   }
 
+  // The recommendation card's currently displayed candidate. Normally the
+  // scored recommendation (first usable line); when the user manually switched
+  // lines (state.recoCursor > 0) it follows that cursor, clamped to the usable
+  // candidates so a re-probe that shrinks the pool never leaves it dangling.
+  function currentReco() {
+    const ranking = state.ranking;
+    if (!ranking) return null;
+    const usable = ranking.items.filter(function (r) { return r.usable; });
+    if (usable.length === 0) return ranking.recommended || null;
+    const idx = ((state.recoCursor || 0) % usable.length + usable.length) % usable.length;
+    return usable[idx] || ranking.recommended || null;
+  }
+
   function recoCopyText(kind) {
     const ranking = state.ranking;
     if (!state.info) return "";
     if (kind === "direct") return state.info.full;
     if (!ranking || !ranking.recommended) return "";
-    const rec = ranking.recommended;
+    const rec = currentReco() || ranking.recommended;
     if (kind === "url") return rec.url;
     if (kind === "url-mirror") return rec.url;
     if (kind === "cmd") return core.commandFor(state.info, rec.url);
@@ -1933,7 +1975,7 @@
    * "share link", never the primary action.
    */
   function primaryRecoHref() {
-    const rec = state.ranking && state.ranking.recommended;
+    const rec = currentReco();
     return rec ? rec.url : "";
   }
 
@@ -1974,6 +2016,7 @@
     if (!core.STRATEGIES[strategy]) return;
     state.strategy = strategy;
     try { localStorage.setItem(STRATEGY_KEY, strategy); } catch (e) { /* storage may be blocked */ }
+    state.recoCursor = 0;
     updateStrategyUI();
     rerankAndRender();
   }
@@ -2018,6 +2061,12 @@
         state.dirPage = p;
         renderDirectory();
       }
+    } else if (action === "switch-line") {
+      state.recoCursor = (state.recoCursor || 0) + 1;
+      renderReco();
+    } else if (action === "switch-reset") {
+      state.recoCursor = 0;
+      renderReco();
     } else if (action === "retry") {
       loadData();
     }

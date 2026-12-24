@@ -1200,6 +1200,22 @@ details[open] > .deploy-toggle .deploy-chevron,
   margin-top: 13px;
 }
 
+.reco-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.reco-switch .switch-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
 .reco-meta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
