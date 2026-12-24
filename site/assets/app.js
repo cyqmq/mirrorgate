@@ -705,7 +705,7 @@
       : "尚未在本地探测（点击下方「本地测速」）";
     const reasonText = measured
       ? "在你的网络下实测最快（" + localSummary(freshLocal) + "）。"
-      : "按站点基线预估（作者网络），未实测你的网络；点「本地测速」用你的网络重排。"
+      : "按站点基线预估，未实测你的网络；点「本地测速」用你的网络重排。"
         + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。");
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
 
