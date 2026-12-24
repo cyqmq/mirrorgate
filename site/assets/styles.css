@@ -954,6 +954,72 @@ details[open] .deploy-chevron {
 
 /* ---------- Recommendation ---------- */
 
+.rank-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-top: 18px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.rank-source[hidden] {
+  display: none;
+}
+
+.rank-source-tag {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--ink-2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rank-source-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.rank-source.is-local {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.rank-source.is-local .rank-source-tag {
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+}
+
+.rank-source.is-probing {
+  border-color: var(--info-soft);
+  background: var(--info-soft);
+}
+
+.rank-source.is-probing .rank-source-tag {
+  border-color: var(--info-soft);
+  color: var(--info-ink);
+}
+
+.rank-source.is-expired {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+}
+
+.rank-source.is-expired .rank-source-tag {
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+
 .reco-area {
   margin-top: 20px;
 }
@@ -1322,25 +1388,6 @@ details[open] .deploy-chevron {
 
 .default-probe {
   margin-top: 16px;
-}
-
-.probe-range {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.probe-range select {
-  font: inherit;
-  font-size: 0.75rem;
-  padding: 3px 6px;
-  border: 1px solid var(--border, #d9d9d9);
-  border-radius: 6px;
-  background: var(--bg, #fff);
-  color: var(--ink, #222);
 }
 
 #probe-progress {

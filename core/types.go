@@ -61,11 +61,12 @@ var (
 	ErrConflict         = errors.New("conflict")
 )
 
-// Default endpoints used for synthetic probes. Both are immutable or stable
-// GitHub resources that every general-purpose mirror should be able to proxy.
+// Fixed probe samples committed in this repository (samples/). Browser
+// probing and baseline probes reuse the same tiny latency file and 512 KiB
+// speed file through each mirror, instead of the pasted link's path.
 const (
-	DefaultLatencyProbeURL = "https://github.com/octocat/Hello-World/raw/master/README"
-	DefaultSpeedProbeURL   = "https://github.com/git/git/archive/refs/tags/v2.43.0.zip"
+	DefaultLatencyProbeURL = "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-latency.txt"
+	DefaultSpeedProbeURL   = "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-speed.bin"
 )
 
 // Default tuning values.

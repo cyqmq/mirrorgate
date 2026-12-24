@@ -348,6 +348,48 @@ test("rank: offline mirrors and unsupported kinds are skipped", () => {
   assert.equal(none.usableCount, 0);
 });
 
+test("rank: one-click probe mode gates local overrides; expired local falls back to baseline", () => {
+  const now = 1_700_000_000_000;
+  const a = mirror("a", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 60, speedOk: true, speedBps: 8e6, reliability: 1 } });
+  const b = mirror("b", { priority: 70, baseline: { status: "ok", latencyOk: true, latencyMs: 300, speedOk: true, speedBps: 1e6, reliability: 1 } });
+  const probes = {
+    a: { id: "a", at: now - 2000, reachable: false, ok: false },
+    b: { id: "b", at: now - 2000, reachable: true, ok: true, latencyMs: 40, speedBps: 30e6, canSpeed: true, canRead: true },
+  };
+
+  // Default: baseline-first when the caller disables local overrides.
+  const baseline = core.rankCandidates(baseInput({ mirrors: [a, b], probes, now, useLocal: false }));
+  assert.equal(baseline.recommended.mirror.id, "a");
+  assert.equal(baseline.localUsedCount, 0);
+  assert.equal(baseline.sourceMode, "baseline");
+  assert.ok(baseline.items.every((x) => x.localUsed === false && x.latencySource === "baseline"));
+
+  // Local mode with fresh probes: b's own-network measurement overturns baseline.
+  const local = core.rankCandidates(baseInput({ mirrors: [a, b], probes, now, useLocal: true }));
+  assert.equal(local.recommended.mirror.id, "b");
+  assert.equal(local.localUsedCount, 2);
+  assert.equal(local.sourceMode, "local");
+  const la = local.items.find((x) => x.mirror.id === "a");
+  const lb = local.items.find((x) => x.mirror.id === "b");
+  assert.equal(la.usable, false);
+  assert.equal(la.health, "failed");
+  assert.equal(la.latencyMs, 0);
+  assert.equal(lb.latencySource, "local");
+  assert.equal(lb.speedSource, "local");
+
+  // Once every local probe is stale, the same call falls back to baseline.
+  const expired = core.rankCandidates(baseInput({
+    mirrors: [a, b], now, useLocal: true,
+    probes: {
+      a: { ...probes.a, at: now - core.LOCAL_TTL_MS - 1 },
+      b: { ...probes.b, at: now - core.LOCAL_TTL_MS - 1 },
+    },
+  }));
+  assert.equal(expired.recommended.mirror.id, "a");
+  assert.equal(expired.localUsedCount, 0);
+  assert.equal(expired.sourceMode, "baseline");
+});
+
 test("rank: fresh local probes override baselines; throttled, unreachable and speed results behave", () => {
   const now = 1_700_000_000_000;
   const a = mirror("a", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 60, speedOk: true, speedBps: 8e6, reliability: 1 } });

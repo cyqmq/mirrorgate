@@ -511,6 +511,9 @@
     const probes = input.probes || {};
     const now = typeof input.now === "number" ? input.now : Date.now();
     const ttlMs = input.localTtlMs == null ? LOCAL_TTL_MS : input.localTtlMs;
+    // Ranking is baseline-first by default; the caller (or a test) may force
+    // baseline order with useLocal:false even while fresh local probes exist.
+    const useLocal = input.useLocal !== false;
     const effectiveStrategy = resolveStrategy(input.strategy, info.kind);
     const w = WEIGHTS[effectiveStrategy];
 
@@ -529,7 +532,7 @@
       let { baseStatus, rel, lat, speed } = n;
       let health = baseStatus;
       let localUsed = false;
-      let local = freshProbe(probes, m.id, now, ttlMs);
+      let local = useLocal ? freshProbe(probes, m.id, now, ttlMs) : null;
       let latencySource = lat > 0 ? "baseline" : "";
       let speedSource = speed > 0 ? "baseline" : "";
 
@@ -626,6 +629,7 @@
     });
 
     const recommended = rows.find((r) => r.usable) || null;
+    const localUsedCount = rows.filter((r) => r.localUsed).length;
     const direct = input.direct || null;
     return {
       effectiveStrategy: effectiveStrategy,
@@ -634,6 +638,8 @@
       items: rows,
       recommended: recommended,
       usableCount: rows.filter((r) => r.usable).length,
+      localUsedCount: localUsedCount,
+      sourceMode: localUsedCount > 0 ? "local" : "baseline",
       direct: direct ? { id: DIRECT_ID, name: direct.name || "GitHub 直连", url: info.full, baseline: direct.baseline || null } : null,
     };
   }

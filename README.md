@@ -259,13 +259,13 @@ MirrorGate 同时提供一个**公开路由控制台**（`site/`）与一个 **`
 | 功能 | 说明 |
 | --- | --- |
 | 粘贴解析 | 识别 `github.com` / `raw.githubusercontent.com` / `gist` / `codeload` / `api` 等主机与 URL 类型（release / archive / raw / git / web / gist / codeload / api / other） |
-| 候选排序 | 按内置基线评分排序；`release`/`archive`/`codeload` 用速度权重，其余用延迟权重；浏览器内再做一次本地探测修正 |
+| 候选排序 | 默认按站点基线评分排序；`release`/`archive`/`codeload` 用速度权重，其余用延迟权重。用户点击「一键测速」后改用本机实测结果重排（15 分钟内有效），过期自动回落基线 |
 | 推荐卡片 | 默认给出 **go. 自动路由链接**（`go.<域名>/owner/repo?via=auto`，每次访问重新解析到当前最佳镜像；浏览器走测速页、CLI 立即 302），可切回具体镜像 URL；另含 `curl`/`git clone` 命令与直连对照 |
 | 候选列表 | 每个候选的实测延迟/吞吐/健康/来源/状态，以及“不可用/熔断/不支持”原因 |
-| 本地探测 | 打开页面自动按你的网络实测 Top 8（并发 4、256 KiB 速度采样），结果缓存 15 分钟、限流镜像冷却 10 分钟；「一键测速（全部）」手动扩展到全部候选；`saveData`/`2g` 连接跳过速度采样 |
+| 一键测速 | 仅在用户点击后触发（打开页面不自动探测）：用仓库 `samples/` 中的固定样本，由浏览器并发 4 对全部在线镜像逐个实测（每个最多采样 256 KiB 速度样本 + 1 次延迟请求），可显示进度/取消；结果只存本机 15 分钟、过期自动回落站点基线，限流镜像冷却 10 分钟；`saveData`/`2g`/`3g` 连接跳过速度采样。页面状态条会标明当前排序来自基线、本机实测还是已过期回落 |
 | 镜像目录 | 展示全部镜像、基线时间戳与过期警告（>24h 黄色、>72h 红色） |
 
-数据快照为 `site/data/mirrors.json`（含 `probeUrls`、`direct`、`sources` 归属）；`edge/src/mirrors.generated.js` 是同一次生成的、供 Worker 使用的紧凑排序副本。二者都**不应手改**，由 [`cmd/sitegen`](cmd/sitegen/main.go) 生成：
+数据快照为 `site/data/mirrors.json`（含 `probeUrls`、`direct`、`sources` 归属）；`edge/src/mirrors.generated.js` 是同一次生成的、供 Worker 使用的紧凑排序副本。`probeUrls` 指向本仓库 `samples/probe-latency.txt` 与 `samples/probe-speed.bin`（与 `core/types.go` 的 `DefaultLatencyProbeURL` / `DefaultSpeedProbeURL` 一致）。快照与 Worker 副本都**不应手改**，由 [`cmd/sitegen`](cmd/sitegen/main.go) 生成：
 
 ```powershell
 # 用已提交的 hiwiki 快照重新生成（离线、可复现、不探测）
@@ -303,7 +303,7 @@ npx wrangler deploy            # 需要 Cloudflare 账号与 token
 
 > Worker 免费额度按官方文档约为 10 万请求/天、10 ms CPU、50 个子请求/连接（**账户内所有 Worker 共享**）。本 Worker 只做字符串解析与 302：CPU 仅几微秒、0 个子请求、0 KV，额度瓶颈是**请求数**而非 CPU。因此成功的 302 用 `Cache-Control: public, max-age=300` 让**浏览器**缓存 5 分钟，同一 `go.<域名>/<路径>?via=...` 的重复点击不占用 Worker 调用。实测表明 Cloudflare **不会 CDN 缓存顶层 Worker 响应**（即使给 zone 配 Cache Everything 规则，该路由也始终无 `cf-cache-status`，而静态资源有 `HIT`），Cache API 也无济于事（命中前仍会调用 Worker）；所以 `go.<域名>` 每次重定向都会计一次 Worker 调用，但量级很小、且 10 万/天的预算对个人项目很宽裕。WASM 对节省额度无益（CPU 本就趋零、无法减少请求数），不必引入。**不要**把 Worker 当作大文件 CDN（Range/重定向/滥用风险）。
 
-**按访客测速的 `go.` 短链（浏览器自动模式）**：当浏览器（带 `Mozilla/` UA）不带 `via` 访问 `go.<域名>/<路径>` 时，Worker 返回一个**内联测速页**（无外部资源、`CSP: connect-src https:`），页面对**该访客自己的浏览器**并发 4、每镜像最多 4.5 秒、最多 8 个候选做延迟探测，按实测最快者客户端 302 跳转，并把最佳线路写入 **localStorage（15 分钟 TTL，键按目标 URL）**——同链接的重复访问既不重新测速、也不重新调用 Worker（页面本身被浏览器缓存 5 分钟）。`curl`/`wget` 等非浏览器 UA、`?probe=0`、`HEAD` 以及带 `via` 的请求始终返回**纯 302**，命令行与自动化零影响。Worker 在生成页面时预先用 `mirrorURL()` 算好每个候选的完整 URL 并注入，页面无需复制解析逻辑，也不存任何 IP。候选数（1–8）与每镜像超时（1000–8000ms）可通过 `?probeN=`、`?probeTimeout=` 调节（越界自动截断）。控制台生成的短链上有一个**「探测页模式」开关**：开启后复制/生成的链接不带 `via` 而带 `via=auto&probeN=…&probeTimeout=…`，让接收者在自己的网络里选线；旁边的「候选/超时」下拉可调整这两个值。控制台还有**「智能路由」按钮**：解析输入后按你浏览器的实测（复用 15 分钟缓存、跳过限流冷却）排序，直接跳到得分最高的镜像，无可达镜像时回退 GitHub 直连。
+**按访客测速的 `go.` 短链（浏览器自动模式）**：当浏览器（带 `Mozilla/` UA）不带 `via` 访问 `go.<域名>/<路径>` 时，Worker 返回一个**内联测速页**（无外部资源、`CSP: connect-src https:`），页面对**该访客自己的浏览器**并发 4、每镜像最多 4.5 秒、最多 8 个候选做延迟探测，按实测最快者客户端 302 跳转，并把最佳线路写入 **localStorage（15 分钟 TTL，键按目标 URL）**——同链接的重复访问既不重新测速、也不重新调用 Worker（页面本身被浏览器缓存 5 分钟）。`curl`/`wget` 等非浏览器 UA、`?probe=0`、`HEAD` 以及带 `via` 的请求始终返回**纯 302**，命令行与自动化零影响。Worker 在生成页面时预先用 `mirrorURL()` 算好每个候选的完整 URL 并注入，页面无需复制解析逻辑，也不存任何 IP。候选数（1–8）与每镜像超时（1000–8000ms）可通过 `?probeN=`、`?probeTimeout=` 调节（越界自动截断）。控制台生成的短链上有一个**「探测页模式」开关**：开启后复制/生成的链接不带 `via` 而带 `via=auto&probeN=…&probeTimeout=…`，让接收者在自己的网络里选线；旁边的「候选/超时」下拉可调整这两个值。控制台还有**「智能路由」按钮**：解析输入后用仓库固定样本对全部可用镜像做本机实测（复用 15 分钟缓存、跳过限流冷却），按本机结果排序后直接跳到得分最高的镜像，无可达镜像时回退 GitHub 直连；「一键测速」则立即对全部可用镜像做同样的本机实测并重排页面，结果 15 分钟内有效、过期自动回落站点基线。
 
 ### 双宿主与域名
 
@@ -470,8 +470,8 @@ scripts/build-mobile.sh --ios      # macOS 上额外生成 dist/ios/Mirrorgate.x
   "userAgent": "",
   "probe": {
     "mode": "latency",
-    "latencyUrl": "https://github.com/octocat/Hello-World/raw/master/README",
-    "speedUrl": "https://github.com/git/git/archive/refs/tags/v2.43.0.zip",
+    "latencyUrl": "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-latency.txt",
+    "speedUrl": "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-speed.bin",
     "bytes": 524288,
     "timeoutMs": 8000,
     "concurrency": 6,

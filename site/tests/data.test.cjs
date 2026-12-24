@@ -42,11 +42,32 @@ test("site data: top-level shape, probe URLs and direct baseline", () => {
     const raw = data.probeUrls[key];
     const parsed = core.parseGitHubInput(raw);
     assert.equal(parsed.ok, true, "probeUrls." + key + " must parse: " + raw);
-    assert.equal(parsed.info.kind, key === "latency" ? "raw" : "archive", "probeUrls." + key + " kind");
-    // Small probe budget: latency hits a README, speed hits a tag archive.
-    assert.ok(parsed.info.owner && parsed.info.repo);
+    assert.equal(parsed.info.kind, "raw", "probeUrls." + key + " kind (fixed repository sample)");
+    assert.equal(parsed.info.owner, "cyqmq");
+    assert.equal(parsed.info.repo, "mirrorgate");
+    assert.equal(parsed.info.ref, "main");
   }
-  assert.match(data.probeUrls.speed, /\/archive\//);
+  assert.equal(
+    data.probeUrls.latency,
+    "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-latency.txt"
+  );
+  assert.equal(
+    data.probeUrls.speed,
+    "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-speed.bin"
+  );
+
+  // Fixed samples live in the repository (samples/), not in the deployed site/.
+  const latencyFile = path.join(ROOT, "samples", "probe-latency.txt");
+  const speedFile = path.join(ROOT, "samples", "probe-speed.bin");
+  const latencyStat = fs.statSync(latencyFile);
+  const speedStat = fs.statSync(speedFile);
+  assert.ok(latencyStat.size > 0 && latencyStat.size < 4096, "latency sample should be tiny");
+  assert.ok(speedStat.size >= 256 * 1024, "speed sample must cover the 256 KiB range probe");
+
+  // core/types.go holds the same defaults so cmd/sitegen reproduces probeUrls.
+  const goTypes = fs.readFileSync(path.join(ROOT, "core", "types.go"), "utf8");
+  assert.ok(goTypes.includes('DefaultLatencyProbeURL = "' + data.probeUrls.latency + '"'));
+  assert.ok(goTypes.includes('DefaultSpeedProbeURL   = "' + data.probeUrls.speed + '"'));
 
   assert.ok(data.direct && data.direct.id === "direct");
   assert.ok(data.direct.baseline && VALID_STATUS.has(data.direct.baseline.status));
@@ -144,6 +165,16 @@ test("site data: every declared kind renders a syntactically valid https URL for
       const info = core.parseGitHubInput(SAMPLE_URLS[kind]).info;
       assert.equal(core.mirrorURL(m, info), null, m.id + " must not render undeclared kind " + kind);
     }
+  }
+});
+
+test("site data: every online mirror can route at least one fixed probe sample", () => {
+  const data = loadData();
+  const samples = ["latency", "speed"].map((k) => core.parseGitHubInput(data.probeUrls[k]).info);
+  for (const m of data.mirrors) {
+    if (m.offlineSince) continue;
+    const routable = samples.filter((info) => core.mirrorURL(m, info));
+    assert.ok(routable.length > 0, m.id + " cannot route the fixed latency/speed samples");
   }
 });
 

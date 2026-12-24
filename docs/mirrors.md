@@ -97,11 +97,11 @@
 
 ### 2.4 探测与路由类型的关系
 
-- 延迟探测目标（默认 `https://github.com/octocat/Hello-World/raw/master/README`）是 `raw` kind，因此只支持 release/archive 的镜像无法探测延迟，会在延迟路由中作为“无探测数据/不支持”处理；
-- 速度探测目标（默认 `git/git` tag 归档）是 `archive` kind；
-- 速度探测时若镜像不能处理 archive 但能处理 raw，探测结果标记 `fallback`（回退为延迟探测），只写入延迟指标；
+- 延迟探测目标（默认 `https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-latency.txt`，仓库内固定样本）是 `raw` kind；
+- 速度探测目标（默认 `https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-speed.bin`，512 KiB 固定样本）同样是 `raw` kind；
+- 速度探测时若镜像不能处理 `raw` 则回退到延迟探测，只写入延迟指标；
 - 两者都无法处理的镜像探测结果标记 `skipped`，不更新健康度；
-- 由于探测 URL 属于固定 GitHub 资源，前缀式镜像一般天然支持两者。
+- 由于探测 URL 是固定 GitHub 资源，前缀式镜像一般天然支持两者。控制台「一键测速」复用同一组 `probeUrls`，不再对粘贴链接的路径做测速。
 
 ## 3. 导入格式
 
