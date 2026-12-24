@@ -70,7 +70,11 @@ test("site data: top-level shape, probe URLs and direct baseline", () => {
   assert.ok(goTypes.includes('DefaultSpeedProbeURL   = "' + data.probeUrls.speed + '"'));
 
   assert.ok(data.direct && data.direct.id === "direct");
-  assert.ok(data.direct.baseline && VALID_STATUS.has(data.direct.baseline.status));
+  // direct.baseline is live probe data; a probe-free reproducible build may not
+  // carry it. Validate it only when present.
+  if (data.direct.baseline) {
+    assert.ok(VALID_STATUS.has(data.direct.baseline.status));
+  }
 });
 
 test("site data: every mirror is well-formed and safe to route through", () => {
@@ -121,9 +125,14 @@ test("site data: every mirror is well-formed and safe to route through", () => {
       }
       if (b.status === "ok") {
         assert.equal(b.latencyOk, true, m.id + " ok baseline needs latencyOk");
-        assert.equal(b.speedOk, true, m.id + " ok baseline needs speedOk");
-        assert.ok(b.speedBps > 0, m.id + " ok baseline needs speedBps");
         assert.ok(b.latencyMs > 0, m.id + " ok baseline needs latencyMs");
+        // Speed is measured on a separate hourly pass, so a latency-first
+        // baseline (the monitor station) may not carry a speed sample yet.
+        // Validate speed only when the source actually reports it.
+        if (b.speedBps !== undefined) {
+          assert.equal(b.speedOk, true, m.id + " ok baseline with speed needs speedOk");
+          assert.ok(b.speedBps > 0, m.id + " ok baseline with speed needs speedBps");
+        }
       }
       if (b.status === "degraded") {
         // Either latency or speed succeeded; a partial probe must say why.

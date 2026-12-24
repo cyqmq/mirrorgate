@@ -55,19 +55,13 @@
         "verified-2026-12"
       ],
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:34:05.389Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 373,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 109307.9,
-        "speedStatus": 200,
-        "probes": 13,
+        "latencyMs": 167,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -215,9 +209,7 @@
             "status": 200,
             "ms": 518
           }
-        },
-        "failStreak": 0,
-        "healthScore": 81
+        }
       }
     },
     {
@@ -247,19 +239,13 @@
       ],
       "network": "Cloudflare",
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:33:44.247Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1121.5,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 3134571.43,
-        "speedStatus": 200,
-        "probes": 12,
+        "latencyMs": 169,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -385,9 +371,7 @@
             "status": 200,
             "ms": 319
           }
-        },
-        "failStreak": 0,
-        "healthScore": 97
+        }
       },
       "hiwiki": {
         "key": "gh-proxy.com",
@@ -426,19 +410,13 @@
         "archive"
       ],
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:34:14.849Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1024,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 68959.89,
-        "speedStatus": 200,
-        "probes": 14,
+        "latencyMs": 525,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -586,9 +564,7 @@
             "status": 200,
             "ms": 4820
           }
-        },
-        "failStreak": 0,
-        "healthScore": 80
+        }
       },
       "hiwiki": {
         "key": "ghproxy.net",
@@ -625,11 +601,12 @@
       ],
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "failed",
+        "latencyOk": false,
         "latencyMs": 5,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       }
     },
     {
@@ -658,11 +635,12 @@
       ],
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "failed",
+        "latencyOk": false,
         "latencyMs": 184,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       }
     },
     {
@@ -685,11 +663,12 @@
       ],
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "failed",
+        "latencyOk": false,
         "latencyMs": 377,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       }
     },
     {
@@ -716,21 +695,13 @@
         "prefix"
       ],
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:33:27.562Z",
-        "status": "failed",
+        "source": "monitor",
         "ok": false,
+        "status": "failed",
         "latencyOk": false,
         "latencyMs": 402,
-        "latencyStatus": 0,
-        "speedBps": 0,
-        "probes": 0,
         "reliability": 0,
-        "precheckFails": 0,
-        "failStreak": 1,
-        "retestAfter": "2026-12-31T16:33:27.562Z",
-        "healthScore": 0,
-        "note": "源站不可达（CF 预检失败）",
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {},
         "globalping": {
           "probes": 0,
@@ -766,13 +737,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 223,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "git.yylx.win",
@@ -807,13 +777,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 1202,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.monlor.com",
@@ -847,19 +816,13 @@
       ],
       "network": "Cloudflare",
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:34:45.851Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 475,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 1168319.44,
-        "speedStatus": 200,
-        "probes": 13,
+        "latencyMs": 50,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 1,
@@ -1007,9 +970,7 @@
             "status": 200,
             "ms": 426
           }
-        },
-        "failStreak": 0,
-        "healthScore": 92
+        }
       },
       "hiwiki": {
         "key": "fastgit.cc",
@@ -1041,19 +1002,13 @@
         "hiwiki"
       ],
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:35:36.545Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 557,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 2285625,
-        "speedStatus": 200,
-        "probes": 13,
+        "latencyMs": 1070,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1201,9 +1156,7 @@
             "status": 200,
             "ms": 2691
           }
-        },
-        "failStreak": 0,
-        "healthScore": 100
+        }
       },
       "hiwiki": {
         "key": "getgit.love8yun.eu.org",
@@ -1237,13 +1190,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 1044,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "777.z321.cc.cd",
@@ -1277,19 +1229,13 @@
       ],
       "network": "Cloudflare",
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:34:29.256Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 454,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 83135.98,
-        "speedStatus": 200,
-        "probes": 14,
+        "latencyMs": 1039,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1437,9 +1383,7 @@
             "status": 200,
             "ms": 3858
           }
-        },
-        "failStreak": 0,
-        "healthScore": 81
+        }
       },
       "hiwiki": {
         "key": "cdn.akaere.online",
@@ -1473,19 +1417,13 @@
       ],
       "network": "Cloudflare",
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:36:03.080Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 620,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 190468.75,
-        "speedStatus": 200,
-        "probes": 15,
+        "latencyMs": 250,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1633,9 +1571,7 @@
             "status": 200,
             "ms": 2218
           }
-        },
-        "failStreak": 0,
-        "healthScore": 82
+        }
       },
       "hiwiki": {
         "key": "gh.acmsz.top",
@@ -1669,11 +1605,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "throttled",
+        "latencyOk": false,
         "latencyMs": 14,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "down.mxw.xx.kg",
@@ -1707,13 +1644,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 39,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "tvv.tw",
@@ -1748,11 +1684,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "throttled",
+        "latencyOk": false,
         "latencyMs": 536,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.ddlc.top",
@@ -1787,13 +1724,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 30,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "g.z321.cc.cd",
@@ -1828,11 +1764,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "throttled",
+        "latencyOk": false,
         "latencyMs": 211,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.idayer.com",
@@ -1866,13 +1803,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 44,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "api.gitproxy.dev",
@@ -1906,19 +1842,13 @@
       ],
       "network": "Cloudflare",
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:35:53.195Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 664.5,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 2220321.43,
-        "speedStatus": 200,
-        "probes": 14,
+        "latencyMs": 248,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2066,9 +1996,7 @@
             "status": 200,
             "ms": 3854
           }
-        },
-        "failStreak": 0,
-        "healthScore": 100
+        }
       },
       "hiwiki": {
         "key": "gh.07150721.xyz",
@@ -2103,13 +2031,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 223,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "cdn.gh-proxy.com",
@@ -2144,13 +2071,12 @@
       "network": "Google Cloud",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 321,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.noki.icu",
@@ -2185,13 +2111,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 225,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "xsadwsd.kdns.fr",
@@ -2226,11 +2151,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": false,
         "status": "throttled",
+        "latencyOk": false,
         "latencyMs": 214,
-        "precheckFails": 0
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "ghfile.geekertao.top",
@@ -2265,13 +2191,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 258,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.sixyin.com",
@@ -2306,13 +2231,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 314,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "github.tbap.top",
@@ -2347,13 +2271,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 186,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.dpik.top",
@@ -2387,19 +2310,13 @@
       ],
       "network": "Cloudflare",
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:35:02.930Z",
-        "status": "ok",
-        "ok": true,
-        "latencyOk": true,
-        "latencyMs": 342,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 71163.33,
-        "speedStatus": 200,
-        "probes": 13,
-        "reliability": 1,
-        "precheckFails": 0,
+        "source": "monitor",
+        "ok": false,
+        "status": "throttled",
+        "latencyOk": false,
+        "latencyMs": 358,
+        "reliability": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2547,9 +2464,7 @@
             "status": 200,
             "ms": 2819
           }
-        },
-        "failStreak": 0,
-        "healthScore": 81
+        }
       },
       "hiwiki": {
         "key": "free.cn.eu.org",
@@ -2584,13 +2499,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 46,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gg.z321.cc.cd",
@@ -2625,13 +2539,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 108,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "github.ednovas.xyz",
@@ -2666,13 +2579,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 695,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "git.669966.xyz",
@@ -2705,19 +2617,13 @@
         "hiwiki"
       ],
       "baseline": {
-        "source": "globalping",
-        "checkedAt": "2026-12-24T16:35:19.906Z",
-        "status": "ok",
+        "source": "monitor",
         "ok": true,
+        "status": "ok",
         "latencyOk": true,
-        "latencyMs": 1794,
-        "latencyStatus": 200,
-        "speedOk": true,
-        "speedBps": 18285000,
-        "speedStatus": 200,
-        "probes": 13,
+        "latencyMs": 657,
         "reliability": 1,
-        "precheckFails": 0,
+        "checkedAt": "2026-12-24T16:00:28.723Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2865,9 +2771,7 @@
             "status": 200,
             "ms": 2949
           }
-        },
-        "failStreak": 0,
-        "healthScore": 87
+        }
       },
       "hiwiki": {
         "key": "g.blfrp.cn",
@@ -2901,13 +2805,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 899,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "ghproxy.felicity.land",
@@ -2942,13 +2845,12 @@
       "network": "Tencent Cloud",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 1166,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "github.chenc.dev",
@@ -2981,13 +2883,12 @@
       ],
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 401,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "github.cnxiaobai.com",
@@ -3021,13 +2922,12 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 784,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gitproxy.127731.xyz",
@@ -3061,13 +2961,12 @@
       ],
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 568,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "ghproxy.monkeyray.net",
@@ -3099,13 +2998,12 @@
       ],
       "baseline": {
         "source": "monitor",
-        "checkedAt": "2026-12-24T16:00:28.723Z",
         "ok": true,
         "status": "ok",
         "latencyOk": true,
         "latencyMs": 1429,
         "reliability": 1,
-        "precheckFails": 0
+        "checkedAt": "2026-12-24T16:00:28.723Z"
       },
       "hiwiki": {
         "key": "gh.nxnow.top",

@@ -78,6 +78,13 @@ jobs:
           # inside the hourly slot so the cron never stalls on an overlap.
           node scripts/globalping-baseline.mjs --limit 10 --gh-precheck
 
+      - name: Overlay monitor baseline (authoritative)
+        # The monitor station is the operator's chosen baseline source (5-minute
+        # cadence on the same fixed samples). Overlay source="monitor" over the
+        # freshly measured Globalping baselines, preserving the per-region
+        # breakdown for the console/routing.
+        run: node scripts/apply-monitor-baseline.mjs
+
       - name: Commit data snapshot
         run: |
           git config user.name "mirrorgate-bot"
