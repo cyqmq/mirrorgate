@@ -237,51 +237,59 @@ function buildLocations(intl) {
 }
 
 // Aggregate one Globalping http measurement into per-region + national metrics.
-// Each probe result carries probe.location.city, which we map to a region.
+// Each probe result carries its location FLATTENED onto result.probe (per the
+// OpenAPI MeasurementResultItem: probe = allOf[ProbeLocation, {tags,resolvers}]),
+// so the city is result.probe.city — there is NO probe.location sub-object
+// (verified against the API: probe = {continent,region,country,state,city,asn,...}).
+//
 // Speed is a rough proxy from the response-body download timing, because
 // Globalping cannot measure download throughput; the visitor's own 256KB
 // browser probe remains the authoritative speed.
 //
-// Globalping's Acceptable Use Policy caps a single http measurement at 2 MB
-// (2,097,152 bytes) of response body: the probe downloads up to that much and
-// timings.download is the time to fetch the sampled range. rawBody is only
-// returned truncated to 10,000 characters (verified), so its length is NOT the
-// byte count — the sampled bytes are the 2 MB AUP cap (our probe URL is a
-// multi-MB zip, so the cap is always reached).
-const SPEED_BODY_BYTES = 2097152;   // 2 MB AUP sampling cap
-const SPEED_MIN_DL_MS = 10;         // below 10 ms (2 MB in 10 ms = 200 MB/s) is noise
+// The probe downloads AT MOST DOWNLOAD_LIMIT = 10,000 bytes of the response body
+// (jsdelivr/globalping-probe src/command/handlers/http/undici.ts: onHttpData
+// accumulates rawBody up to 10,000 chars, sets truncated, then handleSuccess()
+// records timings.download). rawBody is exactly the sampled body (the API also
+// returns it truncated to 10,000 chars), so its byte length is the real
+// downloaded size — not a fixed constant, and certainly not the 2 MB AUP cap (a
+// ceiling the probe never reaches; our multi-MB zip URL always yields a
+// truncated 10 KB sample). Per-probe throughput = real bytes / (download ms/1000).
+const SPEED_MIN_DL_MS = 1;   // sub-1 ms fetch of a ~10 KB body is timing noise
 function aggregateRegions(results) {
   const buckets = {};
-  const nat = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], dls: [] };
+  const nat = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], speeds: [] };
   for (const r of results || []) {
     const res = r && r.result;
     if (!res || !res.statusCode) continue;
-    const city = r.probe && r.probe.location && r.probe.location.city;
+    // Location fields are on probe directly (probe.city); keep the nested
+    // probe.location.city fallback in case the API shape ever changes back.
+    const city = r.probe && (r.probe.city || (r.probe.location && r.probe.location.city));
     const region = regionForProbeCity(city) || null;
     const code = res.statusCode;
     const isOk = code >= 200 && code < 300;
     const fb = isOk ? ((res.timings && res.timings.firstByte) || 0) : 0;
     const dl = isOk ? ((res.timings && res.timings.download) || 0) : 0;
+    const bytes = isOk && res.rawBody ? Buffer.byteLength(res.rawBody) : 0;
+    const spd = bytes > 0 && dl >= SPEED_MIN_DL_MS ? bytes / (dl / 1000) : 0;
     nat.probes++;
     if (isOk) nat.ok++;
     else if (code === 429 || code === 403) nat.throttled++;
     else nat.failed++;
     if (isOk && fb > 0) nat.lats.push(fb);
-    if (isOk && dl >= SPEED_MIN_DL_MS) nat.dls.push(dl);
+    if (spd > 0) nat.speeds.push(spd);
     if (region) {
-      const g = buckets[region] || (buckets[region] = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], dls: [] });
+      const g = buckets[region] || (buckets[region] = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], speeds: [] });
       g.probes++;
       if (isOk) g.ok++;
       else if (code === 429 || code === 403) g.throttled++;
       else g.failed++;
       if (isOk && fb > 0) g.lats.push(fb);
-      if (isOk && dl >= SPEED_MIN_DL_MS) g.dls.push(dl);
+      if (spd > 0) g.speeds.push(spd);
     }
   }
   const summarize = (g) => {
     const latMs = median(g.lats);
-    const speedMs = median(g.dls);
-    const speedBps = speedMs > 0 ? SPEED_BODY_BYTES / (speedMs / 1000) : 0;
+    const speedBps = median(g.speeds);
     return {
       probes: g.probes,
       ok: g.ok,
@@ -474,7 +482,6 @@ function applyPrecheckFailed(m, p) {
 
 // Apply a completed Globalping measurement to a mirror's baseline.
 function applyMeasured(m, p, agg) {
-  const prev = m.baseline || {};
   const st = statusFrom(agg.national);
   const regions = {};
   for (const k of Object.keys(agg.regions)) regions[k] = roundRegion(agg.regions[k]);
@@ -486,9 +493,9 @@ function applyMeasured(m, p, agg) {
     latencyOk: agg.national.latencyOk,
     latencyMs: Math.round(agg.national.latencyMs * 100) / 100,
     latencyStatus: 200,
-    speedOk: prev.speedOk,
-    speedBps: prev.speedBps || 0,
-    speedStatus: prev.speedStatus,
+    speedOk: agg.national.speedOk,
+    speedBps: Math.round(agg.national.speedBps * 100) / 100,
+    speedStatus: agg.national.speedOk ? 200 : 0,
     probes: agg.national.probes,
     reliability: Math.round(agg.national.reliability * 100) / 100,
     precheckFails: 0,
