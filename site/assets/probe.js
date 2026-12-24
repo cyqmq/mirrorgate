@@ -315,7 +315,9 @@
     if (!latency.ok) return result;
 
     if (options.allowSpeed === false) {
-      result.speedError = "省流/慢速网络下跳过速度采样";
+      result.speedError = typeof options.skipSpeedReason === "string" && options.skipSpeedReason
+        ? options.skipSpeedReason
+        : "省流/慢速网络下跳过速度采样";
       return result;
     }
     if (!speedURL) {

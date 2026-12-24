@@ -1459,6 +1459,31 @@ details[open] .deploy-chevron {
   gap: 6px 10px;
 }
 
+.probe-conn {
+  margin: 2px 0 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.71875rem;
+  line-height: 1.55;
+}
+
+.probe-force {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.71875rem;
+  cursor: pointer;
+}
+
+.probe-force input {
+  margin: 0;
+}
+
 #probe-clear {
   flex-shrink: 0;
   padding: 4px 8px;

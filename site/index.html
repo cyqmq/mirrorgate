@@ -10,11 +10,11 @@
   <meta name="theme-color" content="#0a1215" media="(prefers-color-scheme: dark)">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; base-uri 'self'; form-action 'none'">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-  <link rel="stylesheet" href="./assets/styles.css?v=b7f3c92">
-  <script defer src="./site-config.js?v=b7f3c92"></script>
-  <script defer src="./assets/core.js?v=b7f3c92"></script>
-  <script defer src="./assets/probe.js?v=b7f3c92"></script>
-  <script defer src="./assets/app.js?v=b7f3c92"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=e4c7a19">
+  <script defer src="./site-config.js?v=e4c7a19"></script>
+  <script defer src="./assets/core.js?v=e4c7a19"></script>
+  <script defer src="./assets/probe.js?v=e4c7a19"></script>
+  <script defer src="./assets/app.js?v=e4c7a19"></script>
 </head>
 <body>
   <a class="skip-link" href="#console">跳到路由台</a>
@@ -110,6 +110,11 @@
           </div>
           <div class="probe-line">
             <progress id="probe-progress" max="1" value="0" hidden></progress>
+            <div id="probe-conn" class="probe-conn" role="note" hidden></div>
+            <label class="probe-force" id="probe-force-wrap" hidden title="默认在浏览器省流模式或报告 2G/3G 时只测延迟；勾选后本次会强制采样全部可用镜像的速度样本（每个约 256 KB，合计最多约 10 MB）">
+              <input type="checkbox" id="probe-force-speed">
+              <span>仍要采样速度（全部镜像合计最多约 10 MB）</span>
+            </label>
             <div class="probe-status-row">
               <span id="probe-status" role="status" aria-live="polite" title="一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。"></span>
               <button type="button" class="btn btn-ghost btn-sm" id="probe-clear" hidden title="清除当前浏览器里保存的全部本机实测结果，恢复站点基线展示">
@@ -134,7 +139,7 @@
       <ul class="trust-row">
         <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>仅路由 GitHub 公开地址，拒绝内嵌凭据</li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不存储文件本体，不中转内容，不接触登录态</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span id="trust-probe">一键测速只在你点击后触发，用仓库固定样本实测全部可用镜像（当前 39 个，每个最多约 256 KB，合计最多约 10 MB；省流/慢速网络跳过速度采样时更少）</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span id="trust-probe">一键测速只在你点击后触发，用仓库固定样本实测全部可用镜像（当前 39 个，每个最多约 256 KB，合计最多约 10 MB；浏览器开启省流模式或报告 2G/3G 时跳过速度采样，流量更少）</span></li>
       </ul>
     </section>
 

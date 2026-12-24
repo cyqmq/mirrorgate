@@ -82,9 +82,40 @@
   }
 
   function connectionInfo() {
-    const c = navigator.connection || {};
-    const slowType = c.effectiveType === "slow-2g" || c.effectiveType === "2g" || c.effectiveType === "3g";
-    return { saveData: !!(c.saveData || slowType) };
+    const c = (typeof navigator !== "undefined" && (navigator.connection || navigator.mozConnection || navigator.webkitConnection)) || {};
+    const type = c.effectiveType || "";
+    const slowType = type === "slow-2g" || type === "2g" || type === "3g";
+    const saveData = c.saveData === true;
+    const details = [];
+    if (type) details.push("effectiveType=" + type);
+    if (typeof c.downlink === "number" && isFinite(c.downlink)) details.push("downlink=" + c.downlink + " Mbps");
+    if (typeof c.rtt === "number" && isFinite(c.rtt)) details.push("rtt=" + Math.round(c.rtt) + " ms");
+    if (typeof c.saveData === "boolean") details.push("saveData=" + c.saveData);
+    let reason = "";
+    if (saveData && slowType) reason = "浏览器省流模式已开启（saveData=true），且网络信息 API 报告 effectiveType=" + type;
+    else if (saveData) reason = "浏览器省流模式已开启（saveData=true）";
+    else if (slowType) reason = "浏览器网络信息 API 报告 effectiveType=" + type + "（按定义 2G/3G 视为慢速网络）";
+    return {
+      saveData: saveData,
+      slowType: slowType,
+      effectiveType: type,
+      skipSpeed: saveData || slowType,
+      reason: reason,
+      details: details.join(" · "),
+      apiAvailable: !!(type || typeof c.saveData === "boolean"),
+    };
+  }
+
+  function skipSpeedForRun() {
+    const conn = connectionInfo();
+    const forceEl = $("probe-force-speed");
+    const forced = !!(forceEl && forceEl.checked && conn.skipSpeed);
+    return {
+      conn: conn,
+      forced: forced,
+      skip: conn.skipSpeed && !forced,
+      reason: conn.reason + "，跳过速度采样",
+    };
   }
 
   function probeBudgetText(count) {
@@ -95,12 +126,17 @@
 
   function probeNoteText() {
     const count = state.data ? allProbeMirrors().length : 0;
+    const run = skipSpeedForRun();
     const total = count > 0
-      ? "；全部 " + count + " 个镜像合计最多" + probeBudgetText(count) + "（省流/慢速网络跳过速度采样时更少）"
+      ? "；全部 " + count + " 个镜像合计最多" + probeBudgetText(count) + "（浏览器省流模式或报告 2G/3G 时跳过速度采样，流量更少）"
       : "";
     return "一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求）" + total +
       "，不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" +
-      (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度，速度列按站点基线参考。" : "");
+      (run.conn.skipSpeed
+        ? " 当前浏览器报告：" + run.conn.reason + "；" + (run.skip
+            ? "本次只测延迟、不采样速度（速度列按站点基线参考；勾选「仍要采样速度」可强制采样）。"
+            : "已勾选「仍要采样速度」，本次会正常采样速度。")
+        : "");
   }
 
   function parseProbeSamples(data) {
@@ -703,7 +739,7 @@
     if (p.canSpeed && p.speedBps > 0) {
       parts.push("速度 " + core.formatSpeed(p.speedBps));
     } else if (p.latencyMs > 0) {
-      parts.push("已测延迟，跳过速度采样");
+      parts.push(p.speedError || "跳过速度采样");
     }
     return parts.join(" · ");
   }
@@ -1023,8 +1059,8 @@
     // speed request, or the mirror does not permit a browser speed read).
     // Do not label this "未测速": latency WAS measured locally. Show "仅延迟"
     // and explain in the tooltip that scoring falls back to the baseline speed.
-    const reason = p.speedError || "本机只测了延迟";
-    return '<span class="m-local is-muted" title="' + esc("本机未采样速度（" + reason + "）；速度对照与综合得分按站点基线参考") + '">仅延迟</span>';
+    const reason = p.speedError || "本机只测了延迟，跳过速度采样";
+    return '<span class="m-local is-muted" title="' + esc("本机未采样速度：" + reason + "；速度列对照与综合得分按站点基线参考") + '">仅延迟</span>';
   }
 
   function candHref(url) {
@@ -1195,10 +1231,28 @@
       clearBtn.hidden = Object.keys(state.probes || {}).length === 0;
       clearBtn.disabled = state.probing;
     }
+    const conn = connectionInfo();
+    const forceWrap = $("probe-force-wrap");
+    const forceInput = $("probe-force-speed");
+    if (forceWrap) forceWrap.hidden = !conn.skipSpeed;
+    if (forceInput) forceInput.disabled = state.probing;
+    const connEl = $("probe-conn");
+    if (connEl) {
+      if (conn.skipSpeed) {
+        connEl.hidden = false;
+        connEl.textContent = "当前浏览器判定跳过速度采样：" + conn.reason +
+          (conn.details ? "（API 返回值：" + conn.details + "）" : "") +
+          "。默认只测延迟、不采样速度；勾选「仍要采样速度」可强制采样（全部镜像合计最多" + probeBudgetText(poolCount) + "）。";
+        connEl.title = "判定来源：浏览器 Network Information API（navigator.connection）。仅当 saveData=true，或 effectiveType 为 slow-2g/2g/3g 时跳过速度采样；不是站点设置，也不是根据镜像延迟推断的。";
+      } else {
+        connEl.hidden = true;
+        connEl.textContent = "";
+      }
+    }
     const trustProbe = $("trust-probe");
     if (trustProbe && poolCount > 0) {
       trustProbe.textContent = "一键测速只在你点击后触发，用仓库固定样本实测全部可用镜像（当前 " + poolCount +
-        " 个，每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "；省流/慢速网络跳过速度采样时更少）";
+        " 个，每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "；浏览器开启省流模式或报告 2G/3G 时跳过速度采样，流量更少）";
     }
     if (progress) {
       if (state.probing) {
@@ -1426,7 +1480,8 @@
     // Remember the pre-probe recommendation so we can tell the user when their
     // own network overturns the baseline guess.
     const beforeRec = state.ranking && state.ranking.recommended ? state.ranking.recommended : null;
-    const saveData = connectionInfo().saveData;
+    const skipInfo = skipSpeedForRun();
+    const skipSpeed = skipInfo.skip;
     const queue = ids.slice();
     const mirrorsById = new Map(data.mirrors.map(function (m) { return [m.id, m]; }));
     let completed = 0, okCount = 0, speedCount = 0, throttledCount = 0, failCount = 0;
@@ -1444,7 +1499,11 @@
         }
         let result;
         try {
-          result = await probeLib.probeOne(mirror, data, core, { signal: signal, allowSpeed: !saveData });
+          result = await probeLib.probeOne(mirror, data, core, {
+            signal: signal,
+            allowSpeed: !skipSpeed,
+            skipSpeedReason: skipInfo.reason,
+          });
         } catch (err) {
           if (signal.aborted) return;
           result = probeLib.failureResult(mirror, err && err.message ? err.message : "探测失败");
@@ -1510,8 +1569,8 @@
     if (speedCount > 0) msg += "，其中可测速 " + speedCount + " 个";
     if (throttledCount > 0) msg += "，被限流 " + throttledCount + " 个（冷却 10 分钟）";
     if (failCount > 0) msg += "，不可达或失败 " + failCount + " 个";
-    if (saveData) {
-      msg += "。检测到省流/慢速网络，本次只测延迟、不采样速度；速度列与综合得分按站点基线参考，结果已写入镜像目录。";
+    if (skipSpeed) {
+      msg += "。检测到" + skipInfo.conn.reason + "，本次只测延迟、不采样速度；速度列与综合得分按站点基线参考，结果已写入镜像目录。";
     } else if (coverage.total > 0 && coverage.full) {
       msg += "。全部 " + coverage.total + " 个候选已按本机实测重排并更新镜像目录。";
     } else if (coverage.total > 0) {
@@ -1523,7 +1582,7 @@
     renderDirectory();
     if (source === "single") {
       const r = state.probes[ids[0]];
-      if (r) toast("本机测速：" + localSummary(r), r.ok ? "ok" : "error");
+      if (r) toast("本机测速：" + localSummary(r).replace(/^本机实测/, ""), r.ok ? "ok" : "error");
     }
   }
 

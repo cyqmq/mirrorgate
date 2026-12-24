@@ -218,6 +218,13 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(html.includes('id="trust-probe"') && html.includes("约 10 MB"));
   assert.ok(app.includes("clearLocalProbes") && app.includes('setAttribute("aria-label", open ? "关闭菜单" : "打开菜单")'));
   assert.ok(app.includes("未采样速度") && app.includes("仅延迟"));
+  // Speed-skip detection must be transparent: name the exact API signal and
+  // let the visitor override it explicitly, instead of silently saying
+  // "省流/慢速网络".
+  assert.ok(html.includes('id="probe-conn"') && html.includes('id="probe-force-speed"'));
+  assert.ok(app.includes("navigator.connection") && app.includes("effectiveType"));
+  assert.ok(app.includes("skipSpeedReason") && app.includes("仍要采样速度"));
+  assert.ok(!app.includes("检测到省流/慢速网络"));
   // Asset URLs are versioned so a revalidated HTML page cannot keep running
   // stale browser-cached JS/CSS after a deployment (same reason max-age=600
   // was removed from /assets/* in site/_headers).

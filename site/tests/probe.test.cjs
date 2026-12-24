@@ -373,6 +373,15 @@ test("probeOne: allowSpeed=false skips the speed request entirely", async () => 
   assert.equal(result.ok, true);
   assert.equal(result.canSpeed, false);
   assert.match(result.speedError, /跳过/);
+
+  const custom = await withFetch(async () => new Response(null, { status: 200 }),
+    async () => probeLib.probeOne(mirror, DATA, core, {
+      allowSpeed: false,
+      skipSpeedReason: "浏览器省流模式已开启（saveData=true），跳过速度采样",
+    }));
+  assert.equal(custom.canSpeed, false);
+  assert.match(custom.speedError, /saveData=true/);
+  assert.match(custom.speedError, /跳过速度采样/);
 });
 
 test("probeOne: mirrors that only support archives probe headers via the archive URL", async () => {
