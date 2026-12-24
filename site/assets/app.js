@@ -85,6 +85,24 @@
     return /^https?:\/\//i.test(fb) ? fb : "";
   }
 
+  // Baseline freshness: mirrors.json.generatedAt is sitegen's hiwiki-fallback
+  // timestamp (deterministic/reproducible) and is NOT refreshed hourly, so it
+  // would falsely warn "stale". The monitor baseline is overlaid onto every
+  // mirror by apply-monitor-baseline.mjs on the hourly refresh, so the freshest
+  // per-mirror baseline.checkedAt is the authoritative age. Fall back to
+  // generatedAt when no mirror carries a parseable checkedAt.
+  function baselineGeneratedMs(data) {
+    const mirrors = (data && data.mirrors) || [];
+    let max = 0;
+    for (const m of mirrors) {
+      const c = m && m.baseline ? m.baseline.checkedAt : null;
+      if (!c) continue;
+      const t = core.toTime(c);
+      if (t > max) max = t;
+    }
+    return max || core.toTime(data && data.generatedAt);
+  }
+
   function connectionInfo() {
     const c = (typeof navigator !== "undefined" && (navigator.connection || navigator.mozConnection || navigator.webkitConnection)) || {};
     const type = c.effectiveType || "";
@@ -376,7 +394,7 @@
 
     const data = state.data;
     applyBaselineLabeling();
-    const genMs = core.toTime(data.generatedAt);
+    const genMs = baselineGeneratedMs(data);
     const age = genMs ? Date.now() - genMs : Infinity;
     const generated = genMs ? core.formatDateTime(genMs) : "未知时间";
     const ageText = genMs ? core.formatRelative(genMs) : "未知时间";
@@ -1816,7 +1834,7 @@
           : "其中 " + localCount + " 个展示本机实测、其余 " + (mirrors.length - localCount) + " 个为站点基线");
     const sortLabels = { name: "镜像名称", health: "健康", latency: "延迟（低→高）", speed: "速度（高→低）" };
     const countBase = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " +
-      core.formatDateTime(state.data.generatedAt) + " · " + sourceMix + " · 按" + (sortLabels[sortBy] || "健康") + "排序";
+      core.formatDateTime(baselineGeneratedMs(state.data)) + " · " + sourceMix + " · 按" + (sortLabels[sortBy] || "健康") + "排序";
     countEl.textContent = countBase;
 
     if (!filtered.length) {
