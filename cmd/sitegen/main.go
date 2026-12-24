@@ -163,6 +163,7 @@ func main() {
 		concurrency   = flag.Int("probe-concurrency", 8, "maximum concurrent probes")
 		probeBytes    = flag.Int64("probe-bytes", 256*1024, "bytes sampled by speed probes")
 		monitorBaseline = flag.String("monitor-baseline", "site/data/baseline.monitor.json", "monitor-station baseline JSON (map of mirror id -> baseline); empty to disable")
+		monitorURL     = flag.String("monitor-baseline-url", "", "fetch the monitor baseline from this /api/baseline URL instead of the local file")
 	)
 	flag.Parse()
 
@@ -209,8 +210,8 @@ func main() {
 	if *doProbe {
 		applyProbes(ctx, data, probeSettings{TimeoutMS: *timeoutMS, Concurrency: *concurrency, Bytes: *probeBytes}, now)
 	}
-	if *monitorBaseline != "" {
-		applyMonitorBaseline(data, *monitorBaseline)
+	if *monitorBaseline != "" || *monitorURL != "" {
+		applyMonitorBaseline(data, *monitorBaseline, *monitorURL)
 	}
 
 	encoded, err := json.MarshalIndent(data, "", "  ")
@@ -714,6 +715,7 @@ func uniqueID(base string, used map[string]bool) string {
 // monitorBaselineEntry is one mirror's live baseline as exported by the
 // monitor-station /api/baseline (via scripts/pull-baseline.mjs).
 type monitorBaselineEntry struct {
+	ID          string  `json:"id"`
 	Source      string  `json:"source"`
 	CheckedAt   int64   `json:"checkedAt"` // epoch ms
 	Status      string  `json:"status"`    // ok | failed | throttled | unknown
@@ -722,20 +724,43 @@ type monitorBaselineEntry struct {
 	Reliability float64 `json:"reliability"`
 }
 
+// monitorBaselinePayload matches the /api/baseline envelope ({baseline:[...]}).
+type monitorBaselinePayload struct {
+	OK       bool                   `json:"ok"`
+	Source   string                 `json:"source"`
+	Baseline []monitorBaselineEntry `json:"baseline"`
+}
+
 // applyMonitorBaseline overlays the monitor-station measured baseline onto the
 // catalog. It is authoritative over Globalping/hiwiki/probe baselines: the
 // monitor probes the exact same fixed samples on a 5-minute cadence and is the
 // operator's chosen source. Missing mirrors keep their existing baseline.
-func applyMonitorBaseline(data *siteData, path string) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "sitegen: no monitor baseline at %s, skipping (%v)\n", path, err)
-		return
-	}
+//
+// The baseline can come from a live /api/baseline URL (preferred, decouples the
+// two repos) or a local JSON file. The payload may be either the map written by
+// pull-baseline.mjs ({id: entry}) or the API envelope ({baseline:[entry]}).
+func applyMonitorBaseline(data *siteData, path, url string) {
 	var entries map[string]monitorBaselineEntry
-	if err := json.Unmarshal(raw, &entries); err != nil {
-		fmt.Fprintf(os.Stderr, "sitegen: invalid monitor baseline %s: %v\n", path, err)
-		return
+	if url != "" {
+		entries = fetchMonitorBaseline(url)
+		if entries == nil {
+			fmt.Fprintf(os.Stderr, "sitegen: monitor baseline URL %s unavailable", url)
+			if path == "" {
+				return
+			}
+		}
+	}
+	if entries == nil {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sitegen: no monitor baseline at %s, skipping (%v)\n", path, err)
+			return
+		}
+		entries = decodeMonitorBaseline(raw)
+		if entries == nil {
+			fmt.Fprintf(os.Stderr, "sitegen: invalid monitor baseline %s\n", path)
+			return
+		}
 	}
 	applied := 0
 	for _, m := range data.Mirrors {
@@ -760,6 +785,48 @@ func applyMonitorBaseline(data *siteData, path string) {
 		applied++
 	}
 	fmt.Fprintf(os.Stderr, "sitegen: monitor baseline applied to %d/%d mirrors\n", applied, len(data.Mirrors))
+}
+
+func decodeMonitorBaseline(raw []byte) map[string]monitorBaselineEntry {
+	var asMap map[string]monitorBaselineEntry
+	if err := json.Unmarshal(raw, &asMap); err == nil && len(asMap) > 0 {
+		ok := false
+		for _, e := range asMap {
+			if e.Status != "" {
+				ok = true
+				break
+			}
+		}
+		if ok {
+			return asMap
+		}
+	}
+	var payload monitorBaselinePayload
+	if err := json.Unmarshal(raw, &payload); err == nil && len(payload.Baseline) > 0 {
+		entries := make(map[string]monitorBaselineEntry, len(payload.Baseline))
+		for _, e := range payload.Baseline {
+			entries[e.ID] = e
+		}
+		return entries
+	}
+	return nil
+}
+
+func fetchMonitorBaseline(url string) map[string]monitorBaselineEntry {
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil
+	}
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil
+	}
+	return decodeMonitorBaseline(raw)
 }
 
 func applyProbes(ctx context.Context, data *siteData, settings probeSettings, now time.Time) {
