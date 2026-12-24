@@ -675,7 +675,9 @@
           "regions": {},
           "precheck": null
         },
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       }
     },
     {
@@ -725,7 +727,9 @@
           "regions": {},
           "precheck": null
         },
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       }
     },
     {
@@ -755,7 +759,9 @@
         "speedError": "Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host",
         "note": "延迟探测失败: Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host；速度探测失败: Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: looku",
         "precheckFails": 0,
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       }
     },
     {
@@ -804,7 +810,9 @@
           "regions": {},
           "precheck": null
         },
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       }
     },
     {
@@ -2413,7 +2421,9 @@
             "ms": 5218
           }
         },
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       },
       "hiwiki": {
         "key": "tvv.tw",
@@ -2805,7 +2815,9 @@
           }
         },
         "note": "全网不可达（15/15 探针失败）",
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       },
       "hiwiki": {
         "key": "g.z321.cc.cd",
@@ -3585,7 +3597,9 @@
           }
         },
         "note": "全网不可达（20/20 探针失败）",
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       },
       "hiwiki": {
         "key": "cdn.gh-proxy.com",
@@ -6098,7 +6112,9 @@
           }
         },
         "note": "全网不可达（20/20 探针失败）",
-        "healthScore": 0
+        "healthScore": 0,
+        "retestAfter": "2026-12-31T06:56:20.635Z",
+        "failStreak": 1
       },
       "hiwiki": {
         "key": "github.chenc.dev",
