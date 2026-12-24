@@ -1,7 +1,14 @@
-import test from "node:test";
+import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 
 import { handleRequest, MIRRORS, MIRROR_DATA, DIRECT_URL } from "../src/worker.js";
+
+// handleRequest now live-pre-checks the chosen mirror before 302ing, which
+// performs a fetch to the actual target URL. Stub the global fetch so the
+// pre-check deterministically reports the mirror reachable (200) in tests.
+const realFetch = globalThis.fetch;
+before(() => { globalThis.fetch = async () => new Response("", { status: 200 }); });
+after(() => { globalThis.fetch = realFetch; });
 
 function get(url, env) {
   return handleRequest(new Request(url), env || {});

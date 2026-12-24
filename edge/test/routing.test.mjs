@@ -13,6 +13,7 @@ import {
   countUsableMirrors,
   goPathEscape,
 } from "../src/routing.js";
+import { verifyRedirect } from "../src/worker.js";
 
 const require = createRequire(import.meta.url);
 const core = require(path.join(import.meta.dirname, "..", "..", "site", "assets", "core.js"));
@@ -304,4 +305,54 @@ test("countUsableMirrors and goPathEscape helpers", () => {
   assert.equal(goPathEscape("a+b,c;d!e(f)g'h*i"), "a+b%2Cc%3Bd%21e%28f%29g%27h%2Ai");
   assert.equal(goPathEscape("v1.0+build"), "v1.0+build");
   assert.ok(Object.keys(GITHUB_HOSTS).length >= 10);
+});
+
+test("verifyRedirect: falls back to the next mirror when the chosen target is throttled/blocked", async () => {
+  const info = {
+    original: "https://github.com/o/r/archive/refs/tags/v1.zip",
+    pathname: "/o/r/archive/refs/tags/v1.zip",
+    kind: "archive", query: "", fragment: "", directOnly: false,
+  };
+  const mirrors = [
+    { id: "a", host: "a.example", style: "url", base: "https://a.example/", kinds: ["archive"], status: "ok", priority: 90, score: 100 },
+    { id: "b", host: "b.example", style: "url", base: "https://b.example/", kinds: ["archive"], status: "ok", priority: 80, score: 50 },
+  ];
+  const decision = resolveTarget(info, mirrors, "auto", "全国");
+  assert.equal(decision.mirror, "a");
+  let calls = 0;
+  const fetchMock = async (url) => {
+    calls += 1;
+    if (String(url).startsWith("https://a.example/")) return { status: 429, body: { cancel: async () => {} } };
+    return { status: 200, body: { cancel: async () => {} } };
+  };
+  const out = await verifyRedirect(info, decision, "全国", fetchMock, mirrors);
+  assert.equal(out.mirror, "b", "should fall back from the throttled mirror to the next one");
+  assert.ok(calls >= 2, "should pre-check more than one mirror: " + calls);
+});
+
+test("verifyRedirect: keeps the chosen mirror when the target is reachable", async () => {
+  const info = {
+    original: "https://github.com/o/r/archive/refs/tags/v1.zip",
+    pathname: "/o/r/archive/refs/tags/v1.zip",
+    kind: "archive", query: "", fragment: "", directOnly: false,
+  };
+  const mirrors = [
+    { id: "a", host: "a.example", style: "url", base: "https://a.example/", kinds: ["archive"], status: "ok", priority: 90, score: 100 },
+  ];
+  const decision = resolveTarget(info, mirrors, "auto", "全国");
+  const fetchMock = async () => ({ status: 206, body: { cancel: async () => {} } });
+  const out = await verifyRedirect(info, decision, "全国", fetchMock, mirrors);
+  assert.equal(out.mirror, "a");
+  assert.equal(out.mode, "auto");
+});
+
+test("verifyRedirect: passes through a direct decision unchanged", async () => {
+  const info = {
+    original: "https://github.com/o/r/archive/refs/tags/v1.zip",
+    pathname: "/o/r/archive/refs/tags/v1.zip",
+    kind: "archive", query: "", fragment: "", directOnly: false,
+  };
+  const direct = { target: info.original, mirror: "direct", mode: "direct", reason: "no-usable-mirror" };
+  const out = await verifyRedirect(info, direct, "全国", async () => { throw new Error("should not fetch"); }, []);
+  assert.equal(out.mirror, "direct");
 });

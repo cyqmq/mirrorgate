@@ -228,6 +228,64 @@ async function runPrecheck() {
   return results.map((r) => r.status === "fulfilled" ? r.value : { id: "?", host: "", reachable: false, status: 0, ok: false, ms: 0, error: "worker-error" });
 }
 
+// Live reachability gate for the ACTUAL redirect target ("curl 预处理").
+// The ranking (mirrors.generated.js) is baked in at build time and can go
+// stale: a mirror that passed the fixed-sample probe can still be throttled
+// (429) or blocked (Cloudflare 1027/403) on a real asset. Before 302ing to a
+// mirror, GET-Range the actual target URL from the Worker's edge; if it is not
+// 2xx/3xx, fall back to the next usable mirror, then to GitHub direct.
+const TARGET_PRECHECK_TIMEOUT_MS = 2500;
+const TARGET_PRECHECK_MAX_ATTEMPTS = 2;
+
+async function targetReachable(url, fetchImpl) {
+  const f = fetchImpl || fetch;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TARGET_PRECHECK_TIMEOUT_MS);
+  try {
+    const res = await f(url, {
+      method: "GET",
+      headers: { Range: "bytes=0-0", "Accept": "*/*", "User-Agent": "Mozilla/5.0 (compatible; MirrorGate/1.0)" },
+      redirect: "follow",
+      signal: ctl.signal,
+    });
+    const status = res.status;
+    try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
+    // A definite block/throttle/error from the mirror (403, 404, 429, 5xx —
+    // e.g. Cloudflare 1027's 403) is a real signal the mirror is unusable.
+    return status >= 200 && status < 400;
+  } catch (e) {
+    // Network error / timeout / abort: the Worker's edge is a DIFFERENT vantage
+    // from the visitor, so an unreachable-from-the-Worker mirror may still be
+    // fine for the visitor. Do not penalise on ambiguity.
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Verify the resolved 302 target is actually reachable before redirecting. If
+ * the chosen mirror is dead/throttled, re-resolve with it excluded and try the
+ * next usable mirror (auto ranking), then fall back to GitHub direct. Returns
+ * the final (possibly improved) decision. Pass a fetchImpl for tests.
+ */
+export async function verifyRedirect(info, decision, region, fetchImpl, mirrors) {
+  const pool = Array.isArray(mirrors) ? mirrors : MIRRORS;
+  if (!decision || decision.mode === "direct") return decision;
+  const exclude = new Set();
+  let current = decision;
+  for (let i = 0; i < TARGET_PRECHECK_MAX_ATTEMPTS; i++) {
+    const ok = await targetReachable(current.target, fetchImpl);
+    if (ok) return current;
+    if (current.mirror && current.mirror !== "direct") exclude.add(current.mirror);
+    const remaining = pool.filter((m) => !exclude.has(m.id));
+    const next = resolveTarget(info, remaining, "auto", region);
+    if (next.mode === "direct") return next; // no usable mirror left -> GitHub direct
+    current = next;
+  }
+  return current;
+}
+
 export async function handleRequest(request, env) {
   env = env || {};
   const method = String(request.method || "GET").toUpperCase();
@@ -345,7 +403,12 @@ export async function handleRequest(request, env) {
 
   const visitorRegion = regionForCf(request.cf || {}) || "全国";
   const decision = resolveTarget(parsed.info, MIRRORS, parsed.via, visitorRegion);
-  return redirectResponse(parsed.info, decision, head);
+  // Live "curl 预处理": verify the actual target before 302ing, so a mirror
+  // that went dead/throttled after the last baseline refresh is skipped.
+  // ?precheck=0 disables it (e.g. an automated caller that wants the pure 302).
+  const precheck = requestURL.searchParams.get("precheck") !== "0";
+  const finalDecision = precheck ? await verifyRedirect(parsed.info, decision, visitorRegion) : decision;
+  return redirectResponse(parsed.info, finalDecision, head);
 }
 
 export default {
