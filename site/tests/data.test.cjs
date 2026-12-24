@@ -90,10 +90,13 @@ test("site data: every mirror is well-formed and safe to route through", () => {
     if (m.baseline) {
       const b = m.baseline;
       assert.ok(VALID_STATUS.has(b.status), m.id + " baseline status " + b.status);
-      for (const key of ["latencyMs", "speedBps", "reliability"]) {
+      for (const key of ["latencyMs", "speedBps", "reliability", "healthScore"]) {
         if (b[key] !== undefined) {
           assert.ok(typeof b[key] === "number" && Number.isFinite(b[key]) && b[key] >= 0, m.id + " baseline." + key);
         }
+      }
+      if (b.healthScore !== undefined) {
+        assert.ok(b.healthScore <= 100, m.id + " baseline.healthScore must be 0-100");
       }
       if (b.status === "ok") {
         assert.equal(b.latencyOk, true, m.id + " ok baseline needs latencyOk");

@@ -1,0 +1,81 @@
+name: 贡献镜像
+description: 提交一个新的 GitHub 加速镜像，经 Globalping 探针验证通过后进入排名
+title: "[贡献镜像] <镜像名称>"
+labels: ["mirror-contribution"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 感谢贡献！
+
+        MirrorGate 遵循**诚实原则**：镜像不是"登记即上榜"，而是**先经 Globalping 全球探针验证**（延迟/速度/可靠性/分区），**验证通过才进入排名**。你提交后，我把镜像加入目录，下一次每小时基线刷新就会自动实测它，并在本 issue 里汇报结果。
+
+  - type: input
+    id: name
+    attributes:
+      label: 镜像名称
+      description: 展示用的短名（英文/数字/短横线），例如 gh-proxy
+      placeholder: "例如：gh-proxy"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: style
+    attributes:
+      label: 镜像类型（style）
+      description: 决定镜像如何拼接 GitHub 链接
+      options:
+        - host      # base 后拼 "github.com/<路径>"（最常用）
+        - url       # base 后拼完整原始 URL（如 https://github.com/...）
+        - template  # 用模板替换（需在备注里给出模板）
+    validations:
+      required: true
+
+  - type: input
+    id: base
+    attributes:
+      label: 基础 URL（base）
+      description: style=host/url 时必填。例如 https://gh.example.com
+      placeholder: "https://gh.example.com"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: kinds
+    attributes:
+      label: 支持的类型（kinds）
+      description: 该镜像能正确转发哪些 GitHub 链接
+      options:
+        - label: release（releases/download/...）
+        - label: archive（archive/refs/...）
+        - label: raw（raw.githubusercontent.com/...）
+        - label: web（github.com 普通页面/raw 路径）
+        - label: gist（gist 链接）
+
+  - type: input
+    id: region
+    attributes:
+      label: 面向区域（可选）
+      description: 主要面向国内还是海外用户
+      placeholder: "例如：国内 / 海外 / 全球"
+
+  - type: textarea
+    id: note
+    attributes:
+      label: 备注（可选）
+      description: 来源、带宽、节点、已知限制、模板格式（style=template 时必填）
+      placeholder: |
+        例如：自建 Nginx 反代，国内 BGP 多线，晚高峰稳定。
+
+  - type: checkboxes
+    id: honesty
+    attributes:
+      label: 诚实承诺
+      description: 勾选即表示你同意以下内容
+      options:
+        - label: 我确认该镜像可用，且**不是**钓鱼/恶意/盗链镜像
+          required: true
+        - label: 我已知：镜像先经 Globalping 探针实测，通过才进入排名；未通过会留在目录但沉底，不会被删除
+          required: true
+        - label: 我已知：如果镜像后续被探针连续确认为不可达，会进入 7 天冷却期后再测，期间用户仍可本地实测
+          required: true

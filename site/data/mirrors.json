@@ -225,7 +225,8 @@
             "status": 200,
             "ms": 404
           }
-        }
+        },
+        "healthScore": 100
       }
     },
     {
@@ -415,7 +416,8 @@
             "status": 200,
             "ms": 449
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "gh-proxy.com",
@@ -614,7 +616,8 @@
             "status": 200,
             "ms": 2330
           }
-        }
+        },
+        "healthScore": 82
       },
       "hiwiki": {
         "key": "ghproxy.net",
@@ -671,7 +674,8 @@
           "reliability": 0,
           "regions": {},
           "precheck": null
-        }
+        },
+        "healthScore": 0
       }
     },
     {
@@ -720,7 +724,8 @@
           "reliability": 0,
           "regions": {},
           "precheck": null
-        }
+        },
+        "healthScore": 0
       }
     },
     {
@@ -749,7 +754,8 @@
         "latencyError": "Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host",
         "speedError": "Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host",
         "note": "延迟探测失败: Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: lookup raw.gitmirror.com: no such host；速度探测失败: Get \"https://raw.gitmirror.com/octocat/Hello-World/master/README\": dial tcp: looku",
-        "precheckFails": 0
+        "precheckFails": 0,
+        "healthScore": 0
       }
     },
     {
@@ -797,7 +803,8 @@
           "reliability": 0,
           "regions": {},
           "precheck": null
-        }
+        },
+        "healthScore": 0
       }
     },
     {
@@ -849,7 +856,8 @@
             "ms": 2472
           }
         },
-        "note": "无探针可用"
+        "note": "无探针可用",
+        "healthScore": 10
       },
       "hiwiki": {
         "key": "git.yylx.win",
@@ -1043,7 +1051,8 @@
             "status": 200,
             "ms": 1839
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "gh.monlor.com",
@@ -1237,7 +1246,8 @@
             "status": 200,
             "ms": 25
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "fastgit.cc",
@@ -1429,7 +1439,8 @@
             "status": 200,
             "ms": 441
           }
-        }
+        },
+        "healthScore": 95
       },
       "hiwiki": {
         "key": "getgit.love8yun.eu.org",
@@ -1622,7 +1633,8 @@
             "status": 200,
             "ms": 2659
           }
-        }
+        },
+        "healthScore": 98
       },
       "hiwiki": {
         "key": "777.z321.cc.cd",
@@ -1816,7 +1828,8 @@
             "status": 200,
             "ms": 694
           }
-        }
+        },
+        "healthScore": 83
       },
       "hiwiki": {
         "key": "cdn.akaere.online",
@@ -2010,7 +2023,8 @@
             "status": 200,
             "ms": 700
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "gh.acmsz.top",
@@ -2203,7 +2217,8 @@
             "status": 200,
             "ms": 2933
           }
-        }
+        },
+        "healthScore": 95
       },
       "hiwiki": {
         "key": "down.mxw.xx.kg",
@@ -2397,7 +2412,8 @@
             "status": 200,
             "ms": 5218
           }
-        }
+        },
+        "healthScore": 0
       },
       "hiwiki": {
         "key": "tvv.tw",
@@ -2592,7 +2608,8 @@
             "ms": 2945
           }
         },
-        "note": "镜像限流/拒绝（18/18 探针）"
+        "note": "镜像限流/拒绝（18/18 探针）",
+        "healthScore": 10
       },
       "hiwiki": {
         "key": "gh.ddlc.top",
@@ -2787,7 +2804,8 @@
             "ms": 3066
           }
         },
-        "note": "全网不可达（15/15 探针失败）"
+        "note": "全网不可达（15/15 探针失败）",
+        "healthScore": 0
       },
       "hiwiki": {
         "key": "g.z321.cc.cd",
@@ -2981,7 +2999,8 @@
             "status": 200,
             "ms": 2948
           }
-        }
+        },
+        "healthScore": 98
       },
       "hiwiki": {
         "key": "gh.idayer.com",
@@ -3174,7 +3193,8 @@
             "status": 200,
             "ms": 445
           }
-        }
+        },
+        "healthScore": 94
       },
       "hiwiki": {
         "key": "api.gitproxy.dev",
@@ -3368,7 +3388,8 @@
             "status": 200,
             "ms": 3542
           }
-        }
+        },
+        "healthScore": 82
       },
       "hiwiki": {
         "key": "gh.07150721.xyz",
@@ -3563,7 +3584,8 @@
             "ms": 3298
           }
         },
-        "note": "全网不可达（20/20 探针失败）"
+        "note": "全网不可达（20/20 探针失败）",
+        "healthScore": 0
       },
       "hiwiki": {
         "key": "cdn.gh-proxy.com",
@@ -3757,7 +3779,8 @@
             "status": 200,
             "ms": 1874
           }
-        }
+        },
+        "healthScore": 77
       },
       "hiwiki": {
         "key": "gh.noki.icu",
@@ -3951,7 +3974,8 @@
             "status": 200,
             "ms": 857
           }
-        }
+        },
+        "healthScore": 97
       },
       "hiwiki": {
         "key": "xsadwsd.kdns.fr",
@@ -4146,7 +4170,8 @@
             "ms": 2862
           }
         },
-        "note": "部分探针不可用（成功率 61%）"
+        "note": "部分探针不可用（成功率 61%）",
+        "healthScore": 54
       },
       "hiwiki": {
         "key": "ghfile.geekertao.top",
@@ -4340,7 +4365,8 @@
             "status": 200,
             "ms": 2389
           }
-        }
+        },
+        "healthScore": 88
       },
       "hiwiki": {
         "key": "gh.sixyin.com",
@@ -4534,7 +4560,8 @@
             "status": 200,
             "ms": 1674
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "github.tbap.top",
@@ -4728,7 +4755,8 @@
             "status": 200,
             "ms": 2580
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "gh.dpik.top",
@@ -4922,7 +4950,8 @@
             "status": 200,
             "ms": 1833
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "free.cn.eu.org",
@@ -5094,7 +5123,8 @@
             "status": 200,
             "ms": 2315
           }
-        }
+        },
+        "healthScore": 98
       },
       "hiwiki": {
         "key": "gg.z321.cc.cd",
@@ -5288,7 +5318,8 @@
             "status": 200,
             "ms": 2481
           }
-        }
+        },
+        "healthScore": 84
       },
       "hiwiki": {
         "key": "github.ednovas.xyz",
@@ -5482,7 +5513,8 @@
             "status": 200,
             "ms": 4029
           }
-        }
+        },
+        "healthScore": 94
       },
       "hiwiki": {
         "key": "git.669966.xyz",
@@ -5675,7 +5707,8 @@
             "status": 200,
             "ms": 2935
           }
-        }
+        },
+        "healthScore": 89
       },
       "hiwiki": {
         "key": "g.blfrp.cn",
@@ -5868,7 +5901,8 @@
             "status": 200,
             "ms": 5338
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "ghproxy.felicity.land",
@@ -6063,7 +6097,8 @@
             "ms": 2937
           }
         },
-        "note": "全网不可达（20/20 探针失败）"
+        "note": "全网不可达（20/20 探针失败）",
+        "healthScore": 0
       },
       "hiwiki": {
         "key": "github.chenc.dev",
@@ -6255,7 +6290,8 @@
             "status": 200,
             "ms": 1353
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "github.cnxiaobai.com",
@@ -6448,7 +6484,8 @@
             "status": 200,
             "ms": 1210
           }
-        }
+        },
+        "healthScore": 100
       },
       "hiwiki": {
         "key": "gitproxy.127731.xyz",
@@ -6641,7 +6678,8 @@
             "status": 200,
             "ms": 5332
           }
-        }
+        },
+        "healthScore": 81
       },
       "hiwiki": {
         "key": "ghproxy.monkeyray.net",
@@ -6810,7 +6848,8 @@
             "status": 200,
             "ms": 3485
           }
-        }
+        },
+        "healthScore": 80
       },
       "hiwiki": {
         "key": "gh.nxnow.top",

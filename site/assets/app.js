@@ -435,6 +435,18 @@
     } else if (b.speedError) {
       parts.push("速度探测失败");
     }
+    if (b.healthScore != null) parts.push("健康分 " + b.healthScore + "/100");
+    if (b.retestAfter) {
+      const rt = Date.parse(b.retestAfter);
+      if (rt > Date.now()) {
+        const d = rt - Date.now();
+        const min = Math.floor(d / 60000);
+        const when = min < 60 ? min + " 分钟后" : (min < 1440 ? Math.floor(min / 60) + " 小时后" : Math.floor(min / 1440) + " 天后");
+        parts.push("冷却 " + when + "复测");
+      } else {
+        parts.push("冷却已过，等待复测");
+      }
+    }
     if (b.source === "globalping") parts.push("Globalping 探针" + (b.probes ? " · " + b.probes + " 点" : ""));
     if (b.source === "hiwiki") parts.push("hiwiki 快照");
     if (b.checkAt || b.checkedAt) parts.push(core.formatRelative(b.checkedAt));
@@ -562,6 +574,43 @@
       if (b.latencyMs > 0) return "基线延迟 " + core.formatLatency(b.latencyMs);
     }
     return "无数据";
+  }
+
+  // Build a "报告镜像" GitHub issue URL from the visitor's OWN local probe result
+  // plus the baseline — so a real-network observation feeds back to the maintainer
+  // (a dead mirror that comes back, or a healthy one that drops). Opens the issue
+  // creation page prefilled; the visitor just hits submit.
+  function reportUrl(id) {
+    const m = state.data && state.data.mirrors.find(function (x) { return x.id === id; });
+    const p = state.probes[id];
+    const b = m && m.baseline;
+    const name = m ? (m.name || m.id) : id;
+    const verdict = p
+      ? (p.reachable ? (p.throttled ? "本地限流（但仍可达）" : "本地可达/恢复正常") : "本地不可达/疑似死亡")
+      : "本地未测速（主观报告）";
+    const title = "报告：" + name + "（" + verdict + "）";
+    let body = "## 镜像\n`" + id + "`（" + name + "）\n\n";
+    body += "## 访问地区\n" + (state.region || "未知") + "\n\n";
+    body += "## 本地实测（浏览器）\n";
+    if (p) {
+      body += "- 可达：" + (p.reachable ? "是" : "否") + (p.throttled ? "（限流）" : "") + "\n";
+      if (p.latencyMs > 0) body += "- 延迟：" + core.formatLatency(p.latencyMs) + "\n";
+      if (p.speedBps > 0) body += "- 速度：" + core.formatSpeed(p.speedBps) + "\n";
+      body += "- 实测时间：" + (p.at || new Date().toISOString()) + "\n";
+    } else {
+      body += "- 未测速（用户直接报告）\n";
+    }
+    body += "\n## 基线（Globalping）\n";
+    if (b) {
+      body += "- 状态：" + (b.status || "无") + "\n";
+      body += "- 健康分：" + (b.healthScore != null ? b.healthScore : "?") + "/100\n";
+      body += "- 可靠性：" + (b.reliability != null ? Math.round(b.reliability * 100) + "%" : "无") + "\n";
+    } else {
+      body += "- 无基线\n";
+    }
+    body += "\n## 报告时间\n" + new Date().toISOString() + "\n";
+    body += "\n> 请维护者核对后：若确认死亡，镜像会进入 7 天冷却后再测；若恢复，会尽快重新验证。\n";
+    return "https://github.com/cyqmq/mirrorgate/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
   }
 
   // Build the "your network changed the result" line after a local probe
@@ -856,6 +905,7 @@
         '<a class="btn btn-sm btn-open" href="' + esc(candHref(item.url)) + '" target="_blank" rel="noopener noreferrer" title="在新标签页打开镜像链接">打开</a>' +
         '<button type="button" class="btn btn-sm" data-action="copy-cand" data-id="' + esc(m.id) + '" title="复制镜像链接">复制</button>' +
         '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="' + esc(probeTitle) + '"' + probeDisabled + ">测速</button>" +
+        '<button type="button" class="btn btn-sm btn-ghost" data-action="report" data-id="' + esc(m.id) + '" title="报告该镜像死亡/恢复（自动带上你的实测结果）">报告</button>' +
       "</div>" +
     "</article>";
   }
@@ -1355,6 +1405,7 @@
             : "") +
           '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="在本地浏览器实测该镜像">测速</button>' +
           '<button type="button" class="btn btn-sm" data-action="copy-dir" data-id="' + esc(m.id) + '" title="复制镜像地址" data-addr="' + esc(copyAddr) + '">复制地址</button>' +
+          '<button type="button" class="btn btn-sm btn-ghost" data-action="report" data-id="' + esc(m.id) + '" title="报告该镜像死亡/恢复（自动带上你的实测结果）">报告</button>' +
         "</div>" +
       "</article>";
     }).join("");
@@ -1517,6 +1568,9 @@
       copyText(t.dataset.addr || "", "已复制镜像地址。");
     } else if (action === "probe-cand") {
       probeSingle(t.dataset.id);
+    } else if (action === "report") {
+      const url = reportUrl(t.dataset.id);
+      if (url) window.open(url, "_blank", "noopener");
     } else if (action === "probe-batch") {
       startLocalProbe();
     } else if (action === "smart-route") {

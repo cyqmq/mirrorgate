@@ -101,6 +101,29 @@ const GH_MIRROR_TIMEOUT_MS = 15000;
 const GP_CN_CITIES = [].concat(...REGION_ORDER.map((r) => REGION_PROBE_CITIES[r] || []));
 const GP_DEAD = new Set();  // ids the mainland probe confirmed dead (3 vantages + GitHub up)
 
+// A mirror confirmed dead (failStreak crossed) is NOT re-measured every round —
+// that would burn Globalping quota on a likely-dead mirror. It cools down, then
+// is retested once. Only after ANOTHER confirmation is it re-marked dead (so a
+// transient outage never kills it permanently, and a recovery is caught when the
+// cooldown expires or a vantage sees it alive again). Users can always test it
+// locally from the console; it is never deleted.
+const RETEST_COOLDOWN_MS = 7 * 24 * 3600 * 1000;  // 7 days
+
+// Transparent 0-100 health score shown in the console. reliability 40%, latency
+// 30% (1000ms→0, faster→more), speed 20% (2MB/s full), precheck-clean 10%. A
+// confirmed-dead mirror scores near 0 (no metric), is demoted in ranking but
+// KEPT (users can still test it). The ranking itself uses the per-region
+// relative score in rankForWorker(); this is the human-readable absolute one.
+function healthScore(b) {
+  if (!b) return 0;
+  if (b.status === "failed") return Math.round(Math.max(0, (b.reliability || 0) * 30));
+  let s = 40 * (b.reliability || 0);
+  if (b.latencyOk && b.latencyMs > 0) s += 30 * Math.min(1, 1000 / b.latencyMs);
+  if (b.speedOk && b.speedBps > 0) s += 20 * Math.min(1, b.speedBps / 2_000_000);
+  if ((b.precheckFails || 0) === 0) s += 10;
+  return Math.round(Math.max(0, Math.min(100, s)));
+}
+
 // ---- helpers ---------------------------------------------------------------
 
 const median = (xs) => {
@@ -466,6 +489,7 @@ function persist(data, mirrors) {
 // all (a strong down signal). A timeout is ambiguous and is NOT handled here.
 function applyPrecheckFailed(m, p) {
   const prev = m.baseline || {};
+  const now = Date.now();
   m.baseline = {
     source: "globalping",
     checkedAt: new Date().toISOString(),
@@ -480,7 +504,13 @@ function applyPrecheckFailed(m, p) {
     probes: 0,
     reliability: 0,
     precheckFails: prev.precheckFails || 0,
-    note: "源站不可达（CF 预检失败）",
+    failStreak: (prev.failStreak || 0) + 1,
+    // Cooldown: don't re-measure this mirror until 7 days pass (unless a vantage
+    // sees it alive again, which re-qualifies it immediately). A transient blip
+    // therefore only costs one confirmation, never a permanent skip.
+    retestAfter: new Date(now + RETEST_COOLDOWN_MS).toISOString(),
+    healthScore: 0,
+    note: "源站不可达（CF 预检失败）" + (prev.failStreak ? "，连续 " + (prev.failStreak + 1) + " 次确认" : ""),
     regions: prev.regions || {},
     globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms, error: p.error } : null },
   };
@@ -523,6 +553,17 @@ function applyMeasured(m, p, agg) {
       precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms } : null,
     },
   };
+  // Death lifecycle. A Globalping "failed" (<50% probes responded) re-confirms
+  // death: extend the fail streak and cool down again. Any responding status
+  // (ok/degraded/throttled) is a recovery: clear the streak and cooldown.
+  if (st.status === "failed") {
+    m.baseline.failStreak = (m.baseline.failStreak || 0) + 1;
+    m.baseline.retestAfter = new Date(Date.now() + RETEST_COOLDOWN_MS).toISOString();
+  } else {
+    m.baseline.failStreak = 0;
+    delete m.baseline.retestAfter;
+  }
+  m.baseline.healthScore = healthScore(m.baseline);
 }
 
 // ---- queue / curl-gate -----------------------------------------------------
@@ -583,10 +624,18 @@ function finalClass(p, ghView, id) {
 // overseas vantages, so a curl negative is never trusted over a good baseline).
 function isQualified(m, p, ghView) {
   const fc = finalClass(p, ghView, m.id);
-  if (fc.q) return true;
-  if (fc.w >= 2) return !GP_DEAD.has(m.id);  // double-dead: not confirmed dead
-  const s = m.baseline && m.baseline.status;
-  return s === "ok" || s === "degraded";
+  if (fc.q) return true;  // any vantage answered: measure (recovery or new mirror)
+  const b = m.baseline || null;
+  // A confirmed-dead mirror cools down before being re-measured (saves Globalping
+  // quota on a likely-dead mirror). It re-qualifies when the cooldown expires so
+  // it is re-confirmed / can be caught recovering; until then it is skipped, but
+  // a vantage seeing it alive (fc.q above) overrides the cooldown immediately.
+  if (b && b.status === "failed") {
+    const rt = b.retestAfter ? Date.parse(b.retestAfter) : 0;
+    return rt <= Date.now();
+  }
+  if (fc.w >= 2) return !GP_DEAD.has(m.id);
+  return b ? (b.status === "ok" || b.status === "degraded") : false;
 }
 
 // Count a miss (weight: 1 = single vantage, 2 = double-dead) for a deferred
