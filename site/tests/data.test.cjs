@@ -225,6 +225,26 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(app.includes("navigator.connection") && app.includes("effectiveType"));
   assert.ok(app.includes("skipSpeedReason") && app.includes("仍要采样速度"));
   assert.ok(!app.includes("检测到省流/慢速网络"));
+  // Force-speed override is a switch button, not a checkbox.
+  assert.ok(html.includes('role="switch"') && html.includes('aria-checked="false"'));
+  assert.ok(app.includes('getAttribute("aria-checked") === "true"'));
+  assert.equal(html.includes('type="checkbox"'), false, "force-speed should use a switch button");
+  // Directory ordering options: 镜像 / 健康 / 延迟 / 速度.
+  assert.ok(html.includes('id="dir-sort"'));
+  for (const v of ["name", "health", "latency", "speed"]) {
+    assert.ok(html.includes('<option value="' + v + '"'), "missing directory sort option " + v);
+  }
+  assert.ok(app.includes("directoryLatencyOf") && app.includes("cmpHealth") && app.includes("sortBy"));
+  // Opaque probes are labelled unverified, not "ok", and the wording names CORS.
+  assert.ok(coreJs.includes('canRead === false') && coreJs.includes('"unverified"'));
+  assert.ok(app.includes("盲测可达") && app.includes("同源策略"));
+  assert.ok(probeJs.includes("盲测延迟") && probeJs.includes("同源策略"));
+  // Deploy/disclaimer block: card style, no "点击展开" copy, animated reveal,
+  // and a real SVG chevron instead of a text glyph that can render as "?".
+  assert.equal(html.includes("点击展开"), false);
+  assert.ok(html.includes('id="i-chevron"') && html.includes("deploy-chevron"));
+  assert.ok(css.includes("deployReveal") && css.includes(".deploy {") && css.includes("border-radius: 20px"));
+  // The mobile menu a11y state, clear entry and traffic budget remain covered.
   // Asset URLs are versioned so a revalidated HTML page cannot keep running
   // stale browser-cached JS/CSS after a deployment (same reason max-age=600
   // was removed from /assets/* in site/_headers).

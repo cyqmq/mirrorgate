@@ -325,7 +325,7 @@
       return result;
     }
     if (!latency.canRead) {
-      result.speedError = "浏览器读不到镜像响应，只能测延迟";
+      result.speedError = "浏览器同源策略读不到响应状态与内容，只能做盲测延迟，无法测速";
       return result;
     }
 

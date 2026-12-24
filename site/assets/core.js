@@ -49,6 +49,7 @@
   const STATUS_LABELS = {
     ok: "可用",
     degraded: "时好时坏",
+    unverified: "盲测可达",
     throttled: "暂时限流",
     failed: "不可用",
     unknown: "未探测",
@@ -472,13 +473,16 @@
   }
 
   // Health implied by a local probe, matching rankCandidates: a throttled or
-  // unreachable probe overrides the baseline; a reachable probe that yielded a
-  // speed sample is ok; a latency-only probe keeps ok baselines ok and marks
-  // everything else degraded.
+  // unreachable probe overrides the baseline; an opaque (no-cors) probe only
+  // proves the host answered and cannot verify HTTP status/content, so it is
+  // labelled unverified rather than inheriting an "ok" baseline. A readable
+  // probe that yielded a speed sample is ok; a latency-only probe keeps ok
+  // baselines ok and marks everything else degraded.
   function localHealth(probe, baseStatus) {
     if (!probe) return baseStatus || "unknown";
     if (probe.throttled) return "throttled";
     if (!probe.reachable) return "failed";
+    if (probe.canRead === false) return "unverified";
     if (probe.speedBps > 0) return "ok";
     return baseStatus === "ok" ? "ok" : "degraded";
   }

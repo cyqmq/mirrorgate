@@ -519,8 +519,28 @@ test("rank: only invalid or future local probes are ignored; old cached probes s
   assert.equal(core.localProbe({ a: { at: "not-a-date" } }, "a", now), null);
   assert.equal(core.localHealth({ reachable: true, speedBps: 100 }, "degraded"), "ok");
   assert.equal(core.localHealth({ reachable: true, latencyMs: 30, speedBps: 0 }, "degraded"), "degraded");
+  assert.equal(core.localHealth({ reachable: true, throttle: false, latencyMs: 30, canRead: false, speedBps: 0 }, "ok"), "unverified");
   assert.equal(core.localHealth({ reachable: true, throttled: true }, "ok"), "throttled");
   assert.equal(core.localHealth({ reachable: false }, "ok"), "failed");
+  assert.equal(core.STATUS_LABELS.unverified, "盲测可达");
+
+  // Opaque (no-cors) local probes cannot verify HTTP status: health must be
+  // "unverified" instead of inheriting an "ok" baseline, while speed still
+  // falls back to the baseline reference.
+  const opaque = core.rankCandidates(baseInput({
+    mirrors: [a], now,
+    probes: {
+      a: { id: "a", at: now - 1000, reachable: true, ok: true, latencyMs: 180, canRead: false, canSpeed: false, speedBps: 0, mode: "no-cors", speedError: "浏览器同源策略读不到响应状态与内容，只能做盲测延迟，无法测速" },
+    },
+  }));
+  const oa = opaque.items[0];
+  assert.equal(oa.health, "unverified");
+  assert.equal(oa.latencyMs, 180);
+  assert.equal(oa.latencySource, "local");
+  assert.equal(oa.speedSource, "baseline");
+  assert.equal(oa.latencyOnlyLocal, true);
+  assert.equal(oa.localSpeedMeasured, false);
+  assert.equal(oa.usable, true);
 });
 
 test("go links: worker path form for github.com and url form for other GitHub hosts", () => {

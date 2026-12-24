@@ -109,7 +109,7 @@
   function skipSpeedForRun() {
     const conn = connectionInfo();
     const forceEl = $("probe-force-speed");
-    const forced = !!(forceEl && forceEl.checked && conn.skipSpeed);
+    const forced = !!(forceEl && forceEl.getAttribute("aria-checked") === "true" && conn.skipSpeed);
     return {
       conn: conn,
       forced: forced,
@@ -134,8 +134,8 @@
       "，不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" +
       (run.conn.skipSpeed
         ? " 当前浏览器报告：" + run.conn.reason + "；" + (run.skip
-            ? "本次只测延迟、不采样速度（速度列按站点基线参考；勾选「仍要采样速度」可强制采样）。"
-            : "已勾选「仍要采样速度」，本次会正常采样速度。")
+            ? "本次只测延迟、不采样速度（速度列按站点基线参考；打开「仍要采样速度」开关可强制采样）。"
+            : "「仍要采样速度」开关已打开，本次会正常采样速度。")
         : "");
   }
 
@@ -577,6 +577,7 @@
     let cls = "pill-muted";
     if (status === "ok") cls = "pill-ok";
     else if (status === "degraded") cls = "pill-warn";
+    else if (status === "unverified") cls = "pill-warn";
     else if (status === "throttled") cls = "pill-warn";
     else if (status === "failed") cls = "pill-bad";
     return '<span class="pill ' + cls + '">' + esc(label) + "</span>";
@@ -734,6 +735,12 @@
     if (!p.ok) {
       return "本机实测失败" + (p.error ? "：" + p.error : "");
     }
+    if (p.canRead === false) {
+      const parts = ["仅确认可达（盲测）"];
+      if (p.latencyMs > 0) parts.push("延迟 " + core.formatLatency(p.latencyMs));
+      parts.push("浏览器同源策略读不到 HTTP 状态与内容，无法测速");
+      return parts.join(" · ");
+    }
     const parts = ["本机实测可访问"];
     if (p.latencyMs > 0) parts.push("延迟 " + core.formatLatency(p.latencyMs));
     if (p.canSpeed && p.speedBps > 0) {
@@ -752,6 +759,7 @@
     if (p) {
       if (p.throttled) return "本机实测被限流";
       if (!p.reachable) return "本机实测不可达";
+      if (p.canRead === false) return "本机盲测延迟 " + core.formatLatency(p.latencyMs) + "（读不到 HTTP 状态与内容）";
       if (p.speedBps > 0) return "本机实测速度 " + core.formatSpeed(p.speedBps);
       if (p.latencyMs > 0) return "本机实测延迟 " + core.formatLatency(p.latencyMs) + "（跳过速度采样）";
       return "本机实测可访问";
@@ -1232,17 +1240,21 @@
       clearBtn.disabled = state.probing;
     }
     const conn = connectionInfo();
-    const forceWrap = $("probe-force-wrap");
     const forceInput = $("probe-force-speed");
-    if (forceWrap) forceWrap.hidden = !conn.skipSpeed;
-    if (forceInput) forceInput.disabled = state.probing;
+    if (forceInput) {
+      forceInput.hidden = !conn.skipSpeed;
+      forceInput.disabled = state.probing;
+    }
+    const forceOn = !!(forceInput && forceInput.getAttribute("aria-checked") === "true");
     const connEl = $("probe-conn");
     if (connEl) {
       if (conn.skipSpeed) {
         connEl.hidden = false;
         connEl.textContent = "当前浏览器判定跳过速度采样：" + conn.reason +
           (conn.details ? "（API 返回值：" + conn.details + "）" : "") +
-          "。默认只测延迟、不采样速度；勾选「仍要采样速度」可强制采样（全部镜像合计最多" + probeBudgetText(poolCount) + "）。";
+          "。" + (forceOn
+            ? "「仍要采样速度」开关已打开，本次会强制采样（全部镜像合计最多" + probeBudgetText(poolCount) + "）。"
+            : "默认只测延迟、不采样速度；打开「仍要采样速度」开关可强制采样（全部镜像合计最多" + probeBudgetText(poolCount) + "）。");
         connEl.title = "判定来源：浏览器 Network Information API（navigator.connection）。仅当 saveData=true，或 effectiveType 为 slow-2g/2g/3g 时跳过速度采样；不是站点设置，也不是根据镜像延迟推断的。";
       } else {
         connEl.hidden = true;
@@ -1598,10 +1610,28 @@
     switch (s) {
       case "ok": return 0;
       case "degraded": return 1;
-      case "throttled": return 3;
-      case "failed": return 4;
-      default: return 2;
+      case "unverified": return 2;
+      case "throttled": return 4;
+      case "failed": return 5;
+      default: return 3;
     }
+  }
+
+  function directoryBaselineLatency(m) {
+    const b = m && m.baseline;
+    if (!b) return 0;
+    const rb = regionBaseline(b);
+    if (rb && rb.latencyOk && rb.latencyMs > 0) return rb.latencyMs;
+    return b.latencyMs > 0 ? b.latencyMs : 0;
+  }
+
+  function directoryLatencyOf(m, now) {
+    const p = core.localProbe(state.probes, m.id, now);
+    if (p) {
+      if (p.throttled || !p.reachable || !p.ok) return 0;
+      return p.latencyMs > 0 ? p.latencyMs : 0;
+    }
+    return directoryBaselineLatency(m);
   }
 
   function directoryBaselineSpeed(m) {
@@ -1638,11 +1668,12 @@
 
     const mirrors = state.data.mirrors || [];
     const now = Date.now();
-    let ok = 0, degraded = 0, throttled = 0, failed = 0, unknown = 0, curated = 0, hiwikiOnly = 0, localCount = 0;
+    let ok = 0, degraded = 0, unverified = 0, throttled = 0, failed = 0, unknown = 0, curated = 0, hiwikiOnly = 0, localCount = 0;
     for (const m of mirrors) {
       const s = directoryStatusOf(m, now);
       if (s === "ok") ok += 1;
       else if (s === "degraded") degraded += 1;
+      else if (s === "unverified") unverified += 1;
       else if (s === "throttled") throttled += 1;
       else if (s === "failed") failed += 1;
       else unknown += 1;
@@ -1653,8 +1684,9 @@
     }
     statsEl.innerHTML =
       '<span class="stat-chip"><strong>' + mirrors.length + "</strong>个镜像</span>" +
-      '<span class="stat-chip is-accent" title="当前展示结果（有本机实测按本机实测，否则按站点基线）为可用或部分可用"><strong>' + (ok + degraded) + "</strong>当前可用</span>" +
+      '<span class="stat-chip is-accent" title="当前展示结果（有本机实测按本机实测，否则按站点基线）为可用或部分可用；盲测可达未验证，不计入当前可用"><strong>' + (ok + degraded) + "</strong>当前可用</span>" +
       (localCount > 0 ? '<span class="stat-chip" title="目录中已展示本机实测结果（非站点基线）的镜像"><strong>' + localCount + "</strong>本机实测</span>" : "") +
+      (unverified > 0 ? '<span class="stat-chip is-warn" title="浏览器只能做不透明（no-cors）延迟探测：确认镜像有网络响应，但读不到 HTTP 状态与内容，因此不判定为可用"><strong>' + unverified + "</strong>盲测可达</span>" : "") +
       '<span class="stat-chip"><strong>' + curated + "</strong>本站精选</span>" +
       '<span class="stat-chip"><strong>' + hiwikiOnly + "</strong>hiwiki 种子</span>" +
       (throttled > 0 ? '<span class="stat-chip is-warn"><strong>' + throttled + "</strong>暂时限流</span>" : "") +
@@ -1669,6 +1701,8 @@
     const status = $("dir-status").value;
     const source = $("dir-source").value;
     const kind = $("dir-kind").value;
+    const sortEl = $("dir-sort");
+    const sortBy = sortEl && /^(name|health|latency|speed)$/.test(sortEl.value) ? sortEl.value : "health";
 
     const filtered = mirrors.filter(function (m) {
       if (m.offlineSince) return false;
@@ -1683,6 +1717,8 @@
         if (s !== "ok") return false;
       } else if (status === "degraded") {
         if (s !== "degraded") return false;
+      } else if (status === "unverified") {
+        if (s !== "unverified") return false;
       } else if (status === "throttled") {
         if (s !== "throttled") return false;
       } else if (status === "failed") {
@@ -1695,14 +1731,37 @@
       return true;
     });
 
-    filtered.sort(function (a, b) {
+    const nameOf = function (m) { return String(m.name || m.host || m.id || ""); };
+    const cmpName = function (a, b) {
+      return nameOf(a).localeCompare(nameOf(b), "zh-CN", { numeric: true, sensitivity: "base" }) ||
+        String(a.id || "").localeCompare(String(b.id || ""));
+    };
+    const cmpHealth = function (a, b) {
       const sa = directorySortStatus(directoryStatusOf(a, now));
       const sb = directorySortStatus(directoryStatusOf(b, now));
       if (sa !== sb) return sa - sb;
       const va = directorySpeedOf(a, now);
       const vb = directorySpeedOf(b, now);
       if (vb !== va) return vb - va;
-      return String(a.name || a.host || "").localeCompare(String(b.name || b.host || ""));
+      return cmpName(a, b);
+    };
+    filtered.sort(function (a, b) {
+      if (sortBy === "name") return cmpName(a, b);
+      if (sortBy === "latency") {
+        const la = directoryLatencyOf(a, now), lb = directoryLatencyOf(b, now);
+        if (la === 0 && lb !== 0) return 1;
+        if (lb === 0 && la !== 0) return -1;
+        if (la !== lb) return la - lb;
+        return cmpHealth(a, b);
+      }
+      if (sortBy === "speed") {
+        const sa = directorySpeedOf(a, now), sb = directorySpeedOf(b, now);
+        if (sa === 0 && sb !== 0) return 1;
+        if (sb === 0 && sa !== 0) return -1;
+        if (sb !== sa) return sb - sa;
+        return cmpHealth(a, b);
+      }
+      return cmpHealth(a, b);
     });
 
     const sourceMix = localCount <= 0
@@ -1710,8 +1769,9 @@
       : (localCount >= mirrors.length
           ? "全部为本机实测"
           : "其中 " + localCount + " 个展示本机实测、其余 " + (mirrors.length - localCount) + " 个为站点基线");
+    const sortLabels = { name: "镜像名称", health: "健康", latency: "延迟（低→高）", speed: "速度（高→低）" };
     const countBase = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " +
-      core.formatDateTime(state.data.generatedAt) + " · " + sourceMix + " · 按可用性、再按速度排序";
+      core.formatDateTime(state.data.generatedAt) + " · " + sourceMix + " · 按" + (sortLabels[sortBy] || "健康") + "排序";
     countEl.textContent = countBase;
 
     if (!filtered.length) {
@@ -1762,6 +1822,9 @@
       const sub = p
         ? "本机实测 · 测于 " + core.formatRelative(p.at)
         : (b ? (b.source === "hiwiki" ? "hiwiki 观测 · " : "基线 · ") + core.formatRelative(b.checkedAt) : "无基线数据");
+      const healthTitle = p && p.canRead === false
+        ? "浏览器只能做不透明（no-cors）延迟探测：确认镜像有网络响应，但同源策略读不到 HTTP 状态与内容，因此显示「盲测可达」而不判定为可用；速度与综合得分按站点基线参考。"
+        : "";
       const homepage = isHttpUrl(m.homepage) ? m.homepage : "";
       const openAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
       const copyAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
@@ -1783,7 +1846,7 @@
           '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
           (!p && b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
         "</div>" +
-        '<div class="health-cell">' + pillHtml(s) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +
+        '<div class="health-cell"' + (healthTitle ? ' title="' + esc(healthTitle) + '"' : "") + ">" + pillHtml(s) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +
         '<div class="metric-cell metric-latency" title="' + esc(latTitle) + '">' + latencyHtml + "</div>" +
         '<div class="metric-cell metric-speed" title="' + esc(speedTitle) + '">' + speedHtml + "</div>" +
         '<div class="row-actions">' +
@@ -2030,6 +2093,15 @@
     });
     const probeClear = $("probe-clear");
     if (probeClear) probeClear.addEventListener("click", clearLocalProbes);
+    const forceSpeedBtn = $("probe-force-speed");
+    if (forceSpeedBtn) {
+      forceSpeedBtn.addEventListener("click", function () {
+        if (state.probing) return;
+        const on = forceSpeedBtn.getAttribute("aria-checked") === "true";
+        forceSpeedBtn.setAttribute("aria-checked", on ? "false" : "true");
+        renderProbeControls();
+      });
+    }
     $("toggle-candidates").addEventListener("click", function () {
       state.showAll = !state.showAll;
       renderCandidates();
@@ -2051,6 +2123,8 @@
     $("dir-status").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
     $("dir-source").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
     $("dir-kind").addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
+    const dirSort = $("dir-sort");
+    if (dirSort) dirSort.addEventListener("change", function () { state.dirPage = 1; renderDirectory(); });
 
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", function (ev) {
