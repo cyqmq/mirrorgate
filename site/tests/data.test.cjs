@@ -208,6 +208,14 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(css.includes(".badge-local"));
   assert.ok(app.includes("reconcileProbes") && app.includes("baselineKey"));
   assert.ok(html.includes("不会按时间过期"));
+  // Asset URLs are versioned so a revalidated HTML page cannot keep running
+  // stale browser-cached JS/CSS after a deployment (same reason max-age=600
+  // was removed from /assets/* in site/_headers).
+  for (const asset of ["styles.css", "core.js", "probe.js", "app.js"]) {
+    assert.match(html, new RegExp(asset.replace(".", "\\.") + "\\?v="), "index.html should version " + asset);
+  }
+  const headers = fs.readFileSync(path.join(ROOT, "site", "_headers"), "utf8");
+  assert.ok(!/max-age=600/.test(headers), "assets must revalidate instead of browser-caching for 10 minutes");
 });
 
 test("site data: hiwiki seeds are labeled and attribution-only hosts stay isolated", () => {
