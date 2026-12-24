@@ -509,6 +509,7 @@
       const rs = $("rank-source");
       if (rs) rs.hidden = true;
       renderRecoDirectOnly();
+      renderProbeControls();
       return;
     }
     if (advanced) advanced.hidden = false;
@@ -537,6 +538,7 @@
       cands.hidden = true;
       const rs = $("rank-source");
       if (rs) rs.hidden = true;
+      renderProbeControls();
       return;
     }
     cands.hidden = false;
@@ -1190,25 +1192,29 @@
   /* ---------- Probe controls ---------- */
 
   function renderProbeControls() {
-    const btn = $("probe-btn");
-    const labelEl = $("probe-btn-label");
-    const cancel = $("probe-cancel");
+    const triggers = Array.prototype.slice.call(document.querySelectorAll("[data-probe-trigger]"));
+    const cancels = Array.prototype.slice.call(document.querySelectorAll("[data-probe-cancel]"));
     const statusEl = $("probe-status");
     const progress = $("probe-progress");
-    if (!btn || !labelEl || !cancel || !statusEl) return;
+    const wsNote = $("workspace-probe-note");
+    if (!statusEl) return;
 
     const poolCount = allProbeMirrors().length;
     const enabled = !state.probing && !!state.data && poolCount > 0;
-    btn.disabled = !enabled;
-    labelEl.textContent = state.probing ? "测速中…" : "一键测速";
-    btn.title = state.probing
+    const title = state.probing
       ? "正在测速中"
       : (!state.data
           ? "镜像目录尚未加载完成，暂时无法测速"
           : (poolCount === 0
               ? "没有可探测的候选镜像"
               : "用你的浏览器实测仓库中的固定样本，覆盖全部 " + poolCount + " 个可用镜像（约 256 KB/个，很小流量；结果在本机 15 分钟内有效）"));
-    cancel.hidden = !state.probing;
+    triggers.forEach(function (btn) {
+      btn.disabled = !enabled;
+      btn.title = title;
+      const labelEl = btn.querySelector("[data-probe-label]");
+      if (labelEl) labelEl.textContent = state.probing ? "测速中…" : "一键测速";
+    });
+    cancels.forEach(function (cancel) { cancel.hidden = !state.probing; });
     if (progress) {
       if (state.probing) {
         progress.hidden = false;
@@ -1235,8 +1241,37 @@
       } else {
         statusEl.textContent = "尚未进行一键测速；当前排序基于站点基线。点击「一键测速」用你当前的网络实测全部候选。";
       }
+    } else if (state.data) {
+      const now = Date.now();
+      const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
+      let fresh = 0;
+      for (const m of allProbeMirrors()) {
+        if (core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS)) fresh += 1;
+      }
+      if (!poolCount) {
+        statusEl.textContent = "没有可探测的可用镜像（镜像目录为空或尚未声明固定样本路由）。";
+      } else if (fresh > 0) {
+        statusEl.textContent = "本机已有 " + fresh + "/" + poolCount + " 个可用镜像的实测结果，" + ttlMin + " 分钟内有效；粘贴 GitHub 链接后按本机实测排序，过期后自动回落站点基线。";
+      } else {
+        statusEl.textContent = "尚未一键测速：粘贴 GitHub 链接后默认按站点基线排序；也可以先点「一键测速」，用你的浏览器实测全部 " + poolCount + " 个可用镜像（结果 " + ttlMin + " 分钟内有效）。";
+      }
     } else {
       statusEl.textContent = "";
+    }
+
+    let note = "";
+    if (state.probing) {
+      note = "已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "，可随时停止";
+    } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
+      const info = rankSourceInfo();
+      const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
+      if (info.active) note = "本机实测生效中（" + info.fresh + "/" + info.total + " 个候选）· " + ttlMin + " 分钟内有效";
+      else if (info.expired) note = "本机实测已过期，已回落站点基线";
+      else note = "当前按站点基线排序（尚未本机实测）";
+    }
+    if (wsNote) {
+      wsNote.textContent = note;
+      wsNote.hidden = !note;
     }
     renderRankSource();
   }
@@ -1846,12 +1881,16 @@
       });
     }
 
-    $("probe-btn").addEventListener("click", function () { startLocalProbe(); });
-    $("probe-cancel").addEventListener("click", function () {
-      if (state.abort) {
-        state.abort.abort();
-        setProbeStatus("正在停止本机测速…");
-      }
+    document.querySelectorAll("[data-probe-trigger]").forEach(function (btn) {
+      btn.addEventListener("click", function () { startLocalProbe(); });
+    });
+    document.querySelectorAll("[data-probe-cancel]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (state.abort) {
+          state.abort.abort();
+          setProbeStatus("正在停止本机测速…");
+        }
+      });
     });
     $("toggle-candidates").addEventListener("click", function () {
       state.showAll = !state.showAll;

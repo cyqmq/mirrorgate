@@ -1386,8 +1386,33 @@ details[open] .deploy-chevron {
   align-items: center;
 }
 
-.default-probe {
-  margin-top: 16px;
+.probe-panel {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.probe-panel .probe-line {
+  margin: 6px 0 0;
+}
+
+.probe-kicker {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.workspace-probe {
+  margin: 10px 0 2px;
+}
+
+.workspace-probe-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 #probe-progress {
@@ -2837,6 +2862,11 @@ details[open] .deploy-chevron {
   .form-actions .btn-primary,
   .form-actions .btn {
     flex: 1 1 0;
+  }
+
+  .probe-kicker {
+    width: 100%;
+    margin-left: 0;
   }
 
   .form-tip {

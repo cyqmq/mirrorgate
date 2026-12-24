@@ -178,6 +178,18 @@ test("site data: every online mirror can route at least one fixed probe sample",
   }
 });
 
+test("site page: one-click probe controls sit on the always-visible landing panel", () => {
+  const html = fs.readFileSync(path.join(ROOT, "site", "index.html"), "utf8");
+  const workspaceAt = html.indexOf('id="workspace"');
+  const panelAt = html.indexOf('id="probe-panel"');
+  const probeBtnAt = html.indexOf('id="probe-btn"');
+  assert.ok(workspaceAt > 0, "workspace section should exist");
+  assert.ok(panelAt > 0 && panelAt < workspaceAt, "probe panel must be outside the hidden workspace");
+  assert.ok(probeBtnAt > panelAt && probeBtnAt < workspaceAt, "primary probe button must be visible before routing");
+  assert.ok(html.includes("data-probe-trigger"), "probe button should use the shared trigger hook");
+  assert.equal(html.includes('id="probe-range"'), false, "probe range selector was removed in favor of all-mirror probing");
+});
+
 test("site data: hiwiki seeds are labeled and attribution-only hosts stay isolated", () => {
   const data = loadData();
   const hiwiki = data.mirrors.filter((m) => m.sources.includes("hiwiki"));

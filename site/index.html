@@ -71,7 +71,7 @@
 
       <div class="hero-copy">
         <h1>把 GitHub 链接，路由到<span class="hl">当下更快</span>的镜像。</h1>
-        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，先按站点基线给出候选排序；点一下「一键测速」，才会用仓库里的固定样本、由你的浏览器实测全部可用镜像，并改用本机结果排序（15 分钟内有效，过期自动回落基线）。</p>
+        <p class="lead">MirrorGate 不是镜像站。粘贴一个公开的 GitHub 链接，默认按站点基线给出候选排序；点一下页面上的「一键测速」，就会用仓库里的固定样本、由你的浏览器实测全部可用镜像，并改用本机结果排序（15 分钟内有效，过期自动回落基线）。顶部按钮无需先粘贴链接也能测。</p>
       </div>
 
       <div class="console-card" id="console">
@@ -92,9 +92,27 @@
               <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
               <span>智能路由</span>
             </button>
-            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本机测速都在你的浏览器完成。默认按站点基线排序；点「一键测速」后按本机实测结果重排，15 分钟内有效、过期自动回落基线。智能路由会先全量实测固定样本再跳转。</span>
+            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本机测速都在你的浏览器完成。默认按站点基线排序；顶部「一键测速」无需先粘贴链接，测完后按本机实测结果重排，15 分钟内有效、过期自动回落基线。智能路由会先全量实测固定样本再跳转。</span>
           </div>
         </form>
+
+        <div class="probe-panel" id="probe-panel">
+          <div class="probe-controls">
+            <button type="button" class="btn btn-ghost btn-sm" id="probe-btn" data-probe-trigger disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
+              <span data-probe-label>一键测速</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel" data-probe-cancel hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
+              <span>停止</span>
+            </button>
+            <span class="probe-kicker">实测当前网络</span>
+          </div>
+          <p class="probe-line">
+            <progress id="probe-progress" max="1" value="0" hidden></progress>
+            <span id="probe-status" role="status" aria-live="polite" title="一键测速由你点击后触发：用仓库中的固定样本（samples/）对全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果只存本机，15 分钟内参与排序；过期后自动回落站点基线。限流（429/403）的镜像进入 10 分钟冷却。"></span>
+          </p>
+        </div>
 
         <div class="examples" aria-label="示例链接">
           <span class="examples-label">试试：</span>
@@ -142,22 +160,19 @@
           <span class="rank-source-text" id="rank-source-text"></span>
         </div>
 
-        <div id="reco-area" class="reco-area"></div>
-
-        <div class="probe-controls default-probe">
-          <button type="button" class="btn btn-ghost btn-sm" id="probe-btn">
+        <div class="probe-controls workspace-probe">
+          <button type="button" class="btn btn-ghost btn-sm" id="probe-btn-workspace" data-probe-trigger>
             <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
-            <span id="probe-btn-label">一键测速</span>
+            <span data-probe-label>一键测速</span>
           </button>
-          <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="probe-cancel-workspace" data-probe-cancel hidden>
             <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
             <span>停止</span>
           </button>
+          <span class="workspace-probe-note" id="workspace-probe-note"></span>
         </div>
-        <p class="probe-line">
-          <progress id="probe-progress" max="1" value="0" hidden></progress>
-          <span id="probe-status" role="status" aria-live="polite" title="一键测速由你点击后触发：用仓库中的固定样本（samples/）对全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果只存本机，15 分钟内参与排序；过期后自动回落站点基线。限流（429/403）的镜像进入 10 分钟冷却。"></span>
-        </p>
+
+        <div id="reco-area" class="reco-area"></div>
 
         <details class="advanced" id="advanced">
           <summary class="advanced-toggle">
