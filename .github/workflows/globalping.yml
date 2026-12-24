@@ -33,9 +33,20 @@ on:
 permissions:
   contents: write
 
+# Never run two refresh sweeps at once: a long run (quota wait) that overlaps the
+# next hourly slot would otherwise be skipped by GitHub's scheduler and can leave
+# the cron stalled. cancel-in-progress=false lets the running sweep finish.
+concurrency:
+  group: globalping-refresh
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # Bound the run well inside the hourly window so it never collides with the
+    # next scheduled slot (persist() saves progress incrementally, so a timeout
+    # loses only the mirrors still in flight, never completed ones).
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -62,20 +73,40 @@ jobs:
           # dead (no full ~20-probe measurement wasted on it). Single-vantage
           # misses stay deferred + strike (quota saved). The anonymous quota
           # (~250 probe-locations/hour) fits ~12 mirrors, so we measure 10 per
-          # run; --wait-quota rides out the hourly window.
-          node scripts/globalping-baseline.mjs --limit 10 --gh-precheck --wait-quota
+          # run; no --wait-quota so a quota-exhausted hour measures nothing and
+          # finishes fast (the next window catches up), keeping the run well
+          # inside the hourly slot so the cron never stalls on an overlap.
+          node scripts/globalping-baseline.mjs --limit 10 --gh-precheck
 
       - name: Commit data snapshot
         run: |
           git config user.name "mirrorgate-bot"
           git config user.email "bot@mirrorgate.invalid"
+          # Back up the freshly generated data files: they are the whole point of
+          # this run, and a push race may force us to rebase/reset.
+          cp site/data/mirrors.json "${RUNNER_TEMP}/mirrors.json"
+          cp edge/src/mirrors.generated.js "${RUNNER_TEMP}/mirrors.generated.js"
           git add site/data/mirrors.json edge/src/mirrors.generated.js
           if git diff --cached --quiet; then
             echo "no data change"
           else
             git commit -m "data: Globalping baseline refresh"
-            git push
           fi
+          # The measurement can take tens of minutes; a concurrent push (deploy,
+          # build, manual commit) may have advanced origin/main in the meantime,
+          # rejecting a plain push. Rebase our commit onto the latest main.
+          # mirrors.json is regenerated wholesale by this script, so on a
+          # conflict keep OUR (fresher) copy of the data files and re-commit on
+          # top of origin/main.
+          if ! git pull --rebase origin main 2>/dev/null; then
+            git rebase --abort 2>/dev/null || true
+            git reset --hard origin/main 2>/dev/null || { git fetch origin main; git reset --hard origin/main; }
+            cp "${RUNNER_TEMP}/mirrors.json" site/data/mirrors.json
+            cp "${RUNNER_TEMP}/mirrors.generated.js" edge/src/mirrors.generated.js
+            git add site/data/mirrors.json edge/src/mirrors.generated.js
+            git commit -m "data: Globalping baseline refresh" || echo "no commit needed after rebase"
+          fi
+          git push
 
       - name: Deploy static console
         # `secrets` is not allowed in an `if:` — read it into this step's env
