@@ -18,9 +18,31 @@ MirrorGate 是一个 **零第三方依赖的 Go 模块**（`module mirrorgate`�
 
 ---
 
+## 仓库布局（主仓库与附属仓库）
+
+MirrorGate 采用 **一个主仓库 + 若干附属仓库** 的分治结构，各仓库独立版本、独立部署、独立子域：
+
+| 仓库 | 角色 | Cloudflare 资源 | 子域 |
+| --- | --- | --- | --- |
+| [`cyqmq/mirrorgate`](https://github.com/cyqmq/mirrorgate)（**主仓库**，本仓库） | 路由控制台（静态 `site/`）+ `go.<域名>` 短链 Worker + 数据生成器 `cmd/sitegen` | Worker `mirrorgate`（assets）、Worker `mirrorgate-go` | `mirror.<域名>`、`go.<域名>` |
+| [`cyqmq/mirrorgate-monitor`](https://github.com/cyqmq/mirrorgate-monitor)（附属） | 监测站：Cron 探测 + D1 实时 + MySQL 归档 + Chart.js 仪表盘 | Worker `mirrorgate-monitor`、D1 `mirrorgate-monitor` | `ms.<域名>` |
+| `mirrorgate-router`（附属，规划中） | 自动路由模块（读监测数据做路由决策） | 待定 | `router.<域名>` |
+
+**联动**：monitor 站按 5 分钟节奏用与站点一致的固定样本实测全部镜像，`/api/baseline` 输出**权威基线**；
+`cmd/sitegen` 用 `-monitor-baseline site/data/baseline.monitor.json`（或 `-monitor-baseline-url https://ms.<域名>/api/baseline`）
+把它作为每个镜像的最终 `baseline`（`source=monitor`），覆盖 Globalping/hiwiki/现场探测。Globalping 每小时刷新仍保留
+各区域明细供 `go.` 路由，但 headline 基线始终由 monitor 站提供。
+
+> **域名原则**：所有镜像相关子域（`mirror.`、`go.`、`ms.`、未来的 `router.`）挂在**同一个主域名**（如 `clc.ccwu.cc`），其余域名不挂镜像子域。
+
+> 📘 **自托管**：各仓库自带的 `SELF-HOSTING.md` 覆盖从零部署（D1/MySQL/Workers/GitHub Actions/secrets/域名绑定）。
+
+---
+
 ## 目录
 
 - [快速开始](#快速开始)
+- [仓库布局（主仓库与附属仓库）](#仓库布局主仓库与附属仓库)
 - [工作方式](#工作方式)
 - [本地 HTTP 网关](#本地-http-网关)
 - [路由控制台（网站）](#路由控制台网站)
@@ -276,6 +298,9 @@ go run ./cmd/sitegen -probe=false -no-lifecycle -hiwiki-file site/data/hiwiki-fa
 go run ./cmd/sitegen -hiwiki-file site/data/hiwiki-fallback.json
 ```
 
+> `sitegen` 默认叠加 `-monitor-baseline site/data/baseline.monitor.json`（map：`{镜像id: {source:"monitor", checkedAt, status, latencyMs, speedBps, reliability}}`），
+> 由 `mirrorgate-monitor` 仓库的 `npm run baseline` 拉取 `/api/baseline` 写入；也可用 `-monitor-baseline-url https://ms.<域名>/api/baseline` 直连（解耦两仓库）。monitor 基线是**权威**基线，覆盖 Globalping/hiwiki/现场探测。
+
 > 默认的 `sitegen` 会拉取 `https://git.hiwiki.org/data/mirror-speeds.json`（Brotli 压缩，Go 标准库无法直接解码），因此离线构建必须显式传 `-hiwiki-file site/data/hiwiki-fallback.json`；生命周期数据同理用 `-lifecycle-file`。hiwiki 仅作为**种子/来源**，不当作可信后端，页面与数据中会保留来源链接与署名。
 
 ### `go.<域名>` 短链 Worker（`edge/`）
@@ -332,7 +357,7 @@ window.MIRRORGATE_CONFIG = {
 
 `goBase` 为空时会按主机自动推导：在 `mirror.<域名>` 页面上生成的 `go.` 链接指向对应的 `go.<域名>`，GitHub Pages 等其它来源用 `goBaseFallback`；只有两者都为空时，`go.` 链接才退化为同站 `go.html?url=...&via=...` 的**纯前端预览跳转**（不做真实 302）。
 
-> 实际部署（2026-12-23）：静态站已同时上线于 GitHub Pages `https://cyqmq.github.io/mirrorgate/` 与 Cloudflare Pages 各 `mirror.<域名>`（`mirror.clc.ccwu.cc`、`mirror.cctd.kdns.fr`、`mirror.myeeee.de5.net`、`mirror.神了.cn`、`mirror.8385838.xyz`）；`go.<域名>` 短链 Worker 已部署并通过 zone 级 Worker route 绑定到上述 5 个域名的 `go.*` 子域（`go.clc.ccwu.cc` 等，均返回 302）。Cloudflare 账户级 `workers/domains`（自定义域名）接口对 API Token 返回 405，因此 Worker/静态站都改用 **zone 级 `workers/routes` + 代理 DNS 记录**方式绑定；静态站 `_headers`（CSP 等）在新版 Cloudflare Pages（已并入 Workers）上仍生效。更新静态站用 `wrangler pages deploy site --project-name mirrorgate`，更新重定向 Worker 用 `cd edge && wrangler deploy`。
+> 实际部署（2026-12-24，已收敛到单一主域名 `clc.ccwu.cc`）：静态站上线于 GitHub Pages `https://cyqmq.github.io/mirrorgate/` 与 `mirror.clc.ccwu.cc`；`go.clc.ccwu.cc` 短链 Worker（`mirrorgate-go`）与监测站 `ms.clc.ccwu.cc`（`mirrorgate-monitor`）均通过 zone 级 Worker route 绑定。其余域名的镜像子域已删除（只保留 `clc.ccwu.cc`）。Cloudflare 账户级 `workers/domains` 接口对 API Token 返回 405，因此 Worker/静态站改用 **zone 级 `workers/routes` + 代理 DNS 记录**方式绑定；静态站 `_headers`（CSP 等）在 Cloudflare 上仍生效。更新静态站用 `wrangler deploy`，更新重定向 Worker 用 `cd edge && wrangler deploy`。
 
 ### 本地预览与测试
 
