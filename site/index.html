@@ -88,11 +88,11 @@
               <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
               <span>生成路由</span>
             </button>
-            <button type="button" class="btn btn-ghost btn-lg" id="smart-route-btn" title="按你的网络实测排序后，直接跳到得分最高的镜像（会离开本页）">
+            <button type="button" class="btn btn-ghost btn-lg" id="smart-route-btn" title="在本地实测前 8 个候选后，按你的网络得分直接跳到最快的那个（会离开本页）">
               <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>
               <span>智能路由</span>
             </button>
-            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本地实测都在你的浏览器完成。智能路由会直接跳到得分最高的镜像。</span>
+            <span class="form-tip" id="input-help">仅处理 GitHub 公开链接；解析、排序与本地实测都在你的浏览器完成。智能路由会在本地实测前 8 个候选后直接跳到最快的那个。</span>
           </div>
         </form>
 
@@ -110,7 +110,7 @@
       <ul class="trust-row">
         <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>仅路由 GitHub 公开地址，拒绝内嵌凭据</li>
         <li><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>不存储文件本体，不中转内容，不接触登录态</li>
-        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，最多采样约 256 KB（很小流量）</li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>本地探测只在你点击后触发，每个镜像最多采样约 256 KB（前 8 个合计约 2 MB）</li>
       </ul>
     </section>
 

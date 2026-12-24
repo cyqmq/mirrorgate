@@ -630,8 +630,11 @@
     return { kind: link.kind, href: href };
   }
 
-  function scoreBarClass(score) {
-    return score < 40 ? " is-bad" : (score < 60 ? " is-warn" : "");
+  function scoreBarClass() {
+    // 推荐指数 is normalized within the current batch, so a low value means
+    // "relatively weakest in this batch", NOT "absolutely bad". Red/yellow bars
+    // implied absolute quality; keep the bar length-only (neutral accent).
+    return "";
   }
 
   function renderReco() {
@@ -699,13 +702,20 @@
     if (m.network) subParts.push(m.network);
 
     const baselineText = baselineSummary(rec.baseline);
-    const measured = !!freshLocal;
+    const cov = probeCoverage(now);
+    // Honesty gate: only a full batch (top 8) or an all-mirrors probe can
+    // justify saying "fastest on your network". A single-row probe verifies
+    // just that one mirror, so it must not flip the reco into that claim.
+    const measured = cov.full && !!freshLocal;
+    const singleMeasured = !measured && !!freshLocal;
     const localText = freshLocal
       ? localSummary(freshLocal) + "（" + core.formatRelative(freshLocal.at) + "）"
       : "尚未在本地探测（点击下方「本地测速」）";
     const reasonText = measured
-      ? "在你的网络下实测最快（" + localSummary(freshLocal) + "）。"
-      : "按站点基线预估，未实测你的网络；点「本地测速」用你的网络重排。"
+      ? "已测 " + cov.fresh + " 个候选中最快（" + localSummary(freshLocal) + "）。"
+      : (singleMeasured
+          ? "已在你网络实测该镜像（未与其它候选对比）；点「智能路由」测前 " + cov.batchSize + " 个再比较。"
+          : "按站点基线预估，未实测你的网络；点「本地测速」用你的网络重排。")
         + (rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。");
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
 
@@ -727,8 +737,11 @@
         '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「智能路由」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else if (!measured) {
+      const openTitle = singleMeasured
+        ? "已在你网络实测该镜像（未与其它候选对比）；建议先点「智能路由」测前 " + cov.batchSize + " 个再比较"
+        : "按站点基线预估，未实测你的网络；建议先点「智能路由」";
       actions = '<button type="button" class="btn btn-primary" data-action="smart-route" title="先在你自己的网络实测候选，再打开最快的那一个">智能路由（测速后打开）<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>' +
-        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="按站点基线预估，未实测你的网络；建议先点「智能路由」">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+        '<a class="btn" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="' + esc(openTitle) + '">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else {
       actions = '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
@@ -741,8 +754,13 @@
           '<span class="reco-label">推荐线路</span>' +
           pillHtml(rec.health) +
           '<span class="badge badge-muted">#' + rec.rank + " / " + ranking.items.length + "</span>" +
-          '<span class="reco-score">推荐指数 <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
-          (state.probing ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>' : (!measured ? '<span class="badge badge-unmeasured">按基线预估 · 未实测你的网络</span>' : "")) +
+          '<span class="reco-score" title="推荐指数：在本批已测/基线候选内相对归一，不代表全网绝对最快">推荐指数 <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
+          (state.probing
+            ? '<span class="badge badge-probing">测速中 · 按基线暂定</span>'
+            : (measured ? ""
+              : (singleMeasured
+                  ? '<span class="badge badge-muted">已实测该镜像 · 未与其它候选对比</span>'
+                  : '<span class="badge badge-unmeasured">按基线预估 · 未实测你的网络</span>'))) +
         "</div>" +
         '<div class="reco-title">' +
           '<span class="reco-name">' + esc(m.name || m.host || m.id) + "</span>" +
@@ -871,7 +889,7 @@
       : "无基线数据";
 
     const probeDisabled = state.probing ? " disabled" : "";
-    const probeTitle = "在本地浏览器探测此镜像：约 256 KB（很小流量）";
+    const probeTitle = "在本地浏览器探测此镜像：约 256 KB/个（很小流量）";
 
     const localLat = shownProbe ? localLatencyCell(shownProbe, stale) : "";
     const localSpeed = shownProbe ? localSpeedCell(shownProbe, stale) : "";
@@ -975,6 +993,30 @@
       if (core.freshProbe(state.probes, id, now, core.LOCAL_TTL_MS)) n += 1;
     }
     return n;
+  }
+
+  // How many of THIS link's candidates were actually measured on the visitor's
+  // network within the TTL. "full" = a whole batch (top 8) or every mirror was
+  // probed, which is the only state that can justify "fastest on your network".
+  function probeCoverage(now) {
+    const items = (state.ranking && state.ranking.items) || [];
+    let fresh = 0;
+    for (const it of items) {
+      if (core.freshProbe(state.probes, it.mirror.id, now, core.LOCAL_TTL_MS)) fresh += 1;
+    }
+    const batchSize = Math.min(BATCH_LIMIT, items.length);
+    const batchFull = batchSize > 0 && fresh >= batchSize;
+    let allFull = false, allSize = 0;
+    if (state.probeRange === "all" && state.data) {
+      const allPool = state.data.mirrors.filter(function (m) { return !m.offlineSince; });
+      allSize = allPool.length;
+      let c = 0;
+      for (const m of allPool) {
+        if (core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS)) c += 1;
+      }
+      allFull = allSize > 0 && c >= allSize;
+    }
+    return { fresh: fresh, batchSize: batchSize, allSize: allSize, batchFull: batchFull, allFull: allFull, full: batchFull || allFull };
   }
 
   function renderProbeControls() {
@@ -1646,6 +1688,17 @@
       state.showAll = !state.showAll;
       renderCandidates();
     });
+    // The summary promises "查看全部候选" — opening the details must actually
+    // show all of them, not just the default first 8.
+    const advancedDetails = $("advanced");
+    if (advancedDetails) {
+      advancedDetails.addEventListener("toggle", function () {
+        if (advancedDetails.open && !state.showAll) {
+          state.showAll = true;
+          renderCandidates();
+        }
+      });
+    }
     $("retry-data").addEventListener("click", function () { loadData(); });
 
     $("dir-search").addEventListener("input", function () { state.dirPage = 1; renderDirectory(); });
@@ -1655,6 +1708,18 @@
 
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") {
+        const openNav = $("site-nav");
+        const navBtn = $("nav-toggle");
+        if (openNav && openNav.classList.contains("open")) {
+          openNav.classList.remove("open");
+          if (navBtn) {
+            navBtn.setAttribute("aria-expanded", "false");
+            navBtn.focus();
+          }
+        }
+        return;
+      }
       if (ev.key !== "Enter" && ev.key !== " ") return;
       const t = ev.target.closest ? ev.target.closest('[data-action="dir-kinds"]') : null;
       if (!t) return;
