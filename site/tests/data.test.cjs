@@ -190,6 +190,26 @@ test("site page: one-click probe controls sit on the always-visible landing pane
   assert.equal(html.includes('id="probe-range"'), false, "probe range selector was removed in favor of all-mirror probing");
 });
 
+test("site console: local results are persistent and labeled as local, not baseline", () => {
+  const html = fs.readFileSync(path.join(ROOT, "site", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(ROOT, "site", "assets", "app.js"), "utf8");
+  const coreJs = fs.readFileSync(path.join(ROOT, "site", "assets", "core.js"), "utf8");
+  const probeJs = fs.readFileSync(path.join(ROOT, "site", "assets", "probe.js"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "site", "assets", "styles.css"), "utf8");
+  for (const source of [html, app, coreJs, probeJs]) {
+    assert.equal(/\b15\s*分钟/.test(source), false, "console copy/logic must not use a 15-minute TTL");
+  }
+  for (const source of [app, coreJs, probeJs]) {
+    assert.equal(source.includes("LOCAL_TTL_MS"), false);
+    assert.equal(source.includes("freshProbe"), false);
+    assert.equal(source.includes("CACHE_MAX_AGE_MS"), false);
+  }
+  assert.ok(app.includes("badge-local") && app.includes("本机实测"));
+  assert.ok(css.includes(".badge-local"));
+  assert.ok(app.includes("reconcileProbes") && app.includes("baselineKey"));
+  assert.ok(html.includes("不会按时间过期"));
+});
+
 test("site data: hiwiki seeds are labeled and attribution-only hosts stay isolated", () => {
   const data = loadData();
   const hiwiki = data.mirrors.filter((m) => m.sources.includes("hiwiki"));

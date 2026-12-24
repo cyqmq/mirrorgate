@@ -28,7 +28,7 @@
     probingIds: new Set(),
     progress: { done: 0, total: 0 },
     probeStatusText: "",
-    expiryTimer: null,
+    baselineReplacedIds: new Set(),
     ranking: null,
     recoChanged: null,
     deepLinkHandled: false,
@@ -88,8 +88,7 @@
   }
 
   function probeNoteText() {
-    const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
-    return "一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果只存本机，" + ttlMin + " 分钟内参与排序；过期后自动回落站点基线。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
+    return "一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" + (connectionInfo().saveData ? " 检测到省流/慢速网络：本次只测延迟，不采样速度。" : "");
   }
 
   function parseProbeSamples(data) {
@@ -134,61 +133,44 @@
     return out;
   }
 
-  function hasFreshLocalForCandidates(now) {
+  function hasLocalForCandidates(now) {
     for (const m of linkCandidateMirrors()) {
-      if (core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS)) return true;
+      if (core.localProbe(state.probes, m.id, now)) return true;
     }
     return false;
   }
 
-  // What the current order is based on: fresh local measurements (if any),
-  // an expired local measurement that fell back to baseline, or plain baseline.
+  // What the current order is based on: stored local measurements (if any) or
+  // plain baseline. Local measurements do not expire; reconciliation against
+  // the current catalog drops only entries whose mirror baseline changed.
   function rankSourceInfo(now) {
     const ref = typeof now === "number" ? now : Date.now();
     const items = (state.ranking && state.ranking.items) || [];
-    let fresh = 0, stored = 0, earliestExpiry = 0, latestFresh = 0, latestStored = 0;
+    let local = 0, stored = 0, latestAt = 0, latestStored = 0;
     for (const it of items) {
-      const p = state.probes[it.mirror.id];
-      if (!p) continue;
+      const raw = state.probes[it.mirror.id];
+      if (!raw) continue;
       stored += 1;
-      const at = typeof p.at === "number" ? p.at : core.toTime(p.at);
-      if (at > latestStored) latestStored = at;
-      if (core.freshProbe(state.probes, it.mirror.id, ref, core.LOCAL_TTL_MS)) {
-        fresh += 1;
-        if (at > latestFresh) latestFresh = at;
-        const exp = at + core.LOCAL_TTL_MS;
-        if (!earliestExpiry || exp < earliestExpiry) earliestExpiry = exp;
+      const rawAt = typeof raw.at === "number" ? raw.at : core.toTime(raw.at);
+      if (rawAt > latestStored) latestStored = rawAt;
+      const p = core.localProbe(state.probes, it.mirror.id, ref);
+      if (p) {
+        local += 1;
+        const at = typeof p.at === "number" ? p.at : core.toTime(p.at);
+        if (at > latestAt) latestAt = at;
       }
     }
     const total = items.length;
     return {
-      fresh: fresh,
+      local: local,
       stored: stored,
       total: total,
-      active: fresh > 0,
-      full: total > 0 && fresh >= total,
-      partial: fresh > 0 && fresh < total,
-      expired: fresh === 0 && stored > 0,
-      latestFresh: latestFresh,
+      active: local > 0,
+      full: total > 0 && local >= total,
+      partial: local > 0 && local < total,
+      latestAt: latestAt,
       latestStored: latestStored,
-      earliestExpiry: earliestExpiry,
     };
-  }
-
-  function formatClock(ms) {
-    const d = new Date(ms);
-    const pad = function (n) { return String(n).padStart(2, "0"); };
-    return pad(d.getHours()) + ":" + pad(d.getMinutes());
-  }
-
-  function formatRemaining(ms) {
-    const s = Math.max(0, Math.ceil(ms / 1000));
-    if (s < 60) return s + " 秒";
-    const m = Math.ceil(s / 60);
-    if (m < 60) return m + " 分钟";
-    const h = Math.floor(m / 60);
-    const rest = m % 60;
-    return h + " 小时" + (rest ? " " + rest + " 分钟" : "");
   }
 
   function renderRankSource() {
@@ -203,58 +185,25 @@
       return;
     }
     box.hidden = false;
-    const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
     if (state.probing) {
       box.className = "rank-source is-probing";
       tagEl.textContent = "本机实测中";
-      textEl.textContent = "正在用你的浏览器实测固定样本（已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "）；已得到的结果立即参与排序，未测候选仍按站点基线。完成后已有本机结果的候选按本机结果排序，其余沿用站点基线。";
+      textEl.textContent = "正在用你的浏览器实测固定样本（已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "）；已得到的结果立即参与排序并写入镜像目录，未测镜像仍显示站点基线。本机结果会长期保存在当前浏览器里。";
       return;
     }
     if (info.active) {
       box.className = "rank-source is-local";
       tagEl.textContent = info.full
-        ? "本机实测排序 · 全部 " + info.fresh + "/" + info.total
-        : "本机实测排序 · 已测 " + info.fresh + "/" + info.total;
-      const remain = Math.max(0, info.earliestExpiry - Date.now());
-      const expiryText = remain > 0
-        ? "最早一条约 " + formatRemaining(remain) + "后（" + formatClock(info.earliestExpiry) + "）过期"
-        : "即将过期";
-      textEl.textContent = "当前排序基于你的浏览器本机实测结果（" +
-        (info.full ? "全部 " + info.total + " 个候选" : info.fresh + "/" + info.total + " 个候选已测，未测候选沿用站点基线") +
-        "）。最近测于 " + core.formatRelative(info.latestFresh) + "；单次结果 " + ttlMin + " 分钟内有效，" + expiryText + "，过期后自动回落站点基线。";
-      return;
-    }
-    if (info.expired) {
-      box.className = "rank-source is-expired";
-      tagEl.textContent = "已过期 · 回落基线";
-      textEl.textContent = "本机实测结果已过期（最近测于 " + core.formatRelative(info.latestStored) + "，有效期 " + ttlMin + " 分钟），当前已自动回落到站点基线排序。点「一键测速」可重新实测。";
+        ? "本机实测排序 · 全部 " + info.local + "/" + info.total
+        : "本机实测排序 · 已测 " + info.local + "/" + info.total;
+      textEl.textContent = "当前排序与镜像目录基于你的浏览器本机实测结果（" +
+        (info.full ? "全部 " + info.total + " 个候选" : info.local + "/" + info.total + " 个候选已测，未测候选沿用站点基线") +
+        "）。最近测于 " + core.formatRelative(info.latestAt) + "；本机结果长期保存在当前浏览器，不会按时间过期；只有某个镜像的站点基线更新时，才用新基线替换该镜像的旧本机结果。";
       return;
     }
     box.className = "rank-source is-baseline";
     tagEl.textContent = "站点基线排序";
-    textEl.textContent = "当前排序基于站点基线参考值（来源见各镜像标注，不是你现在的网络），尚未本机实测。点「一键测速」用你的网络实测全部候选并重排；结果 " + ttlMin + " 分钟内有效，过期自动回落基线。";
-  }
-
-  // Re-render at the earliest local-result expiry so the page falls back to
-  // baseline ranking on time even if the visitor never reloads.
-  function scheduleExpiryCheck() {
-    if (state.expiryTimer) {
-      clearTimeout(state.expiryTimer);
-      state.expiryTimer = null;
-    }
-    if (!state.ranking || !state.data) return;
-    const info = rankSourceInfo();
-    if (!info.active || !info.earliestExpiry) return;
-    const delay = Math.max(250, Math.min(info.earliestExpiry - Date.now() + 200, 30 * 60 * 1000));
-    state.expiryTimer = setTimeout(function () {
-      state.expiryTimer = null;
-      if (!state.info) return;
-      if (!rankSourceInfo().active) {
-        state.probeStatusText = "";
-        state.recoChanged = null;
-      }
-      rerankAndRender();
-    }, delay);
+    textEl.textContent = "当前排序与镜像目录按站点基线参考值（来源见各镜像标注，不是你现在的网络），尚未本机实测。点「一键测速」用你的网络实测全部候选并重排；本机结果会长期保存，基线更新时仅替换对应镜像。";
   }
 
   /* ---------- Data loading ---------- */
@@ -279,6 +228,20 @@
     }
   }
 
+  // Local measurements are kept indefinitely; when the catalog's baseline for
+  // a mirror has a different fingerprint from the one its local record was
+  // measured under, drop only that mirror's local record (the new baseline
+  // replaces it) and persist the reconciliation.
+  function syncProbesWithCatalog() {
+    if (!state.data) return { probes: state.probes, replaced: [], removed: [] };
+    const rec = probeLib.reconcileProbes(state.probes, state.data.mirrors || []);
+    state.probes = rec.probes;
+    if (rec.replaced.length || rec.removed.length) {
+      probeLib.saveCache(window.localStorage, state.probes);
+    }
+    return rec;
+  }
+
   async function loadData() {
     // Guard against overlapping loads (retry spam / double init): cancel the
     // previous request so a stale response can never overwrite a fresh one.
@@ -299,6 +262,12 @@
       if (state.dataAbort !== abort) return; // a newer load superseded us
       state.data = data;
       state.dirPage = 1;
+      const reconciled = syncProbesWithCatalog();
+      state.baselineReplacedIds = new Set(reconciled.replaced);
+      if (reconciled.replaced.length) {
+        state.probeStatusText = "站点基线已更新：已用新基线替换 " + reconciled.replaced.length +
+          " 个镜像的旧本机实测结果（" + reconciled.replaced.join("、") + "）；其余镜像的本机结果继续保留。";
+      }
       setParseMessage("", "error");
     } catch (err) {
       if (abort.signal.aborted || state.dataAbort !== abort) return;
@@ -478,13 +447,12 @@
       info: state.info,
       strategy: state.strategy,
       probes: state.probes,
-      useLocal: hasFreshLocalForCandidates(now),
+      useLocal: hasLocalForCandidates(now),
       now: now,
       region: state.region || undefined,
     });
     $("workspace").hidden = false;
     renderWorkspace(opts || {});
-    scheduleExpiryCheck();
   }
 
   function updateStrategyUI() {
@@ -670,24 +638,26 @@
     // Mirrors that have no usable baseline (failed/throttled/unknown/legacy-dead)
     // are NOT a measurement source — call them out separately, never "混合测得".
     const dead = total - gp - bh - hw - other;
+    const keepRule = "本机测速结果长期保存在当前浏览器，不会按时间过期；当某个镜像的站点基线更新时，只用新基线替换该镜像的旧本机结果，其他镜像的本机结果保留。";
+    const subTail = "这里同时展示站点基线快照与你浏览器里的本机实测：有本机实测的镜像显示本机结果并标注「本机实测」（非站点基线），其余显示站点基线参考值（不是你现在的网络）。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录；" + keepRule;
     let legend, sub, faq;
     if (!total || other >= total) {
-      legend = "基线是参考值，本地才是你的实测值。";
-      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是参考值（不是你现在的网络），要看你的网络请用路由台的「一键测速」。";
-      faq = "基线是参考值（来源未标注），可能已经过期；本机一键测速结果只保存在你的浏览器里，仅代表你当前网络下的一次采样，15 分钟内有效，过期后自动回落站点基线。";
+      legend = "站点基线是参考值，本机实测结果优先并长期缓存。";
+      faq = "基线是参考值（来源未标注），可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+      sub = subTail;
     } else if (gp > 0 && bh === 0 && hw === 0 && dead === 0) {
-      legend = "基线是 Globalping 探针（含中国大陆）的多视点参考值，本地才是你的实测值。";
-      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是 Globalping 全球探针（含中国大陆）从多视点测的参考值（不是你现在的网络），要看你的网络请用路由台的「一键测速」。";
-      faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照，可能已经过期；本机一键测速结果只保存在你的浏览器里，仅代表你当前网络下的一次采样，15 分钟内有效，过期后自动回落站点基线。";
+      legend = "站点基线是 Globalping 探针（含中国大陆）的多视点参考值，本机实测结果优先并长期缓存。";
+      faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+      sub = subTail;
     } else if (bh > 0 && gp === 0 && hw === 0 && dead === 0) {
-      legend = "基线是构建主机（作者/CI 网络）单视点测的参考值，本地才是你的实测值。";
-      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>是作者从构建主机单视点测的参考值（不是你现在的网络），要看你的网络请用路由台的「一键测速」。";
-      faq = "基线是构建时单视点探测的快照，可能已经过期；本机一键测速结果只保存在你的浏览器里，仅代表你当前网络下的一次采样，15 分钟内有效，过期后自动回落站点基线。";
+      legend = "站点基线是构建主机（作者/CI 网络）单视点测的参考值，本机实测结果优先并长期缓存。";
+      faq = "基线是构建时单视点探测的快照，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+      sub = subTail;
     } else if (gp === 0 && bh === 0 && hw === 0 && other === 0) {
       // No usable baseline from any recognized source.
-      legend = "基线无有效测量（" + dead + " 个镜像均失败/未测），以本地实测为准。";
-      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>无有效测量（" + dead + " 个镜像均失败/未测），要看你的网络请用路由台的「一键测速」。";
-      faq = "基线无有效测量，可能已经过期；本机一键测速结果只保存在你的浏览器里，仅代表你当前网络下的一次采样，15 分钟内有效，过期后自动回落站点基线。";
+      legend = "基线无有效测量（" + dead + " 个镜像均失败/未测），本机实测结果优先并长期缓存。";
+      faq = "基线无有效测量，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+      sub = "这里同时展示站点基线快照与你浏览器里的本机实测：<strong>基线</strong>无有效测量（" + dead + " 个镜像均失败/未测），有本机实测的镜像显示本机结果并标注「本机实测」，其余仍显示基线参考值。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录；" + keepRule;
     } else {
       const parts = [];
       if (gp > 0) parts.push("Globalping 全球探针（" + gp + " 个镜像）");
@@ -695,15 +665,15 @@
       if (bh > 0) parts.push("构建主机单视点（" + bh + " 个镜像）");
       const who = parts.join("，") || "无有效基线来源";
       const deadPart = dead > 0 ? "；另有 " + dead + " 个镜像无有效基线（失败/限流/未测，不参与排序）" : "";
-      legend = "基线参考值由 " + who + " 测得" + deadPart + "；本地才是你的实测值。";
-      sub = "这里展示的是数据快照，不是实时保证。注意：<strong>基线</strong>参考值由 " + who + " 测得" + deadPart + "（不是你现在的网络），要看你的网络请用路由台的「一键测速」。";
-      faq = "基线参考值由 " + who + " 测得" + deadPart + "，可能已经过期；本机一键测速结果只保存在你的浏览器里，仅代表你当前网络下的一次采样，15 分钟内有效，过期后自动回落站点基线。";
+      legend = "站点基线参考值由 " + who + " 测得" + deadPart + "；本机实测结果优先并长期缓存。";
+      faq = "基线参考值由 " + who + " 测得" + deadPart + "，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+      sub = "这里同时展示站点基线快照与你浏览器里的本机实测：<strong>基线</strong>参考值由 " + who + " 测得" + deadPart + "（不是你现在的网络），有本机实测的镜像会显示本机结果并标注「本机实测」（非站点基线），其余显示基线参考值。点「一键测速」可用仓库固定样本实测全部可用镜像并更新目录；" + keepRule;
     }
     const legendEl = document.querySelector(".metric-legend");
     const regionNote = state.region && gp > 0
       ? " 当前地区：" + state.region + "（基线按该地区 Globalping 探针测速）。"
       : "";
-    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend + regionNote + " 本机一键测速结果 15 分钟内有效，过期后自动回落基线。";
+    if (legendEl) legendEl.textContent = "延迟 · 越低越好 · 速度 · 越高越好 · 推荐指数 · 越高越好（相对本批候选）。" + legend + regionNote + " 本机结果长期缓存，基线更新时仅替换对应镜像。";
     const subEl = document.querySelector(".section-sub");
     if (subEl) subEl.innerHTML = sub + (state.region && gp > 0 ? " 当前地区：" + state.region + "。" : "");
     const faqEl = document.querySelector("#faq-baseline");
@@ -871,8 +841,7 @@
 
     const m = rec.mirror;
     const now = Date.now();
-    const freshLocal = core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS);
-    const storedLocal = state.probes[m.id];
+    const local = core.localProbe(state.probes, m.id, now);
     const subParts = [core.mirrorKindLabel(m.style)];
     const sources = m.sources || [];
     if (sources.includes("mirrorgate")) subParts.push("本站精选");
@@ -883,25 +852,20 @@
     const source = rankSourceInfo(now);
     const localActive = source.active;
     const fullLocal = source.full;
-    const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
-    const localText = freshLocal
-      ? localSummary(freshLocal) + "（测于 " + core.formatRelative(freshLocal.at, now) + "，" + ttlMin + " 分钟内有效）"
-      : (storedLocal
-          ? "本机实测已过期（测于 " + core.formatRelative(storedLocal.at, now) + "），当前按站点基线"
-          : "尚未在本机测速（点击「一键测速」）");
+    const localText = local
+      ? localSummary(local) + "（测于 " + core.formatRelative(local.at, now) + "，长期缓存在当前浏览器，非站点基线）"
+      : "尚未在本机测速（点击「一键测速」）；当前展示站点基线";
     let reasonText;
     if (localActive) {
-      if (fullLocal && freshLocal) {
-        reasonText = "已在本机实测全部 " + source.fresh + "/" + source.total + " 个候选；该镜像按当前策略综合得分最高（" + localSummary(freshLocal) + "）。";
-      } else if (freshLocal) {
-        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.fresh + "/" + source.total + " 个候选（其余沿用基线）；该镜像已实测（" + localSummary(freshLocal) + "），尚未与全部候选在你的网络下对比。";
+      if (fullLocal && local) {
+        reasonText = "已在本机实测全部 " + source.local + "/" + source.total + " 个候选；该镜像按当前策略综合得分最高（" + localSummary(local) + "）。本机结果长期缓存，对应镜像站点基线更新时由新基线替换。";
+      } else if (local) {
+        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选（其余沿用基线）；该镜像已实测（" + localSummary(local) + "），尚未与全部候选在你的网络下对比。";
       } else {
-        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.fresh + "/" + source.total + " 个候选（其余沿用基线）；该推荐镜像尚未在你的网络下实测。";
+        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选（其余沿用基线）；该推荐镜像尚未在你的网络下实测。";
       }
-    } else if (source.expired) {
-      reasonText = "本机实测结果已过期，当前按站点基线参考值排序，未实测你的网络；点「一键测速」重新实测。";
     } else {
-      reasonText = "按站点基线参考值排序，未实测你的网络；点「一键测速」用你的网络实测全部候选。";
+      reasonText = "按站点基线参考值排序，尚未实测你的网络；点「一键测速」用你的网络实测全部候选，结果会长期保存在当前浏览器并更新镜像目录。";
     }
     reasonText += rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
@@ -910,15 +874,13 @@
     if (state.probing) {
       sourceBadge = '<span class="badge badge-probing">测速中 · 已测部分按本机，其余按基线</span>';
     } else if (localActive) {
-      if (freshLocal) {
+      if (local) {
         sourceBadge = '<span class="badge badge-accent">' + (fullLocal
-          ? "本机实测排序 · 全部 " + source.fresh + "/" + source.total
-          : "本机实测排序 · " + source.fresh + "/" + source.total + " 已测") + "</span>";
+          ? "本机实测排序 · 全部 " + source.local + "/" + source.total
+          : "本机实测排序 · " + source.local + "/" + source.total + " 已测") + "</span>";
       } else {
-        sourceBadge = '<span class="badge badge-muted">本机已测 ' + source.fresh + "/" + source.total + " · 该镜像未测</span>";
+        sourceBadge = '<span class="badge badge-muted">本机已测 ' + source.local + "/" + source.total + " · 该镜像未测</span>";
       }
-    } else if (source.expired) {
-      sourceBadge = '<span class="badge badge-unmeasured">本机实测已过期 · 回落到基线</span>';
     } else {
       sourceBadge = '<span class="badge badge-unmeasured">按基线预估 · 未实测你的网络</span>';
     }
@@ -932,9 +894,9 @@
     const cmdText = core.commandFor(info, rec.url);
 
     // Decision-first CTA: default ranking is baseline. Until a full local
-    // measurement is fresh, the primary button invites 一键测速 (on-page,
-    // fixed sample, all mirrors); once all candidates are measured fresh, the
-    // recommended mirror is the trustworthy default action.
+    // measurement exists, the primary button invites 一键测速 (on-page,
+    // fixed sample, all mirrors); once all candidates are measured locally,
+    // the recommended mirror is the trustworthy default action.
     const poolCount = allProbeMirrors().length;
     let actions;
     if (state.probing) {
@@ -946,11 +908,11 @@
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else {
       const openTitle = localActive
-        ? "当前为本机实测（" + source.fresh + "/" + source.total + "）与站点基线的混合排序；可先点「一键测速」补齐全部候选"
-        : (source.expired ? "本机实测已过期，当前按站点基线参考值；建议先点「一键测速」" : "按站点基线参考值预估，未实测你的网络；建议先点「一键测速」");
-      const probeLabel = (source.expired || localActive) ? "一键测速补齐全部候选" : "一键测速全部 " + poolCount + " 个镜像";
+        ? "当前为本机实测（" + source.local + "/" + source.total + "）与站点基线的混合排序；可先点「一键测速」补齐全部候选"
+        : "按站点基线参考值预估，未实测你的网络；建议先点「一键测速」";
+      const probeLabel = localActive ? "一键测速补齐全部候选" : "一键测速全部 " + poolCount + " 个镜像";
       const probeBtn = poolCount > 0
-        ? '<button type="button" class="btn btn-primary" data-action="probe-batch" title="用你的浏览器实测固定样本，完成后按本机实测结果重新排序（15 分钟内有效）">' + esc(probeLabel) + '<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>'
+        ? '<button type="button" class="btn btn-primary" data-action="probe-batch" title="用你的浏览器实测固定样本，完成后按本机实测结果重排并更新镜像目录（本机结果长期缓存，基线更新时仅替换对应镜像）">' + esc(probeLabel) + '<svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg></button>'
         : "";
       actions = probeBtn +
         '<a class="btn' + (poolCount > 0 ? "" : " btn-primary") + '" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="' + esc(openTitle) + '">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
@@ -991,7 +953,7 @@
         "</div>" +
         '<div class="reco-meta">' +
           '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
-          '<div class="meta-item"><span class="meta-label" title="本地实测 = 你的浏览器用固定样本实测，仅 15 分钟内参与排序">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="本地实测 = 你的浏览器用固定样本实测，长期缓存在当前浏览器；站点基线更新时由新基线替换该镜像结果">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
         "</div>" +
       "</div>";
@@ -1023,7 +985,7 @@
 
   /* ---------- Candidate rows ---------- */
 
-  function localLatencyCell(p, stale) {
+  function localLatencyCell(p) {
     let cls = "m-local";
     let text;
     if (p.throttled) {
@@ -1041,19 +1003,18 @@
     } else {
       text = core.formatLatency(p.latencyMs);
     }
-    if (stale) cls += " is-stale";
-    return '<span class="' + cls + '">' + esc(text) + (stale ? "（过期）" : "") + "</span>";
+    return '<span class="' + cls + '">' + esc(text) + "</span>";
   }
 
-  function localSpeedCell(p, stale) {
+  function localSpeedCell(p) {
     if (p.canSpeed && p.speedBps > 0) {
-      const cls = "m-local" + (stale ? " is-stale" : "");
-      return '<span class="' + cls + '" title="' + esc("本地采样 " + (p.speedBytes || p.bytes || 0) + " 字节") + '">' + esc(core.formatSpeed(p.speedBps)) + (stale ? "（过期）" : "") + "</span>";
+      return '<span class="m-local" title="' + esc("本机实测速度：采样 " + probeLib.SPEED_MAX_BYTES / 1024 + " KiB 固定样本范围内，非站点基线") + '">' + esc(core.formatSpeed(p.speedBps)) + "</span>";
     }
-    if (p.throttled || !p.reachable || !p.ok) return "";
-    let note = "仅延迟";
-    if (p.speedError) note = "未测速";
-    return '<span class="m-local is-stale" title="' + esc(p.speedError || "") + '">' + esc(note) + "</span>";
+    if (p.throttled) return '<span class="m-local is-bad">限流</span>';
+    if (!p.reachable) return '<span class="m-local is-bad">不可达</span>';
+    if (!p.ok) return '<span class="m-local is-bad">失败</span>';
+    const note = p.speedError ? "未测速" : "仅延迟";
+    return '<span class="m-local is-muted" title="' + esc(p.speedError || "本机仅测延迟") + '">' + esc(note) + "</span>";
   }
 
   function candHref(url) {
@@ -1063,12 +1024,10 @@
   function candRowHtml(item, now, recoId) {
     const m = item.mirror;
     const base = item.baseline;
-    const rawProbe = state.probes[m.id];
-    const fresh = core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS);
-    const shownProbe = fresh || (rawProbe && rawProbe.at >= now - probeLib.CACHE_MAX_AGE_MS ? rawProbe : null);
-    const stale = !!shownProbe && !fresh;
+    const shownProbe = core.localProbe(state.probes, m.id, now);
 
     const sourceBadges = [];
+    if (shownProbe) sourceBadges.push('<span class="badge badge-local" title="来自当前浏览器用固定样本的本机实测，非站点基线">本机实测</span>');
     const sources = m.sources || [];
     if (sources.includes("mirrorgate")) sourceBadges.push('<span class="badge badge-accent">本站精选</span>');
     if (sources.includes("hiwiki")) sourceBadges.push('<span class="badge">hiwiki</span>');
@@ -1088,15 +1047,17 @@
     const baseLat = baseLatMs > 0 ? core.formatLatency(baseLatMs) : "—";
     const baseSpeed = baseSpd > 0 ? core.formatSpeed(baseSpd) : (base && base.speedFallback ? "仅延迟" : "—");
 
-    const baseSub = base
-      ? "基线 " + (core.STATUS_LABELS[base.status] || base.status || "未探测") + (base.source === "hiwiki" ? " · hiwiki 快照" : " · " + core.formatRelative(base.checkedAt))
-      : "无基线数据";
+    const baseSub = shownProbe
+      ? "本机实测 · 测于 " + core.formatRelative(shownProbe.at)
+      : (base
+          ? "基线 " + (core.STATUS_LABELS[base.status] || base.status || "未探测") + (base.source === "hiwiki" ? " · hiwiki 快照" : " · " + core.formatRelative(base.checkedAt))
+          : "无基线数据");
 
     const probeDisabled = state.probing ? " disabled" : "";
     const probeTitle = "在本地浏览器探测此镜像：约 256 KB/个（很小流量）";
 
-    const localLat = shownProbe ? localLatencyCell(shownProbe, stale) : "";
-    const localSpeed = shownProbe ? localSpeedCell(shownProbe, stale) : "";
+    const localLat = shownProbe ? localLatencyCell(shownProbe) : "";
+    const localSpeed = shownProbe ? localSpeedCell(shownProbe) : "";
     const latRef = shownProbe ? '<span class="m-ref">基线 ' + esc(baseLat) + "</span>" : "";
     const speedRef = shownProbe ? '<span class="m-ref">基线 ' + esc(baseSpeed) + "</span>" : "";
 
@@ -1110,13 +1071,13 @@
         pillHtml(item.health) +
         '<span class="cell-sub">' + esc(baseSub) + "</span>" +
       "</div>" +
-      '<div class="metric-cell metric-latency" title="延迟越低越好。本地=你的浏览器此刻实测；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
+      '<div class="metric-cell metric-latency" title="延迟越低越好。本机实测=你的浏览器用固定样本实测（非站点基线）；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
         '<span class="m-label">延迟 <small class="m-dir">↓</small></span>' +
         (shownProbe
           ? '<span class="m-main">' + localLat + "</span>" + latRef
           : '<span class="m-main is-ref">' + esc(baseLat) + " <small>参考</small></span>") +
       "</div>" +
-      '<div class="metric-cell metric-speed" title="下载速度越高越好。本地=你的浏览器此刻实测；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
+      '<div class="metric-cell metric-speed" title="下载速度越高越好。本机实测=你的浏览器用固定样本实测（非站点基线）；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
         '<span class="m-label">速度 <small class="m-dir">↑</small></span>' +
         (shownProbe
           ? '<span class="m-main">' + localSpeed + "</span>" + speedRef
@@ -1145,7 +1106,9 @@
     }
     const items = ranking.items;
     const label = core.KIND_LABELS[state.info.kind] || state.info.kind;
-    metaEl.textContent = "「" + label + "」类型 · 支持该类型的候选 " + items.length + " 个（基线可用 " + ranking.usableCount + " 个）· 实际策略「" + ranking.strategyLabel + "」";
+    metaEl.textContent = "「" + label + "」类型 · 支持该类型的候选 " + items.length + " 个（当前可用 " + ranking.usableCount + " 个" +
+      (ranking.localUsedCount > 0 ? "，其中本机实测 " + ranking.localUsedCount + " 个" : "，尚未本机实测") +
+      "）· 实际策略「" + ranking.strategyLabel + "」";
     if (!items.length) {
       list.innerHTML = '<div class="empty">没有候选镜像声明支持「' + esc(label) + "」类型的链接。可直接使用下方 GitHub 直连。</div>";
       toggleWrap.hidden = true;
@@ -1207,7 +1170,7 @@
           ? "镜像目录尚未加载完成，暂时无法测速"
           : (poolCount === 0
               ? "没有可探测的候选镜像"
-              : "用你的浏览器实测仓库中的固定样本，覆盖全部 " + poolCount + " 个可用镜像（约 256 KB/个，很小流量；结果在本机 15 分钟内有效）"));
+              : "用你的浏览器实测仓库中的固定样本，覆盖全部 " + poolCount + " 个可用镜像（约 256 KB/个，很小流量；结果长期保存在当前浏览器，对应镜像站点基线更新时由新基线替换）"));
     triggers.forEach(function (btn) {
       btn.disabled = !enabled;
       btn.title = title;
@@ -1233,27 +1196,23 @@
       statusEl.textContent = state.probeStatusText;
     } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
       const info = rankSourceInfo();
-      const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
       if (info.active) {
-        statusEl.textContent = "本机实测已生效（" + info.fresh + "/" + info.total + " 个候选），" + ttlMin + " 分钟内有效；过期后自动回落站点基线。";
-      } else if (info.expired) {
-        statusEl.textContent = "本机实测结果已过期，已自动回落站点基线排序；点「一键测速」可重新实测。";
+        statusEl.textContent = "本机实测已生效（" + info.local + "/" + info.total + " 个候选）：延迟、速度与健康已写入镜像目录并长期保存在当前浏览器，不会按时间过期；仅当对应镜像的站点基线更新时，才用新基线替换该镜像结果。";
       } else {
-        statusEl.textContent = "尚未进行一键测速；当前排序基于站点基线。点击「一键测速」用你当前的网络实测全部候选。";
+        statusEl.textContent = "尚未进行一键测速；当前排序与镜像目录基于站点基线。点击「一键测速」用你当前的网络实测全部候选并更新镜像目录。";
       }
     } else if (state.data) {
       const now = Date.now();
-      const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
-      let fresh = 0;
+      let localCount = 0;
       for (const m of allProbeMirrors()) {
-        if (core.freshProbe(state.probes, m.id, now, core.LOCAL_TTL_MS)) fresh += 1;
+        if (core.localProbe(state.probes, m.id, now)) localCount += 1;
       }
       if (!poolCount) {
         statusEl.textContent = "没有可探测的可用镜像（镜像目录为空或尚未声明固定样本路由）。";
-      } else if (fresh > 0) {
-        statusEl.textContent = "本机已有 " + fresh + "/" + poolCount + " 个可用镜像的实测结果，" + ttlMin + " 分钟内有效；粘贴 GitHub 链接后按本机实测排序，过期后自动回落站点基线。";
+      } else if (localCount > 0) {
+        statusEl.textContent = "本机已有 " + localCount + "/" + poolCount + " 个可用镜像的实测结果并展示在镜像目录中，长期保存在当前浏览器、不按时间过期；粘贴 GitHub 链接后按本机实测排序，对应镜像站点基线更新时仅替换该镜像结果。";
       } else {
-        statusEl.textContent = "尚未一键测速：粘贴 GitHub 链接后默认按站点基线排序；也可以先点「一键测速」，用你的浏览器实测全部 " + poolCount + " 个可用镜像（结果 " + ttlMin + " 分钟内有效）。";
+        statusEl.textContent = "尚未一键测速：粘贴 GitHub 链接后默认按站点基线排序；也可以先点「一键测速」，用你的浏览器实测全部 " + poolCount + " 个可用镜像并更新镜像目录（结果长期缓存，不会按时间过期）。";
       }
     } else {
       statusEl.textContent = "";
@@ -1264,9 +1223,7 @@
       note = "已完成 " + (state.progress.done || 0) + "/" + (state.progress.total || 0) + "，可随时停止";
     } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
       const info = rankSourceInfo();
-      const ttlMin = Math.round(core.LOCAL_TTL_MS / 60000);
-      if (info.active) note = "本机实测生效中（" + info.fresh + "/" + info.total + " 个候选）· " + ttlMin + " 分钟内有效";
-      else if (info.expired) note = "本机实测已过期，已回落站点基线";
+      if (info.active) note = "本机实测生效中（" + info.local + "/" + info.total + " 个候选）· 长期缓存";
       else note = "当前按站点基线排序（尚未本机实测）";
     }
     if (wsNote) {
@@ -1312,8 +1269,8 @@
     }
     if (!targets.length) {
       setProbeStatus(skippedBackoff > 0
-        ? "全部 " + pool.length + " 个可用镜像刚刚探测过，或正处于限流冷却（10 分钟）中，暂不重复请求；已有本机结果仍然有效。"
-        : "全部 " + pool.length + " 个可用镜像刚刚探测过（1 分钟内），已有本机结果仍然有效。");
+        ? "全部 " + pool.length + " 个可用镜像刚刚探测过，或正处于限流冷却（10 分钟）中，暂不重复请求；已有本机结果长期保留。"
+        : "全部 " + pool.length + " 个可用镜像刚刚探测过（1 分钟内），已有本机结果长期保留。");
       return;
     }
     setProbeStatus("正在一键测速全部 " + targets.length + " 个可用镜像…");
@@ -1323,9 +1280,9 @@
 
   /**
    * Smart route: probe every usable mirror from THIS visitor's browser with the
-   * fixed samples (reusing fresh local results, never re-probing within the
-   * 15-minute TTL and never hitting backoff mirrors), then jump straight to the
-   * highest-scoring mirror.
+   * fixed samples (reusing cached local results indefinitely until the mirror's
+   * baseline changes, and never hitting backoff mirrors), then jump straight to
+   * the highest-scoring mirror.
    */
   async function smartRoute() {
     if (state.probing) {
@@ -1348,7 +1305,7 @@
     const now = Date.now();
     const need = [];
     for (const item of pool) {
-      if (core.freshProbe(state.probes, item.id, now, core.LOCAL_TTL_MS)) continue;
+      if (core.localProbe(state.probes, item.id, now)) continue;
       if (skipReason(item.id, now) === "backoff") continue;
       need.push(item.id);
     }
@@ -1437,7 +1394,12 @@
           result = probeLib.failureResult(mirror, err && err.message ? err.message : "探测失败");
         }
         if (signal.aborted) return;
+        // Tie this measurement to the mirror's current baseline fingerprint;
+        // a later baseline refresh changes the fingerprint and replaces only
+        // this mirror's local result on the next catalog load.
+        result.baseKey = probeLib.baselineKey(mirror.baseline);
         state.probes[id] = result;
+        if (state.baselineReplacedIds) state.baselineReplacedIds.delete(id);
         probeLib.saveCache(window.localStorage, state.probes);
         state.probingIds.delete(id);
         completed += 1;
@@ -1447,6 +1409,7 @@
         else failCount += 1;
         if (result.canSpeed) speedCount += 1;
         rerankAndRender();
+        renderDirectory();
       }
     };
 
@@ -1481,7 +1444,8 @@
     rerankAndRender();
 
     if (aborted) {
-      setProbeStatus("已停止本机测速（完成 " + completed + "/" + ids.length + " 个）。已得到的结果仍然有效。");
+      renderDirectory();
+      setProbeStatus("已停止本机测速（完成 " + completed + "/" + ids.length + " 个）。已得到的结果已写入本机缓存和镜像目录，长期保留。");
       return;
     }
     const coverage = rankSourceInfo();
@@ -1491,15 +1455,16 @@
     if (throttledCount > 0) msg += "，被限流 " + throttledCount + " 个（冷却 10 分钟）";
     if (failCount > 0) msg += "，不可达或失败 " + failCount + " 个";
     if (saveData) {
-      msg += "。检测到省流/慢速网络，本次未采样速度。";
+      msg += "。检测到省流/慢速网络，本次未采样速度；结果已写入镜像目录并长期缓存在当前浏览器。";
     } else if (coverage.total > 0 && coverage.full) {
-      msg += "。全部 " + coverage.total + " 个候选已按本机实测重排，结果 15 分钟内有效。";
+      msg += "。全部 " + coverage.total + " 个候选已按本机实测重排并更新镜像目录；结果长期缓存在当前浏览器，对应镜像的站点基线更新时由新基线替换。";
     } else if (coverage.total > 0) {
-      msg += "。已测 " + coverage.fresh + "/" + coverage.total + " 个候选按本机实测，其余沿用站点基线；结果 15 分钟内有效。";
+      msg += "。已测 " + coverage.local + "/" + coverage.total + " 个候选按本机实测，其余沿用站点基线；结果长期缓存在当前浏览器，对应镜像的站点基线更新时由新基线替换。";
     } else {
-      msg += "。结果只存本机，15 分钟内有效。";
+      msg += "。结果已写入镜像目录并长期缓存在当前浏览器。";
     }
     setProbeStatus(msg);
+    renderDirectory();
     if (source === "single") {
       const r = state.probes[ids[0]];
       if (r) toast("本机测速：" + localSummary(r), r.ok ? "ok" : "error");
@@ -1508,8 +1473,13 @@
 
   /* ---------- Directory ---------- */
 
-  function directorySortStatus(m) {
-    const s = m.baseline && m.baseline.status ? m.baseline.status : "unknown";
+  function directoryStatusOf(m, now) {
+    const baseStatus = m.baseline && m.baseline.status ? m.baseline.status : "unknown";
+    const p = core.localProbe(state.probes, m.id, now);
+    return p ? core.localHealth(p, baseStatus) : baseStatus;
+  }
+
+  function directorySortStatus(s) {
     switch (s) {
       case "ok": return 0;
       case "degraded": return 1;
@@ -1517,6 +1487,16 @@
       case "failed": return 4;
       default: return 2;
     }
+  }
+
+  function directorySpeedOf(m, now) {
+    const p = core.localProbe(state.probes, m.id, now);
+    if (p) return p.canSpeed && p.speedBps > 0 ? p.speedBps : 0;
+    const b = m.baseline;
+    if (!b) return 0;
+    const rb = regionBaseline(b);
+    if (rb && rb.speedOk && rb.speedBps > 0) return rb.speedBps;
+    return b.speedOk && b.speedBps > 0 ? b.speedBps : 0;
   }
 
   function renderDirectory() {
@@ -1533,9 +1513,10 @@
     }
 
     const mirrors = state.data.mirrors || [];
-    let ok = 0, degraded = 0, throttled = 0, failed = 0, unknown = 0, curated = 0, hiwikiOnly = 0, speedMeasured = 0;
+    const now = Date.now();
+    let ok = 0, degraded = 0, throttled = 0, failed = 0, unknown = 0, curated = 0, hiwikiOnly = 0, localCount = 0;
     for (const m of mirrors) {
-      const s = m.baseline && m.baseline.status ? m.baseline.status : "unknown";
+      const s = directoryStatusOf(m, now);
       if (s === "ok") ok += 1;
       else if (s === "degraded") degraded += 1;
       else if (s === "throttled") throttled += 1;
@@ -1544,17 +1525,19 @@
       const src = m.sources || [];
       if (src.includes("mirrorgate")) curated += 1;
       if (src.includes("hiwiki") && !src.includes("mirrorgate")) hiwikiOnly += 1;
-      if (m.baseline && m.baseline.speedBps > 0 && m.baseline.speedOk) speedMeasured += 1;
+      if (core.localProbe(state.probes, m.id, now)) localCount += 1;
     }
     statsEl.innerHTML =
       '<span class="stat-chip"><strong>' + mirrors.length + "</strong>个镜像</span>" +
-      '<span class="stat-chip is-accent" title="基线状态为可用或时好时坏"><strong>' + (ok + degraded) + "</strong>基线可用</span>" +
+      '<span class="stat-chip is-accent" title="当前展示结果（有本机实测按本机实测，否则按站点基线）为可用或部分可用"><strong>' + (ok + degraded) + "</strong>当前可用</span>" +
+      (localCount > 0 ? '<span class="stat-chip" title="目录中已展示本机实测结果（非站点基线）的镜像"><strong>' + localCount + "</strong>本机实测</span>" : "") +
       '<span class="stat-chip"><strong>' + curated + "</strong>本站精选</span>" +
       '<span class="stat-chip"><strong>' + hiwikiOnly + "</strong>hiwiki 种子</span>" +
       (throttled > 0 ? '<span class="stat-chip is-warn"><strong>' + throttled + "</strong>暂时限流</span>" : "") +
       (failed > 0 ? '<span class="stat-chip is-bad"><strong>' + failed + "</strong>不可用</span>" : "") +
       (unknown > 0 ? '<span class="stat-chip"><strong>' + unknown + "</strong>未探测</span>" : "") +
-      '<span class="dir-stats-note">本站精选 / hiwiki 种子是来源口径（同一镜像可属多个来源），其余是健康统计。</span>';
+      '<span class="dir-stats-note">本站精选 / hiwiki 种子是来源口径（同一镜像可属多个来源）；延迟、速度与健康按当前展示结果统计' +
+      (localCount > 0 ? "：本机实测优先，其余为站点基线。" : "，当前均为站点基线。") + "</span>";
 
     const q = $("dir-search").value.trim().toLowerCase();
     const status = $("dir-status").value;
@@ -1567,7 +1550,7 @@
         const hay = [m.id, m.name, m.host, m.network, m.region, (m.tags || []).join(" "), (m.sources || []).join(" ")].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      const s = m.baseline && m.baseline.status ? m.baseline.status : "unknown";
+      const s = directoryStatusOf(m, now);
       if (status === "usable") {
         if (s !== "ok" && s !== "degraded") return false;
       } else if (status === "ok") {
@@ -1587,15 +1570,21 @@
     });
 
     filtered.sort(function (a, b) {
-      const sa = directorySortStatus(a), sb = directorySortStatus(b);
+      const sa = directorySortStatus(directoryStatusOf(a, now));
+      const sb = directorySortStatus(directoryStatusOf(b, now));
       if (sa !== sb) return sa - sb;
-      const va = (a.baseline && a.baseline.speedBps) || 0;
-      const vb = (b.baseline && b.baseline.speedBps) || 0;
+      const va = directorySpeedOf(a, now);
+      const vb = directorySpeedOf(b, now);
       if (vb !== va) return vb - va;
       return String(a.name || a.host || "").localeCompare(String(b.name || b.host || ""));
     });
 
-    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按速度排序";
+    const sourceMix = localCount > 0
+      ? "其中 " + localCount + " 个展示本机实测、其余为站点基线"
+      : "当前均为站点基线";
+    const countBase = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " +
+      core.formatDateTime(state.data.generatedAt) + " · " + sourceMix + " · 按可用性、再按速度排序";
+    countEl.textContent = countBase;
 
     if (!filtered.length) {
       listEl.innerHTML = '<div class="empty">没有符合筛选条件的镜像。可以放宽状态或来源条件再试。</div>';
@@ -1609,13 +1598,18 @@
     if (state.dirPage < 1) state.dirPage = 1;
     const pageStart = (state.dirPage - 1) * DIR_PAGE_SIZE;
     const pageItems = filtered.slice(pageStart, pageStart + DIR_PAGE_SIZE);
-    countEl.textContent = "显示 " + filtered.length + " / " + mirrors.length + " 个镜像 · 基线生成于 " + core.formatDateTime(state.data.generatedAt) + " · 按可用性、再按速度排序";
 
     listEl.innerHTML = pageItems.map(function (m) {
       const b = m.baseline || null;
-      const s = b && b.status ? b.status : "unknown";
+      const baseStatus = b && b.status ? b.status : "unknown";
+      const p = core.localProbe(state.probes, m.id, now);
+      const s = p ? core.localHealth(p, baseStatus) : baseStatus;
       const src = m.sources || [];
       const badges = [];
+      if (p) badges.push('<span class="badge badge-local" title="延迟、速度与健康来自当前浏览器用仓库固定样本的本机实测，非站点基线">本机实测</span>');
+      if (state.baselineReplacedIds && state.baselineReplacedIds.has(m.id)) {
+        badges.push('<span class="badge badge-unmeasured" title="该镜像的站点基线已更新：已用新基线结果替换其旧的本机实测结果">基线已更新</span>');
+      }
       if (src.includes("mirrorgate")) badges.push('<span class="badge badge-accent">本站精选</span>');
       if (src.includes("hiwiki")) badges.push('<span class="badge">hiwiki</span>');
       if (b && b.source === "hiwiki") badges.push('<span class="badge badge-muted">仅 hiwiki 观测</span>');
@@ -1637,25 +1631,38 @@
       const rb = regionBaseline(b);
       const baseLat = rb && rb.latencyOk && rb.latencyMs > 0 ? core.formatLatency(rb.latencyMs) : (b && b.latencyMs > 0 ? core.formatLatency(b.latencyMs) : "—");
       const baseSpeed = rb && rb.speedOk && rb.speedBps > 0 ? core.formatSpeed(rb.speedBps) : (b && b.speedBps > 0 && b.speedOk ? core.formatSpeed(b.speedBps) : (b && b.speedFallback ? "仅延迟" : "—"));
-      const sub = b ? (b.source === "hiwiki" ? "hiwiki 观测 · " : "基线 · ") + core.formatRelative(b.checkedAt) : "无基线数据";
+      const sub = p
+        ? "本机实测 · 测于 " + core.formatRelative(p.at)
+        : (b ? (b.source === "hiwiki" ? "hiwiki 观测 · " : "基线 · ") + core.formatRelative(b.checkedAt) : "无基线数据");
       const homepage = isHttpUrl(m.homepage) ? m.homepage : "";
       const openAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
       const copyAddr = homepage || (isHttpUrl(m.base) ? m.base : "https://" + (m.host || ""));
-      const latTitle = b ? baselineSummary(b) : "无基线数据";
-      return '<article class="cand-row dir-row" data-id="' + esc(m.id) + '">' +
+      const latTitle = p
+        ? "本机实测延迟（仓库固定样本，当前浏览器）：" + localSummary(p) + "。非站点基线。"
+        : (b ? "站点基线延迟：" + baselineSummary(b) : "无基线数据");
+      const speedTitle = p
+        ? "本机实测速度（仓库固定样本，最多采样约 256 KiB，当前浏览器）：" + localSummary(p) + "。非站点基线。"
+        : (b ? "站点基线速度：" + baselineSummary(b) : "无基线数据");
+      const latencyHtml = p
+        ? '<span class="m-label">延迟</span>' + localLatencyCell(p) + '<span class="m-ref">基线 ' + esc(baseLat) + "</span>"
+        : '<span class="m-label">延迟</span><span class="m-base">' + esc(baseLat) + "</span>";
+      const speedHtml = p
+        ? '<span class="m-label">速度</span>' + localSpeedCell(p) + '<span class="m-ref">基线 ' + esc(baseSpeed) + "</span>"
+        : '<span class="m-label">速度</span><span class="m-base">' + esc(baseSpeed) + "</span>";
+      return '<article class="cand-row dir-row' + (p ? " is-local" : "") + '" data-id="' + esc(m.id) + '">' +
         '<div class="cand-main">' +
           '<div class="cand-name">' + esc(name) + "</div>" +
           '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
-          (b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
+          (!p && b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
         "</div>" +
         '<div class="health-cell">' + pillHtml(s) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +
-        '<div class="metric-cell metric-latency" title="' + esc(latTitle) + '"><span class="m-label">延迟</span><span class="m-base">' + esc(baseLat) + "</span></div>" +
-        '<div class="metric-cell metric-speed" title="站点基线速度"><span class="m-label">速度</span><span class="m-base">' + esc(baseSpeed) + "</span></div>" +
+        '<div class="metric-cell metric-latency" title="' + esc(latTitle) + '">' + latencyHtml + "</div>" +
+        '<div class="metric-cell metric-speed" title="' + esc(speedTitle) + '">' + speedHtml + "</div>" +
         '<div class="row-actions">' +
           (openAddr
             ? '<a class="btn btn-sm btn-open" href="' + esc(openAddr) + '" target="_blank" rel="noopener noreferrer" title="打开该镜像站点">打开镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>'
             : "") +
-          '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="在本地浏览器实测该镜像">测速</button>' +
+          '<button type="button" class="btn btn-sm" data-action="probe-cand" data-id="' + esc(m.id) + '" title="在本地浏览器实测该镜像（更新本机结果）">测速</button>' +
           '<button type="button" class="btn btn-sm" data-action="copy-dir" data-id="' + esc(m.id) + '" title="复制镜像地址" data-addr="' + esc(copyAddr) + '">复制地址</button>' +
           '<button type="button" class="btn btn-sm btn-ghost" data-action="report" data-id="' + esc(m.id) + '" title="报告该镜像死亡/恢复（自动带上你的实测结果）">报告</button>' +
         "</div>" +

@@ -71,6 +71,7 @@ test("cache: saveCache/loadCache round-trip and sanitize stored probes", () => {
     const probes = {
       ok1: {
         id: "ok1", name: "A".repeat(300), host: "a.example", at: 1_700_000_000_000 - 1000,
+        baseKey: "b1-abc-123",
         reachable: 1, ok: true, latencyMs: 123.4, status: 206, throttled: false, canRead: true,
         canSpeed: true, speedBps: 500000.5, speedBytes: 262144, speedStatus: 206, speedError: "", error: "",
         mode: "cors", evil: "<script>", __proto__: { polluted: true },
@@ -85,6 +86,7 @@ test("cache: saveCache/loadCache round-trip and sanitize stored probes", () => {
     const raw = JSON.parse(storage.getItem(probeLib.STORAGE_KEY));
     assert.equal(raw.ok1.evil, undefined);
     assert.equal(raw.ok1.speedBytes, undefined);
+    assert.equal(raw.ok1.baseKey, "b1-abc-123");
     assert.equal(raw.ok1.name.length, 200);
     assert.equal(raw.badNum.speedBps, 0);
     assert.equal(raw.badNum.latencyMs, 0);
@@ -98,6 +100,7 @@ test("cache: saveCache/loadCache round-trip and sanitize stored probes", () => {
     const loaded = probeLib.loadCache(storage);
     assert.deepEqual(Object.keys(loaded).sort(), ["badNum", "ok1"]);
     assert.equal(loaded.ok1.reachable, true);
+    assert.equal(loaded.ok1.baseKey, "b1-abc-123");
     assert.equal(loaded.ok1.speedBps, 500000.5);
     assert.equal(loaded.ok1.latencyMs, 123.4);
     assert.equal(loaded.ok1.evil, undefined);
@@ -108,20 +111,21 @@ test("cache: saveCache/loadCache round-trip and sanitize stored probes", () => {
   void still;
 });
 
-test("cache: loadCache drops stale, future, mismatched and malformed entries", () => {
+test("cache: loadCache keeps old entries indefinitely, drops future, mismatched and malformed entries", () => {
   const now = 1_700_000_000_000;
   withNow(now, () => {
     const storage = fakeStorage();
     const fresh = { id: "fresh", at: now - 60_000, ok: true, reachable: true };
-    const expired = { id: "expired", at: now - probeLib.CACHE_MAX_AGE_MS - 1, ok: true };
+    const old = { id: "old", at: now - 365 * 24 * 60 * 60 * 1000, ok: true, reachable: true };
     const future = { id: "future", at: now + 10 * 60_000, ok: true };
     const mismatch = { id: "other", at: now - 1000, ok: true };
     storage.setItem(probeLib.STORAGE_KEY, JSON.stringify({
-      fresh, expired, future, mismatch, notObject: "x", nul: null,
+      fresh, old, future, mismatch, notObject: "x", nul: null,
     }));
     const loaded = probeLib.loadCache(storage);
-    assert.deepEqual(Object.keys(loaded), ["fresh"]);
+    assert.deepEqual(Object.keys(loaded).sort(), ["fresh", "old"]);
     assert.equal(loaded.fresh.ok, true);
+    assert.equal(loaded.old.ok, true);
 
     storage.setItem(probeLib.STORAGE_KEY, "{not json");
     assert.deepEqual(probeLib.loadCache(storage), {});
@@ -132,29 +136,87 @@ test("cache: loadCache drops stale, future, mismatched and malformed entries", (
   });
 });
 
-test("cache: saveCache prunes stale entries, caps at 80 and tolerates broken storage", () => {
+test("cache: saveCache keeps old entries indefinitely, caps at 80 and tolerates broken storage", () => {
   const now = 1_700_000_000_000;
   withNow(now, () => {
     const storage = fakeStorage();
-    const probes = {};
+    const probes = {
+      old: { id: "old", at: now - 365 * 24 * 60 * 60 * 1000, ok: true },
+    };
     for (let i = 0; i < 100; i++) {
       probes["m" + i] = { id: "m" + i, at: now - 1000, ok: true };
     }
-    probes.stale = { id: "stale", at: now - probeLib.CACHE_MAX_AGE_MS - 5, ok: true };
     probes.notNum = { id: "notNum", at: String(now), ok: true };
     assert.equal(probeLib.saveCache(storage, probes), true);
     const saved = JSON.parse(storage.getItem(probeLib.STORAGE_KEY));
     const keys = Object.keys(saved);
     assert.equal(keys.length, 80);
-    assert.equal(saved.stale, undefined);
+    assert.equal(saved.old.ok, true);
     assert.equal(saved.notNum, undefined);
-    assert.equal(keys[0], "m0");
+    assert.equal(keys[0], "old");
+    assert.equal(probeLib.CACHE_MAX_ENTRIES, 80);
 
     assert.equal(probeLib.saveCache(null, probes), false);
     const throwing = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("quota"); } };
     assert.equal(probeLib.saveCache(throwing, probes), false);
     assert.deepEqual(probeLib.loadCache(throwing), {});
   });
+});
+
+test("baselineKey: stable across key order, changes when baseline probes update", () => {
+  const base = {
+    source: "globalping", checkedAt: "2026-12-24T06:20:55.386Z", status: "ok",
+    latencyMs: 426, speedBps: 3657000, reliability: 1,
+    regions: { 华北: { latencyMs: 307.5, speedOk: true }, 华东: { latencyMs: 458, speedOk: true } },
+  };
+  const reordered = {
+    regions: { 华东: { speedOk: true, latencyMs: 458 }, 华北: { speedOk: true, latencyMs: 307.5 } },
+    reliability: 1, speedBps: 3657000, latencyMs: 426, status: "ok",
+    checkedAt: "2026-12-24T06:20:55.386Z", source: "globalping",
+  };
+  const key = probeLib.baselineKey(base);
+  assert.equal(key, probeLib.baselineKey(reordered));
+  assert.notEqual(key, probeLib.baselineKey({ ...base, checkedAt: "2026-12-25T06:20:55.386Z" }));
+  assert.notEqual(key, probeLib.baselineKey({ ...base, latencyMs: 427 }));
+  assert.notEqual(key, probeLib.baselineKey({ ...base, regions: { 华北: { latencyMs: 300, speedOk: true } } }));
+  assert.equal(typeof probeLib.baselineKey(null), "string");
+  assert.equal(probeLib.baselineKey(undefined), probeLib.baselineKey(null));
+});
+
+test("reconcileProbes: unchanged baselines keep local results; only updated mirrors are replaced", () => {
+  const oldBase = {
+    source: "globalping", checkedAt: "2026-12-24T00:00:00Z", status: "ok",
+    latencyMs: 100, speedBps: 1000, reliability: 1,
+  };
+  const newBase = { ...oldBase, checkedAt: "2026-12-25T00:00:00Z", latencyMs: 200 };
+  const oldKey = probeLib.baselineKey(oldBase);
+  const probes = {
+    a: { id: "a", baseKey: oldKey, at: 123, ok: true },
+    b: { id: "b", baseKey: oldKey, at: 123, ok: true },
+    legacy: { id: "legacy", at: 123, ok: true },
+    gone: { id: "gone", baseKey: oldKey, at: 123, ok: true },
+    bad: { id: "other", baseKey: oldKey, at: 123, ok: true },
+  };
+  const mirrors = [
+    { id: "a", baseline: newBase },
+    { id: "b", baseline: oldBase },
+    { id: "legacy", baseline: oldBase },
+  ];
+  const rec = probeLib.reconcileProbes(probes, mirrors);
+  assert.deepEqual(Object.keys(rec.probes), ["b"]);
+  assert.equal(rec.probes.b, probes.b);
+  assert.deepEqual(rec.replaced.sort(), ["a", "legacy"]);
+  assert.deepEqual(rec.removed.sort(), ["gone"]);
+
+  const untouched = probeLib.reconcileProbes({ b: probes.b }, mirrors);
+  assert.deepEqual(Object.keys(untouched.probes), ["b"]);
+  assert.deepEqual(untouched.replaced, []);
+  assert.deepEqual(untouched.removed, []);
+
+  const noBaselineMirrors = [{ id: "x" }];
+  const noBaseKey = probeLib.baselineKey(null);
+  const none = probeLib.reconcileProbes({ x: { id: "x", baseKey: noBaseKey, at: 1 } }, noBaselineMirrors);
+  assert.deepEqual(Object.keys(none.probes), ["x"]);
 });
 
 test("probeOne: CORS latency + 256 KiB range speed sample on the happy path", async () => {

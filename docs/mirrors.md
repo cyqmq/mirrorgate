@@ -101,7 +101,7 @@
 - 速度探测目标（默认 `https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-speed.bin`，512 KiB 固定样本）同样是 `raw` kind；
 - 速度探测时若镜像不能处理 `raw` 则回退到延迟探测，只写入延迟指标；
 - 两者都无法处理的镜像探测结果标记 `skipped`，不更新健康度；
-- 由于探测 URL 是固定 GitHub 资源，前缀式镜像一般天然支持两者。控制台「一键测速」复用同一组 `probeUrls`，不再对粘贴链接的路径做测速。
+- 由于探测 URL 是固定 GitHub 资源，前缀式镜像一般天然支持两者。控制台「一键测速」复用同一组 `probeUrls`，不再对粘贴链接的路径做测速；本机结果长期缓存并展示在镜像目录中，只有对应镜像的站点基线更新时才用新基线替换该镜像结果。
 
 ## 3. 导入格式
 

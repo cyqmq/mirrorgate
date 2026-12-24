@@ -13,7 +13,6 @@
   "use strict";
 
   const DIRECT_ID = "direct";
-  const LOCAL_TTL_MS = 15 * 60 * 1000;
   const LOCAL_BACKOFF_MS = 10 * 60 * 1000;
 
   const GITHUB_HOSTS = {
@@ -458,16 +457,30 @@
     return kind === "release" || kind === "archive" || kind === "codeload" ? "speed" : "latency";
   }
 
-  function freshProbe(probes, id, now, ttlMs) {
+  // Local probes are cached until the mirror's site baseline changes (the app
+  // reconciles cache entries against baseline fingerprints on load). There is
+  // no time-based expiry; only obviously future/corrupt timestamps are ignored.
+  function localProbe(probes, id, now) {
     if (!probes) return null;
     const p = probes[id];
     if (!p) return null;
     const at = typeof p.at === "number" ? p.at : Date.parse(p.at || "");
     if (!isFinite(at)) return null;
-    const age = now - at;
-    if (age < -60 * 1000) return null;
-    if (age > (ttlMs == null ? LOCAL_TTL_MS : ttlMs)) return null;
+    const ref = typeof now === "number" ? now : Date.now();
+    if (at - ref > 60 * 1000) return null;
     return p;
+  }
+
+  // Health implied by a local probe, matching rankCandidates: a throttled or
+  // unreachable probe overrides the baseline; a reachable probe that yielded a
+  // speed sample is ok; a latency-only probe keeps ok baselines ok and marks
+  // everything else degraded.
+  function localHealth(probe, baseStatus) {
+    if (!probe) return baseStatus || "unknown";
+    if (probe.throttled) return "throttled";
+    if (!probe.reachable) return "failed";
+    if (probe.speedBps > 0) return "ok";
+    return baseStatus === "ok" ? "ok" : "degraded";
   }
 
   function normalizeMirror(m, region) {
@@ -510,9 +523,8 @@
     const info = input.info;
     const probes = input.probes || {};
     const now = typeof input.now === "number" ? input.now : Date.now();
-    const ttlMs = input.localTtlMs == null ? LOCAL_TTL_MS : input.localTtlMs;
-    // Ranking is baseline-first by default; the caller (or a test) may force
-    // baseline order with useLocal:false even while fresh local probes exist.
+    // Local measurements override the baseline by default; callers/tests may
+    // force baseline-only ranking with useLocal:false.
     const useLocal = input.useLocal !== false;
     const effectiveStrategy = resolveStrategy(input.strategy, info.kind);
     const w = WEIGHTS[effectiveStrategy];
@@ -532,14 +544,14 @@
       let { baseStatus, rel, lat, speed } = n;
       let health = baseStatus;
       let localUsed = false;
-      let local = useLocal ? freshProbe(probes, m.id, now, ttlMs) : null;
+      let local = useLocal ? localProbe(probes, m.id, now) : null;
       let latencySource = lat > 0 ? "baseline" : "";
       let speedSource = speed > 0 ? "baseline" : "";
 
       if (local) {
         localUsed = true;
+        health = localHealth(local, baseStatus);
         if (local.throttled) {
-          health = "throttled";
           rel = 0.05;
           if (local.reachable && local.latencyMs > 0) {
             lat = local.latencyMs;
@@ -548,7 +560,6 @@
           speed = 0;
           speedSource = "";
         } else if (!local.reachable) {
-          health = "failed";
           rel = 0;
           lat = 0;
           latencySource = "";
@@ -563,12 +574,10 @@
             speed = local.speedBps;
             speedSource = "local";
             rel = 1;
-            health = "ok";
           } else {
             speed = 0;
             speedSource = "";
             rel = Math.max(rel, 0.75);
-            health = baseStatus === "ok" ? "ok" : "degraded";
           }
         }
       }
@@ -767,7 +776,6 @@
 
   return {
     DIRECT_ID,
-    LOCAL_TTL_MS,
     LOCAL_BACKOFF_MS,
     GITHUB_HOSTS,
     KIND_LABELS,
@@ -781,7 +789,8 @@
     supportsKind,
     mirrorURL,
     resolveStrategy,
-    freshProbe,
+    localProbe,
+    localHealth,
     rankCandidates,
     mirrorKindLabel,
     buildGoLink,

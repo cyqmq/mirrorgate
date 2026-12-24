@@ -4,8 +4,9 @@
  * Everything here runs only after an explicit user action. Latency probes
  * send a small GET (CORS first, opaque no-cors as a latency-only fallback);
  * speed probes request at most 256 KiB with a Range header and stop early,
- * matching the MirrorGate probe budget. Results live in localStorage for
- * 15 minutes (ranking) and are pruned after 24 hours.
+ * matching the MirrorGate probe budget. Results live in localStorage until
+ * the mirror's site baseline changes (no time-based expiry), so a visitor's
+ * own measurements keep driving ranking and the directory.
  */
 (function (root, factory) {
   const api = factory();
@@ -20,7 +21,7 @@
   const SPEED_TIMEOUT_MS = 8000;
   const SPEED_MAX_BYTES = 256 * 1024;
   const SPEED_READ_CAP_MS = 2000;
-  const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  const CACHE_MAX_ENTRIES = 80;
   let seq = 0;
 
   function now() {
@@ -363,6 +364,7 @@
       name: str(p.name),
       host: str(p.host),
       at: num(p.at),
+      baseKey: str(p.baseKey),
       reachable: !!p.reachable,
       ok: !!p.ok,
       latencyMs: num(p.latencyMs),
@@ -378,6 +380,63 @@
     };
   }
 
+  function stableStringify(v) {
+    if (v === null || typeof v !== "object") {
+      const s = JSON.stringify(v);
+      return s === undefined ? "null" : s;
+    }
+    if (Array.isArray(v)) return "[" + v.map(stableStringify).join(",") + "]";
+    return "{" + Object.keys(v).sort().map(function (k) {
+      return JSON.stringify(k) + ":" + stableStringify(v[k]);
+    }).join(",") + "}";
+  }
+
+  // Fingerprint of a mirror's site baseline. Keyed on the full baseline object
+  // (stable key order) so any refreshed probe result (checkedAt, status,
+  // latency/speed, regions, reliability...) changes the fingerprint.
+  function baselineKey(baseline) {
+    const text = stableStringify(baseline === undefined ? null : baseline);
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b1;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+    }
+    return "b1-" + text.length.toString(36) + "-" + h1.toString(36) + "-" + h2.toString(36);
+  }
+
+  // Reconcile persisted local measurements against the current catalog:
+  // entries whose mirror baseline still has the same fingerprint are kept
+  // indefinitely; for a mirror whose baseline test changed (or a legacy entry
+  // with no fingerprint), only that mirror's local entry is dropped so the new
+  // baseline result replaces it. Entries for mirrors no longer in the catalog
+  // are also dropped.
+  function reconcileProbes(probes, mirrors) {
+    const byId = new Map();
+    for (const m of (Array.isArray(mirrors) ? mirrors : [])) {
+      if (m && m.id) byId.set(String(m.id), m);
+    }
+    const next = {};
+    const replaced = [];
+    const removed = [];
+    for (const id of Object.keys(probes || {})) {
+      const p = probes[id];
+      if (!p || typeof p !== "object" || p.id !== id) continue;
+      const m = byId.get(id);
+      if (!m) {
+        removed.push(id);
+        continue;
+      }
+      if (p.baseKey === baselineKey(m.baseline)) {
+        next[id] = p;
+      } else {
+        replaced.push(id);
+      }
+    }
+    return { probes: next, replaced, removed };
+  }
+
   function loadCache(storage) {
     try {
       if (!storage) return {};
@@ -387,15 +446,14 @@
       if (!parsed || typeof parsed !== "object") return {};
       const out = {};
       const realNow = Date.now();
-      const cutoff = realNow - CACHE_MAX_AGE_MS;
       let count = 0;
       for (const id of Object.keys(parsed)) {
         const p = parsed[id];
         if (!p || typeof p !== "object" || p.id !== id) continue;
-        if (typeof p.at !== "number" || p.at < cutoff || p.at > realNow + 60000) continue;
+        if (typeof p.at !== "number" || p.at < 0 || p.at > realNow + 60000) continue;
         // Bound the number of restored entries (matches saveCache's cap) so an
         // oversized/corrupt cache cannot inflate memory or render work.
-        if (count >= 80) break;
+        if (count >= CACHE_MAX_ENTRIES) break;
         out[id] = sanitizeProbe(p);
         count += 1;
       }
@@ -409,13 +467,12 @@
     try {
       if (!storage) return false;
       const realNow = Date.now();
-      const cutoff = realNow - CACHE_MAX_AGE_MS;
       const out = {};
       let count = 0;
       for (const id of Object.keys(probes || {})) {
         const p = probes[id];
-        if (!p || typeof p.at !== "number" || p.at < cutoff) continue;
-        if (count >= 80) break;
+        if (!p || typeof p.at !== "number" || p.at < 0 || p.at > realNow + 60000) continue;
+        if (count >= CACHE_MAX_ENTRIES) break;
         out[id] = sanitizeProbe(p);
         count += 1;
       }
@@ -430,7 +487,9 @@
     STORAGE_KEY,
     LATENCY_TIMEOUT_MS,
     SPEED_MAX_BYTES,
-    CACHE_MAX_AGE_MS,
+    CACHE_MAX_ENTRIES,
+    baselineKey,
+    reconcileProbes,
     probeOne,
     failureResult,
     loadCache,

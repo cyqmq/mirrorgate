@@ -348,7 +348,7 @@ test("rank: offline mirrors and unsupported kinds are skipped", () => {
   assert.equal(none.usableCount, 0);
 });
 
-test("rank: one-click probe mode gates local overrides; expired local falls back to baseline", () => {
+test("rank: one-click probe mode gates local overrides; local probes persist without time expiry", () => {
   const now = 1_700_000_000_000;
   const a = mirror("a", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 60, speedOk: true, speedBps: 8e6, reliability: 1 } });
   const b = mirror("b", { priority: 70, baseline: { status: "ok", latencyOk: true, latencyMs: 300, speedOk: true, speedBps: 1e6, reliability: 1 } });
@@ -357,14 +357,14 @@ test("rank: one-click probe mode gates local overrides; expired local falls back
     b: { id: "b", at: now - 2000, reachable: true, ok: true, latencyMs: 40, speedBps: 30e6, canSpeed: true, canRead: true },
   };
 
-  // Default: baseline-first when the caller disables local overrides.
+  // Baseline-first when the caller disables local overrides.
   const baseline = core.rankCandidates(baseInput({ mirrors: [a, b], probes, now, useLocal: false }));
   assert.equal(baseline.recommended.mirror.id, "a");
   assert.equal(baseline.localUsedCount, 0);
   assert.equal(baseline.sourceMode, "baseline");
   assert.ok(baseline.items.every((x) => x.localUsed === false && x.latencySource === "baseline"));
 
-  // Local mode with fresh probes: b's own-network measurement overturns baseline.
+  // Local mode: b's own-network measurement overturns baseline.
   const local = core.rankCandidates(baseInput({ mirrors: [a, b], probes, now, useLocal: true }));
   assert.equal(local.recommended.mirror.id, "b");
   assert.equal(local.localUsedCount, 2);
@@ -377,17 +377,19 @@ test("rank: one-click probe mode gates local overrides; expired local falls back
   assert.equal(lb.latencySource, "local");
   assert.equal(lb.speedSource, "local");
 
-  // Once every local probe is stale, the same call falls back to baseline.
-  const expired = core.rankCandidates(baseInput({
+  // Measurements do not expire with age: year-old local records still win
+  // until the catalog's baseline fingerprint changes (handled by the app).
+  const oldAt = now - 365 * 24 * 60 * 60 * 1000;
+  const longCached = core.rankCandidates(baseInput({
     mirrors: [a, b], now, useLocal: true,
     probes: {
-      a: { ...probes.a, at: now - core.LOCAL_TTL_MS - 1 },
-      b: { ...probes.b, at: now - core.LOCAL_TTL_MS - 1 },
+      a: { ...probes.a, at: oldAt },
+      b: { ...probes.b, at: oldAt },
     },
   }));
-  assert.equal(expired.recommended.mirror.id, "a");
-  assert.equal(expired.localUsedCount, 0);
-  assert.equal(expired.sourceMode, "baseline");
+  assert.equal(longCached.recommended.mirror.id, "b");
+  assert.equal(longCached.localUsedCount, 2);
+  assert.equal(longCached.sourceMode, "local");
 });
 
 test("rank: fresh local probes override baselines; throttled, unreachable and speed results behave", () => {
@@ -449,15 +451,18 @@ test("rank: fresh local probes override baselines; throttled, unreachable and sp
   assert.equal(latencyOnly.recommended.mirror.id, "a");
 });
 
-test("rank: stale or future local probes are ignored", () => {
+test("rank: only invalid or future local probes are ignored; old cached probes still apply", () => {
   const now = 1_700_000_000_000;
   const a = mirror("a");
-  const stale = core.rankCandidates(baseInput({
+
+  const longAgo = now - 365 * 24 * 60 * 60 * 1000;
+  const oldLocal = core.rankCandidates(baseInput({
     mirrors: [a], now,
-    probes: { a: { id: "a", at: now - core.LOCAL_TTL_MS - 1, reachable: false, ok: false } },
+    probes: { a: { id: "a", at: longAgo, reachable: false, ok: false } },
   }));
-  assert.equal(stale.recommended.mirror.id, "a");
-  assert.equal(stale.items[0].localUsed, false);
+  assert.equal(oldLocal.recommended, null);
+  assert.equal(oldLocal.items[0].localUsed, true);
+  assert.equal(oldLocal.items[0].health, "failed");
 
   const future = core.rankCandidates(baseInput({
     mirrors: [a], now,
@@ -466,10 +471,16 @@ test("rank: stale or future local probes are ignored", () => {
   assert.equal(future.recommended.mirror.id, "a");
   assert.equal(future.items[0].localUsed, false);
 
-  const fresh = core.freshProbe({ a: { at: now - 10 } }, "a", now, core.LOCAL_TTL_MS);
-  assert.ok(fresh);
-  assert.equal(core.freshProbe(null, "a", now, core.LOCAL_TTL_MS), null);
-  assert.equal(core.freshProbe({ a: { at: "not-a-date" } }, "a", now, core.LOCAL_TTL_MS), null);
+  assert.ok(core.localProbe({ a: { at: now - 10 } }, "a", now));
+  assert.ok(core.localProbe({ a: { at: longAgo } }, "a", now));
+  assert.ok(core.localProbe({ a: { at: now + 10 * 1000 } }, "a", now));
+  assert.equal(core.localProbe({ a: { at: now + 5 * 60 * 1000 } }, "a", now), null);
+  assert.equal(core.localProbe(null, "a", now), null);
+  assert.equal(core.localProbe({ a: { at: "not-a-date" } }, "a", now), null);
+  assert.equal(core.localHealth({ reachable: true, speedBps: 100 }, "degraded"), "ok");
+  assert.equal(core.localHealth({ reachable: true, latencyMs: 30, speedBps: 0 }, "degraded"), "degraded");
+  assert.equal(core.localHealth({ reachable: true, throttled: true }, "ok"), "throttled");
+  assert.equal(core.localHealth({ reachable: false }, "ok"), "failed");
 });
 
 test("go links: worker path form for github.com and url form for other GitHub hosts", () => {
