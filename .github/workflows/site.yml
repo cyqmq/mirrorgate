@@ -11,8 +11,9 @@
 # data snapshot. It is intentionally NOT regenerated here: the probes are tuned
 # for the network the maintainer runs them on (a mainland-China host), and a
 # GitHub-hosted runner would write misleading US-network baselines. Refresh the
-# snapshot by running `go run ./cmd/sitegen -probe=false -no-lifecycle -hiwiki-file site/data/hiwiki-fallback.json`
-# and committing the result.
+# snapshot by running `go run ./cmd/sitegen -probe=false -no-lifecycle -hiwiki-file site/data/hiwiki-fallback.json -monitor-baseline site/data/baseline.monitor.json`
+# and committing the result. Refresh baseline.monitor.json via the monitor-station
+# pull-baseline script (npm run baseline in that repo).
 #
 # To enable Pages for this repository, either enable Pages in the repo settings
 # with "GitHub Actions" as the source, or call:
@@ -65,6 +66,7 @@ jobs:
             -probe=false \
             -no-lifecycle \
             -hiwiki-file site/data/hiwiki-fallback.json \
+            -monitor-baseline site/data/baseline.monitor.json \
             -out "$RUNNER_TEMP/sitegen/mirrors.json" \
             -worker-out "$RUNNER_TEMP/sitegen/mirrors.generated.js"
           node scripts/check-sitegen.mjs \
