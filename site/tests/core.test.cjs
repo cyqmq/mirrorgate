@@ -178,7 +178,7 @@ test("mirrorURL: url-style mirrors prepend the original GitHub URL", () => {
   assert.equal(core.mirrorURL(noSlash, infoOf("https://github.com/o/r")), "https://gh.example/https://github.com/o/r");
 });
 
-test("mirrorURL: host-style (hiwiki path-prefix) mirrors get github.com + escaped path + query", () => {
+test("mirrorURL: host-style (hiwiki path-prefix) mirrors get the original GitHub host + escaped path + query", () => {
   const m = { id: "host", style: "host", base: "https://host.example/", kinds: ["release", "archive", "raw"] };
   assert.equal(
     core.mirrorURL(m, infoOf("https://github.com/o/r/releases/download/v1/a%20b.zip?x=1#frag")),
@@ -186,7 +186,7 @@ test("mirrorURL: host-style (hiwiki path-prefix) mirrors get github.com + escape
   );
   assert.equal(
     core.mirrorURL(m, infoOf("https://raw.githubusercontent.com/o/r/main/a%20b.txt")),
-    "https://host.example/github.com/o/r/main/a%20b.txt"
+    "https://host.example/raw.githubusercontent.com/o/r/main/a%20b.txt"
   );
   assert.equal(core.mirrorURL(m, infoOf("https://github.com/o/r")), null);
   assert.equal(core.mirrorURL(m, infoOf("https://api.github.com/repos/o/r")), null);

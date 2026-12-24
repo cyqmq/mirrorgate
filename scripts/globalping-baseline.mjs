@@ -475,6 +475,7 @@ function applyPrecheckFailed(m, p) {
     probes: 0,
     reliability: 0,
     precheckFails: prev.precheckFails || 0,
+    note: "源站不可达（CF 预检失败）",
     regions: prev.regions || {},
     globalping: { probes: 0, ok: 0, throttled: 0, failed: 1, reliability: 0, regions: prev.regions || {}, precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms, error: p.error } : null },
   };
@@ -485,6 +486,12 @@ function applyMeasured(m, p, agg) {
   const st = statusFrom(agg.national);
   const regions = {};
   for (const k of Object.keys(agg.regions)) regions[k] = roundRegion(agg.regions[k]);
+  // A partial / unhealthy baseline must say why (the console shows b.note).
+  let note;
+  if (st.status === "degraded") note = "部分探针不可用（成功率 " + Math.round(agg.national.reliability * 100) + "%）";
+  else if (st.status === "throttled") note = "镜像限流/拒绝（" + agg.national.throttled + "/" + agg.national.probes + " 探针）";
+  else if (st.status === "failed") note = "全网不可达（" + agg.national.failed + "/" + agg.national.probes + " 探针失败）";
+  else if (st.status === "unknown") note = "无探针可用";
   m.baseline = {
     source: "globalping",
     checkedAt: new Date().toISOString(),
@@ -499,6 +506,7 @@ function applyMeasured(m, p, agg) {
     probes: agg.national.probes,
     reliability: Math.round(agg.national.reliability * 100) / 100,
     precheckFails: 0,
+    note: note,
     regions: regions,
     globalping: {
       probes: agg.national.probes,

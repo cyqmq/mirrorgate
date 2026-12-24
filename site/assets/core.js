@@ -439,7 +439,10 @@
     if (mirror.style === "host") {
       if (typeof mirror.base !== "string" || !/^https:\/\//.test(mirror.base)) return null;
       const q = info.query ? "?" + info.query : "";
-      return validateBuiltURL(appendFragment(ensureTrailingSlash(mirror.base) + "github.com" + (info.pathname || "") + q, info.fragment));
+      // Preserve the original GitHub host (raw.githubusercontent.com, gist..., etc.)
+      // instead of collapsing everything to github.com (mirrorURL in the worker
+      // does the same). A host-style proxy only serves that host when kept.
+      return validateBuiltURL(appendFragment(ensureTrailingSlash(mirror.base) + (info.host || "github.com") + (info.pathname || "") + q, info.fragment));
     }
     if (mirror.style === "template") {
       return renderTemplate(mirror.template, info);
