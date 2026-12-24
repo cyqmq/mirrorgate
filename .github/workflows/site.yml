@@ -11,9 +11,11 @@
 # data snapshot. It is intentionally NOT regenerated here: the probes are tuned
 # for the network the maintainer runs them on (a mainland-China host), and a
 # GitHub-hosted runner would write misleading US-network baselines. Refresh the
-# snapshot by running `go run ./cmd/sitegen -probe=false -no-lifecycle -hiwiki-file site/data/hiwiki-fallback.json -monitor-baseline site/data/baseline.monitor.json`
-# and committing the result. Refresh baseline.monitor.json via the monitor-station
-# pull-baseline script (npm run baseline in that repo).
+# snapshot by running `go run ./cmd/sitegen` in the engine repo (cyqmq/mirrorgate-go,
+# checked out as ../mirrorgate-go) with this repo's site/data/hiwiki-fallback.json
+# + baseline.monitor.json as inputs, then committing the result. Refresh
+# baseline.monitor.json via the monitor-station pull-baseline script
+# (npm run baseline in that repo).
 #
 # To enable Pages for this repository, either enable Pages in the repo settings
 # with "GitHub Actions" as the source, or call:
@@ -43,10 +45,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Checkout engine
+        uses: actions/checkout@v4
+        with:
+          repository: cyqmq/mirrorgate-go
+          path: ../mirrorgate-go
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: ../mirrorgate-go/go.mod
           cache: false
 
       - name: Set up Node
@@ -56,19 +64,22 @@ jobs:
           cache: ""
 
       - name: Vet sitegen
+        working-directory: ../mirrorgate-go
         run: go vet ./cmd/sitegen
 
       - name: Check generated data is reproducible and consistent
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/sitegen"
-          go run ./cmd/sitegen \
+          # sitegen lives in the engine repo; it reads this repo's committed
+          # hiwiki fallback + monitor baseline and writes to a temp dir here.
+          (cd ../mirrorgate-go && go run ./cmd/sitegen \
             -probe=false \
             -no-lifecycle \
-            -hiwiki-file site/data/hiwiki-fallback.json \
-            -monitor-baseline site/data/baseline.monitor.json \
+            -hiwiki-file "$GITHUB_WORKSPACE/site/data/hiwiki-fallback.json" \
+            -monitor-baseline "$GITHUB_WORKSPACE/site/data/baseline.monitor.json" \
             -out "$RUNNER_TEMP/sitegen/mirrors.json" \
-            -worker-out "$RUNNER_TEMP/sitegen/mirrors.generated.js"
+            -worker-out "$RUNNER_TEMP/sitegen/mirrors.generated.js")
           node scripts/check-sitegen.mjs \
             --expected-mirrors site/data/mirrors.json \
             --expected-worker edge/src/mirrors.generated.js \
