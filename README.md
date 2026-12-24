@@ -26,7 +26,7 @@ MirrorGate 采用 **一个主仓库 + 若干附属仓库** 的分治结构，各
 | --- | --- | --- | --- |
 | [`cyqmq/mirrorgate`](https://github.com/cyqmq/mirrorgate)（**主仓库**，本仓库） | 路由控制台（静态 `site/`）+ `go.<域名>` 短链 Worker + 数据生成器 `cmd/sitegen` | Worker `mirrorgate`（assets）、Worker `mirrorgate-go` | `mirror.<域名>`、`go.<域名>` |
 | [`cyqmq/mirrorgate-monitor`](https://github.com/cyqmq/mirrorgate-monitor)（附属） | 监测站：Cron 探测 + D1 实时 + MySQL 归档 + Chart.js 仪表盘 | Worker `mirrorgate-monitor`、D1 `mirrorgate-monitor` | `ms.<域名>` |
-| `mirrorgate-router`（附属，规划中） | 自动路由模块（读监测数据做路由决策） | 待定 | `router.<域名>` |
+| [`cyqmq/mirrorgate-router`](https://github.com/cyqmq/mirrorgate-router)（附属） | 自动路由模块：动态路由 Worker（读实时监测基线选镜像，`/r/...` 302 + `/api/route` JSON） | Worker `mirrorgate-router`、KV `RTR_CACHE` | `router.<域名>` |
 
 **联动**：monitor 站按 5 分钟节奏用与站点一致的固定样本实测全部镜像，`/api/baseline` 输出**权威基线**；
 `cmd/sitegen` 用 `-monitor-baseline site/data/baseline.monitor.json`（或 `-monitor-baseline-url https://ms.<域名>/api/baseline`）
