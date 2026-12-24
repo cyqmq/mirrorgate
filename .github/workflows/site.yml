@@ -49,12 +49,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: cyqmq/mirrorgate-go
-          path: ../mirrorgate-go
+          path: mirrorgate-go
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: ../mirrorgate-go/go.mod
+          go-version-file: mirrorgate-go/go.mod
           cache: false
 
       - name: Set up Node
@@ -64,7 +64,7 @@ jobs:
           cache: ""
 
       - name: Vet sitegen
-        working-directory: ../mirrorgate-go
+        working-directory: mirrorgate-go
         run: go vet ./cmd/sitegen
 
       - name: Check generated data is reproducible and consistent
@@ -73,7 +73,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/sitegen"
           # sitegen lives in the engine repo; it reads this repo's committed
           # hiwiki fallback + monitor baseline and writes to a temp dir here.
-          (cd ../mirrorgate-go && go run ./cmd/sitegen \
+          (cd mirrorgate-go && go run ./cmd/sitegen \
             -probe=false \
             -no-lifecycle \
             -hiwiki-file "$GITHUB_WORKSPACE/site/data/hiwiki-fallback.json" \
