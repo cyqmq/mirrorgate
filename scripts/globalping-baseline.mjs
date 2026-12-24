@@ -451,6 +451,11 @@ function writeWorkerModule(data, ranked) {
 // every completed mirror so a run that is interrupted (timeout, quota window,
 // kill) never loses the mirrors it already measured.
 function persist(data, mirrors) {
+  // The snapshot timestamp must track when we actually wrote it, not the last
+  // sitegen build: the console shows "基线更新于 X" from this field. A re-measure
+  // that refreshes per-mirror checkedAt but leaves generatedAt stale makes the
+  // UI claim the whole snapshot is old even though the data is fresh.
+  data.generatedAt = new Date().toISOString();
   fs.writeFileSync(MIRRORS_PATH, JSON.stringify(data, null, 2) + "\n");
   const ranked = rankForWorker(mirrors);
   writeWorkerModule(data, ranked);

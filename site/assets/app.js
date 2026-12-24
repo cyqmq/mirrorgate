@@ -399,6 +399,24 @@
     return b.regions["全国"] || null;
   }
 
+  // Region-aware speed for a mirror baseline: prefer the visitor's region probes
+  // (when they measured a speed) and fall back to the national aggregate. The src
+  // label always tells the visitor WHERE this speed was measured (honesty): the
+  // speed is a rough proxy (Globalping samples only ~10 KB), never the visitor's
+  // own throughput — the local probe remains the authority.
+  function regionSpeedOf(b) {
+    if (!b) return { bps: 0, ok: false, src: "" };
+    const region = state.region && state.region !== "全国" ? state.region : "";
+    const regionRg = region && b.regions ? b.regions[region] : null;
+    const usingRegion = !!(regionRg && regionRg.speedOk && regionRg.speedBps > 0);
+    const bps = usingRegion ? regionRg.speedBps : b.speedBps;
+    const ok = usingRegion ? true : b.speedOk;
+    const src = b.source === "globalping"
+      ? (usingRegion ? "（" + region + "探针代理）" : "（全国探针代理）")
+      : "";
+    return { bps: bps, ok: ok, src: src };
+  }
+
   function baselineSummary(b) {
     if (!b) return "尚未完成基线探测";
     const parts = [core.STATUS_LABELS[b.status] || b.status || "未探测"];
@@ -409,10 +427,9 @@
     if (latMs > 0) {
       parts.push("延迟 " + core.formatLatency(latMs) + (b.latencyOk ? "" : "（未确认）"));
     }
-    const spdBps = rb && rb.speedOk && rb.speedBps > 0 ? rb.speedBps : b.speedBps;
-    const spdOk = rb && rb.speedOk && rb.speedBps > 0 ? true : b.speedOk;
-    if (spdBps > 0 && spdOk) {
-      parts.push("速度 " + core.formatSpeed(spdBps) + (rb && rb.speedOk && rb.speedBps > 0 ? "（探针代理）" : ""));
+    const spd = regionSpeedOf(b);
+    if (spd.bps > 0 && spd.ok) {
+      parts.push("速度 " + core.formatSpeed(spd.bps) + spd.src);
     } else if (b.speedFallback) {
       parts.push("仅延迟探测，未测速");
     } else if (b.speedError) {
@@ -515,8 +532,11 @@
     }
     const item = state.ranking && state.ranking.items.find(function (x) { return x.mirror.id === id; });
     const b = item && item.baseline;
-    if (b && b.speedBps > 0) return "基线速度 " + core.formatSpeed(b.speedBps);
-    if (b && b.latencyMs > 0) return "基线延迟 " + core.formatLatency(b.latencyMs);
+    if (b) {
+      const spd = regionSpeedOf(b);
+      if (spd.bps > 0 && spd.ok) return "基线速度 " + core.formatSpeed(spd.bps) + spd.src;
+      if (b.latencyMs > 0) return "基线延迟 " + core.formatLatency(b.latencyMs);
+    }
     return "无数据";
   }
 
