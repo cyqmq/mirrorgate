@@ -62,6 +62,12 @@
     // per visit so repeat visits rotate across the catalog).
     autoProbeDone: false,
     autoProbing: false,
+    // go. short-link Worker health: null = not yet checked, {ok:true,...} =
+    // reachable (with mirror/usable counts), {ok:false} = unreachable (CF
+    // rate-limited / down). When down, the console falls back to GitHub direct
+    // instead of emitting a dead go.<domain> redirect that spins then fails.
+    go: null,
+    goChecked: false,
   };
 
   function esc(v) {
@@ -220,6 +226,49 @@
       renderDirectory();
       rerankAndRender();
     }).catch(function () { /* crowd baseline is auxiliary: silent */ });
+  }
+
+  // Check the go. short-link Worker once per session (its /_health is CORS-open
+  // with Access-Control-Allow-Origin: *). When it is unreachable — e.g.
+  // Cloudflare rate-limiting the redirector as an open-redirect vector — the
+  // console surfaces the outage and the CTA actions fall back to GitHub direct
+  // instead of emitting a go.<domain> redirect that spins and fails.
+  function checkGoHealth() {
+    if (state.goChecked) return;
+    state.goChecked = true;
+    const go = configuredGoBase();
+    if (!go) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(function () { ctl.abort(); }, 5000);
+    fetch(go.replace(/\/+$/, "") + "/_health", {
+      signal: ctl.signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    }).then(function (r) {
+      return r.ok ? r.json().catch(function () { return null; }) : null;
+    }).then(function (j) {
+      state.go = j && j.ok ? { ok: true, mirrors: j.mirrors, usable: j.usable } : { ok: false };
+      renderGoStatus();
+    }).catch(function () {
+      state.go = { ok: false };
+      renderGoStatus();
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  function renderGoStatus() {
+    const el = $("go-alert");
+    if (!el) return;
+    if (state.go && state.go.ok === false) {
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  // True when the go. short-link Worker is known down: the console must not
+  // hand the visitor a redirect that cannot resolve.
+  function goDown() {
+    return !!(state.go && state.go.ok === false);
   }
 
   // Auto crowd probe: on the first visible load, latency-probe a small rotating
@@ -560,6 +609,7 @@
     // never block the UI).
     fetchCrowdStats();
     maybeAutoCrowdProbe();
+    checkGoHealth();
 
     if (!state.deepLinkHandled) {
       state.deepLinkHandled = true;
@@ -627,7 +677,24 @@
       status.textContent = "基线更新于 " + ageText;
     }
 
-    $("footer-meta").textContent = "数据快照生成于 " + generated + "（" + ageText + "） · 目录版本 v" + (data.catalogVersion || "?") + " · 镜像 " + data.mirrors.length + " 个";
+    // Honest catalog count: "39 mirrors" reads as 39 usable if the footer does
+    // not split verified / pending / dead. Real third-party mirrors die
+    // without warning, so the count must never overstate what works.
+    let usable = 0, pending = 0, dead = 0;
+    for (const m of data.mirrors) {
+      if (m.offlineSince) { dead += 1; continue; }
+      const b = m.baseline || {};
+      if (b.status === "ok" || b.status === "degraded") {
+        if (b.verification === "multi") usable += 1;
+        else pending += 1;
+      } else if (b.status === "failed" || b.status === "throttled") {
+        dead += 1;
+      } else {
+        pending += 1; // unmeasured / unknown stays in the "not confirmed" bucket
+      }
+    }
+    $("footer-meta").textContent = "数据快照生成于 " + generated + "（" + ageText + "） · 目录版本 v" + (data.catalogVersion || "?") +
+      " · 收录 " + data.mirrors.length + " 个（可用 " + usable + " · 待验证 " + pending + " · 不可用 " + dead + "）";
   }
 
   function renderDeployState() {
@@ -1911,6 +1978,11 @@
       window.location.href = state.info.full;
       return;
     }
+    if (goDown()) {
+      toast("短链服务当前不可用（可能被限流），已改用 GitHub 直连。", "ok");
+      window.location.href = state.info.full;
+      return;
+    }
     if (!state.data || !state.ranking) {
       toast("镜像目录尚未就绪，请稍候再试。", "error");
       return;
@@ -1973,6 +2045,11 @@
       if (!state.info) return;
     }
     if (state.info.directOnly) {
+      window.location.href = state.info.full;
+      return;
+    }
+    if (goDown()) {
+      toast("短链服务当前不可用（可能被限流），已改用 GitHub 直连。", "ok");
       window.location.href = state.info.full;
       return;
     }

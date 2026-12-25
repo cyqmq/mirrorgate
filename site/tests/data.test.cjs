@@ -316,6 +316,13 @@ test("site console: local results are persistent and labeled as local, not basel
   // following a stale baseline guess, so a dead line is caught pre-navigation.
   assert.ok(app.includes("openRecommendedLight") && app.includes('data-action="open-light"'), "default open must light-probe then fall back to the next usable candidate");
   assert.ok(app.includes("只更新目录、不跳转"), "smart-route tooltip must contrast with the top one-click probe");
+  // go. short-link Worker health: monitor it and fall back to GitHub direct so
+  // a Cloudflare rate-limited redirector never leaves the visitor on a dead link.
+  assert.ok(app.includes("checkGoHealth") && app.includes("goDown"), "console must monitor the go. Worker and fall back when down");
+  assert.ok(html.includes('id="go-alert"'), "go. outage banner must exist");
+  // Honest catalog count: "收录 N · 可用 X · 待验证 Y · 不可用 Z" so "39 mirrors"
+  // never reads as 39 working (third-party mirrors die without warning).
+  assert.ok(app.includes("收录 ") && app.includes("待验证 ") && app.includes("不可用 "), "footer must split usable/pending/dead");
   assert.ok(css.includes(".kind-chip.is-ok") && css.includes(".kind-chip.is-unknown") && css.includes(".kind-list") && css.includes(".host-tag"), "capability chip + host tag styles must exist");
   assert.ok(app.includes("middleTruncate") && app.includes("cmdShortLine"), "command URL must be middle-truncated");
   assert.ok(app.includes('data-action="toggle-cmd"') && app.includes("toggleCmd") && app.includes("data-cmd-index"), "expanded command and per-command copy must exist");

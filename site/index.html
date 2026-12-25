@@ -10,11 +10,11 @@
   <meta name="theme-color" content="#0a1215" media="(prefers-color-scheme: dark)">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; font-src 'self'; base-uri 'self'; form-action 'none'">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-  <link rel="stylesheet" href="./assets/styles.css?v=dec25g1">
-  <script defer src="./site-config.js?v=dec25g1"></script>
-  <script defer src="./assets/core.js?v=dec25g1"></script>
-  <script defer src="./assets/probe.js?v=dec25g1"></script>
-  <script defer src="./assets/app.js?v=dec25g1"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=dec25h1">
+  <script defer src="./site-config.js?v=dec25h1"></script>
+  <script defer src="./assets/core.js?v=dec25h1"></script>
+  <script defer src="./assets/probe.js?v=dec25h1"></script>
+  <script defer src="./assets/app.js?v=dec25h1"></script>
 </head>
 <body>
   <a class="skip-link" href="#console">跳到路由台</a>
@@ -154,6 +154,9 @@
       <div id="stale-banner" class="banner banner-warn" role="status" hidden>
         <span id="stale-text"></span>
         <button type="button" class="btn btn-sm" id="retry-data" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>重试加载</span></button>
+      </div>
+      <div id="go-alert" class="banner banner-bad" role="status" hidden>
+        <span>短链服务（go.）当前不可用或正被限流，镜像链接将回退 GitHub 直连；本机测速与目录仍可使用。</span>
       </div>
     </div>
 
