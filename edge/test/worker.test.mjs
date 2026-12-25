@@ -183,6 +183,14 @@ test("worker exports the embedded data for tooling", () => {
   assert.ok(Array.isArray(MIRRORS) && MIRRORS.length > 0);
   assert.ok(MIRROR_DATA.generatedAt);
   assert.equal(DIRECT_URL, "https://github.com");
+  // Every embedded mirror must carry the per-kind verdict map and a national
+  // region score: routing uses kindStatus (raw vs release/archive) to keep a
+  // raw request off a mirror whose raw route is measured down.
+  for (const m of MIRRORS) {
+    assert.ok(m.kindStatus && typeof m.kindStatus === "object", m.id + " missing kindStatus");
+    assert.ok(m.regions && m.regions["全国"] && typeof m.regions["全国"].score === "number", m.id + " missing 全国 score");
+    assert.equal(typeof m.score, "number", m.id + " missing score");
+  }
 });
 
 function browserGet(url, ua) {

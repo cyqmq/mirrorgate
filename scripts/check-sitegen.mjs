@@ -90,6 +90,22 @@ for (const id of expWorkerIds) {
 for (const id of actWorkerIds) {
   if (!expWorkerIds.has(id)) problems.push("unexpected worker mirror " + id);
 }
+// The Worker routes per kind (raw vs release/archive) and per region, so the
+// embedded mirror must carry kindStatus + regions["全国"].score even when a
+// sitegen regeneration uses monitor-only baselines (values legitimately differ
+// from the Globalping-overlaid committed copy, but the shape must survive).
+for (const m of actualWorker.MIRRORS) {
+  if (!m.kindStatus || typeof m.kindStatus !== "object") {
+    problems.push("worker " + m.id + " is missing kindStatus");
+  }
+  const nat = m.regions && m.regions["全国"];
+  if (!nat || typeof nat.score !== "number") {
+    problems.push("worker " + m.id + " is missing regions[\"全国\"].score");
+  }
+  if (typeof m.score !== "number") {
+    problems.push("worker " + m.id + " is missing numeric score");
+  }
+}
 eq("worker mirrorCount field", actualWorker.MIRROR_DATA.mirrorCount, actualWorker.MIRRORS.length);
 eq("worker generatedAt is UTC", /Z$/.test(actualWorker.GENERATED_AT), true);
 
