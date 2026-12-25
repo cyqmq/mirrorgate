@@ -146,7 +146,7 @@
       t.setAttribute("aria-checked", on ? "true" : "false");
       t.classList.toggle("is-on", on);
       t.title = on
-        ? "已开启：脱敏后的测速结果会上传到监测站做统计聚合（不含身份/IP/链接）。点击关闭。"
+        ? "已开启：测速结果会脱敏后发给本站做统计（不含 IP 和链接）；每次访问还会静默测一小批延迟。点击关闭。"
         : "已关闭：测速结果只保存在当前浏览器，不上传。点击开启。";
     }
     const modal = $("upload-consent-modal");
@@ -359,7 +359,7 @@
       ? "；全部 " + count + " 个镜像合计最多" + probeBudgetText(count) + "（浏览器省流模式或报告 2G/3G 时跳过速度采样，流量更少）"
       : "";
     return "一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求）" + total +
-      "，不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" +
+      "，未授权时打开页面不会自动请求镜像；授权后每次访问会静默测一小批延迟（不测速度）。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。" +
       (run.conn.skipSpeed
         ? " 当前浏览器报告：" + run.conn.reason + "；" + (run.skip
             ? "本次只测延迟、不采样速度（速度列按站点基线参考；打开「仍要采样速度」开关可强制采样）。"
@@ -1503,7 +1503,7 @@
           '<div class="meta-item"><span class="meta-label" title="该镜像声明支持的链接类型，及当前实测可用性：raw 与 release/archive 分开判定（monitor 分测）；仓库/网页、Git、Gist 尚无监测站实测，按下载能力代理路由并标为未验证">能用什么</span><span class="meta-val kind-list">' + kindCapability(m) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="该镜像模板能代理的 GitHub 主机：github.com（网页/发布/归档/Git）、raw.githubusercontent.com（原始文件）、codeload.github.com、gist.github.com。api.github.com 不在代理范围（直连）">代理主机</span><span class="meta-val kind-list">' + proxyHostTags(m) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="浏览器能否直接 fetch 读取该镜像内容：镜像响应带 Access-Control-Allow-Origin 时才能绕过 CORS；否则本页的本机实测只能确认可达、读不到内容">浏览器直读</span><span class="meta-val kind-list">' + corsBadge(m) + "</span></div>" +
-          '<div class="meta-item"><span class="meta-label" title="真实用户浏览器（仅 consent 用户）上传的实测汇总：样本数、可用率、可达率、p50 延迟，作为辅助健康/延迟信号，不覆盖下载权威基线">众包实测</span><span class="meta-val kind-list">' + (crowdBadge(m) || '<span class="host-tag is-unknown" title="尚无 consent 用户上传的实测样本">暂无众包样本</span>') + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="授权用户浏览器的实测汇总：样本数、可用率、可达率、中位延迟，作为辅助健康/延迟信号，不覆盖下载权威基线（术语见 FAQ）">众包实测</span><span class="meta-val kind-list">' + (crowdBadge(m) || '<span class="host-tag is-unknown" title="尚无授权用户上传的实测样本">暂无众包样本</span>') + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="本机实测 = 你的浏览器用仓库固定样本实测，非站点基线；长期缓存在当前浏览器，仅当该镜像站点基线更新时由新基线替换">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
@@ -2244,10 +2244,10 @@
     if (!c || !(c.samples > 0)) return "";
     const okPct = Math.round((c.okRate || 0) * 100);
     const rePct = Math.round((c.reachableRate || 0) * 100);
-    const lat = c.p50LatencyMs > 0 ? " · p50 " + core.formatLatency(c.p50LatencyMs) : "";
+    const lat = c.p50LatencyMs > 0 ? " · 中位延迟 " + core.formatLatency(c.p50LatencyMs) : "";
     const cls = okPct >= 80 ? "is-ok" : (okPct >= 50 ? "is-partial" : "is-bad");
     const fail = okPct < 50 && c.samples >= 5;
-    const title = "众包实测（真实用户浏览器视点，仅 consent 用户上传）：" + c.samples + " 个样本 · 可用率 " + okPct + "% · 可达率 " + rePct + "%" + lat +
+    const title = "众包实测（授权用户浏览器视点）：" + c.samples + " 个样本 · 可用率 " + okPct + "% · 可达率 " + rePct + "%" + lat +
       (fail ? "；众包反馈该镜像对真实用户不可用，但服务端基线判定可用——请以本机实测为准" : "；作为辅助信号并入健康/延迟参考，不覆盖下载权威基线");
     return '<span class="host-tag ' + cls + (fail ? " is-bad" : "") + '" title="' + esc(title) + '">众包 ' + c.samples + ' 样本 · 可用 ' + okPct + '%' + lat + (fail ? "（众包不可用）" : "") + '<i class="kind-dot" aria-hidden="true"></i></span>';
   }
