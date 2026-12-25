@@ -278,6 +278,20 @@ export function isBlockPage(text) {
   return /cf-error-code|Attention Required|Cloudflare Ray ID|cf-error-details|error code 10\d\d|data-translate=["']error_code|challenge-platform|cf-chl-/i.test(text);
 }
 
+/**
+ * A degraded keep-alive / health endpoint replies a 2-4 byte token ("ok",
+ * "pong") to EVERY path, including real GitHub URLs. Detect this "伪 200" so
+ * such a mirror is not recommended. Only very short, alphanumeric textual
+ * replies match; real text files (README, the probe sample) are longer or
+ * contain whitespace/punctuation, and binary downloads are never text/plain.
+ */
+export function isKeepaliveReply(contentType, text) {
+  if (!text || !contentType || !contentType.includes("text/plain")) return false;
+  const t = String(text).trim();
+  if (t.length === 0 || t.length > 16) return false;
+  return /^[a-z0-9_-]+$/i.test(t);
+}
+
 // Read up to maxBytes of a response body (then cancel the reader) so a block
 // page can be sniffed without downloading a potentially large asset.
 async function readTextPrefix(res, maxBytes) {
@@ -311,7 +325,8 @@ async function sniffBlockPage(res) {
       try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
       return false;
     }
-    return isBlockPage(await readTextPrefix(res, BLOCK_PAGE_SNIFF_BYTES));
+    const text = await readTextPrefix(res, BLOCK_PAGE_SNIFF_BYTES);
+    return isBlockPage(text) || isKeepaliveReply(ct, text);
   } catch (e) {
     try { await (res.body && res.body.cancel()); } catch (e2) { /* ignore */ }
     return false;

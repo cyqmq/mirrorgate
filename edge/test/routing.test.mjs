@@ -372,6 +372,32 @@ test("verifyRedirect: falls back when a 200 response is actually a Cloudflare bl
   assert.ok(calls >= 2, "should re-resolve after the block page: " + calls);
 });
 
+test("verifyRedirect: falls back when a 200 is a keep-alive reply (gh.acmsz.top style)", async () => {
+  const info = {
+    original: "https://github.com/o/r/archive/refs/tags/v1.zip",
+    pathname: "/o/r/archive/refs/tags/v1.zip",
+    kind: "archive", query: "", fragment: "", directOnly: false,
+  };
+  const mirrors = [
+    { id: "a", host: "a.example", style: "url", base: "https://a.example/", kinds: ["archive"], status: "ok", priority: 90, score: 100 },
+    { id: "b", host: "b.example", style: "url", base: "https://b.example/", kinds: ["archive"], status: "ok", priority: 80, score: 50 },
+  ];
+  const decision = resolveTarget(info, mirrors, "auto", "全国");
+  assert.equal(decision.mirror, "a");
+  let calls = 0;
+  const fetchMock = async (url) => {
+    calls += 1;
+    if (String(url).startsWith("https://a.example/")) {
+      // A degraded keep-alive endpoint replies "ok" to every path (HTTP 200).
+      return new Response("ok", { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    return new Response("", { status: 200 });
+  };
+  const out = await verifyRedirect(info, decision, "全国", fetchMock, mirrors);
+  assert.equal(out.mirror, "b", "should not recommend a mirror that replies 'ok' to every path");
+  assert.ok(calls >= 2, "should re-resolve after the keep-alive reply: " + calls);
+});
+
 test("verifyRedirect: passes through a direct decision unchanged", async () => {
   const info = {
     original: "https://github.com/o/r/archive/refs/tags/v1.zip",

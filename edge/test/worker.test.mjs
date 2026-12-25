@@ -1,7 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 
-import { handleRequest, MIRRORS, MIRROR_DATA, DIRECT_URL, isBlockPage } from "../src/worker.js";
+import { handleRequest, MIRRORS, MIRROR_DATA, DIRECT_URL, isBlockPage, isKeepaliveReply } from "../src/worker.js";
 
 // handleRequest now live-pre-checks the chosen mirror before 302ing, which
 // performs a fetch to the actual target URL. Stub the global fetch so the
@@ -27,6 +27,17 @@ test("isBlockPage: flags Cloudflare block pages even when served as HTTP 200", (
   assert.equal(isBlockPage("# Hello World\nplain readme text"), false, "plain text should pass");
   assert.equal(isBlockPage(""), false, "empty body should pass");
   assert.equal(isBlockPage(null), false, "null body should pass");
+});
+
+test("isKeepaliveReply: flags short alphanumeric text/plain replies (gh.acmsz.top style)", () => {
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", "ok"), true, "'ok' keep-alive should be flagged");
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", "OK"), true, "'OK' keep-alive should be flagged");
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", "pong"), true, "'pong' keep-alive should be flagged");
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", "MirrorGate fixed latency probe sample\nhttps://github.com/cyqmq/mirrorgate\n"), false, "real probe sample must pass");
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", "Hello World"), false, "whitespace -> not a keep-alive token");
+  assert.equal(isKeepaliveReply("application/octet-stream", "ok"), false, "binary content-type skips the check");
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", ""), false, "empty body passes");
+  assert.equal(isKeepaliveReply("text/plain; charset=utf-8", null), false, "null body passes");
 });
 
 test("GET /owner/repo/releases/... redirects to a usable mirror with metadata headers", async () => {
