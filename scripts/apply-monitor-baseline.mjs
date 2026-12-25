@@ -326,8 +326,12 @@ export function overallFromKinds(kindResults, entry, prev) {
   }
   const speedBps = Number(metric.speedBps) || 0;
 
+  // When every kind came from Globalping's multi-vantage measurement, the
+  // top-level source is globalping even though the overlay's entry source is
+  // the monitor (the monitor observation is kept only inside kind.monitor).
+  const allGlobalping = vals.length > 0 && vals.every((v) => v.source === "globalping");
   const b = {
-    source: "monitor",
+    source: allGlobalping ? "globalping" : (entry.source || "monitor"),
     ok: status === "ok",
     status,
     verification: allMulti ? "multi" : "single",

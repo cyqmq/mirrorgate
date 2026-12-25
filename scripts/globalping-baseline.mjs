@@ -42,6 +42,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { REGION_ORDER, REGION_PROBE_CITIES, regionForProbeCity } from "../edge/src/regions.js";
+import { overallFromKinds } from "./apply-monitor-baseline.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, "..");
@@ -56,6 +57,46 @@ const WORKER_BASE = (process.env.WORKER_BASE || "https://go.clc.ccwu.cc").replac
 // canonical probe for both the Worker pre-check and the Globalping measurement.
 const ARCHIVE_PROBE = "https://github.com/git/git/archive/refs/tags/v2.43.0.zip";
 const ARCHIVE_KIND = "archive";
+// Raw kind sample (the fixed latency probe in the mirrorgate repo). Raw is
+// probed separately from archive: many mirrors serve archives/downloads while
+// their raw route 403/429/503s (or is DNS-poisoned in mainland China). One
+// measurement per mirror from 3 mainland cities is enough to tell a clean raw
+// route from a blocked/broken one without exhausting the hourly quota.
+const RAW_PROBE = "https://raw.githubusercontent.com/cyqmq/mirrorgate/main/samples/probe-latency.txt";
+const RAW_KIND = "raw";
+const RAW_LOCATIONS = [
+  { city: "Beijing", limit: 1 },
+  { city: "Shanghai", limit: 1 },
+  { city: "Guangzhou", limit: 1 },
+];
+// Mainland DNS-poisoning sinkholes commonly answer with Facebook-owned IPs.
+// A failed multi-vantage measurement whose probes resolved to different
+// addresses (or into these ranges) is DNS pollution / blocked, not a down
+// origin: treat it as blocked so the console says so instead of painting green.
+const FACEBOOK_V4_RANGES = [
+  ["31.13.24.0", 21], ["31.13.64.0", 18], ["31.13.96.0", 19],
+  ["66.220.144.0", 20], ["69.63.176.0", 20], ["69.171.224.0", 19],
+  ["74.119.76.0", 22], ["102.132.96.0", 20], ["103.4.96.0", 22],
+  ["157.240.0.0", 16], ["173.252.64.0", 18], ["179.60.192.0", 22],
+  ["185.60.216.0", 22], ["199.59.148.0", 22], ["204.15.20.0", 22],
+];
+function ipv4ToInt(ip) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(ip || "").trim());
+  if (!m) return null;
+  const parts = m.slice(1, 5).map(Number);
+  if (parts.some((n) => n > 255)) return null;
+  return ((parts[0] * 256 + parts[1]) * 256 + parts[2]) * 256 + parts[3];
+}
+function isFacebookIp(ip) {
+  const n = ipv4ToInt(ip);
+  if (n == null) return false;
+  for (const [base, bits] of FACEBOOK_V4_RANGES) {
+    const b = ipv4ToInt(base);
+    const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+    if (((n & mask) >>> 0) === ((b & mask) >>> 0)) return true;
+  }
+  return false;
+}
 
 // Probe budget per region: request the region's key cities (see
 // edge/src/regions.js REGION_PROBE_CITIES) so the measurement covers every
@@ -232,18 +273,22 @@ function probeUrl(m, info) {
   }
   if (m.style === "host") {
     if (!/^https:\/\//.test(m.base || "")) return null;
-    return m.base.replace(/\/+$/, "/") + "github.com" + (info.pathname || "");
+    // Keep the original host (raw.githubusercontent.com for raw probes) like
+    // routing.js does; collapsing raw to github.com/.../raw would probe a
+    // different route than the console actually routes visitors through.
+    const q = info.query ? "?" + info.query : "";
+    return m.base.replace(/\/+$/, "/") + (info.host || "github.com") + (info.pathname || "") + q;
   }
   if (m.style === "template") {
     const t = m.template || "";
-    return t.replace(/__HOST__/g, "github.com").replace(/__PATH__/g, info.pathname || "").replace(/__ORIGINAL__/g, info.original);
+    return t.replace(/__HOST__/g, info.host || "github.com").replace(/__PATH__/g, info.pathname || "").replace(/__ORIGINAL__/g, info.original);
   }
   return null;
 }
 
 function infoFor(original, kind) {
   const u = new URL(original);
-  return { original, pathname: u.pathname, kind, query: "", fragment: "", directOnly: false };
+  return { original, host: u.host, pathname: u.pathname, kind, query: u.search ? u.search.slice(1) : "", fragment: "", directOnly: false };
 }
 
 // The locations array for a measurement: one entry per region city, so a single
@@ -278,18 +323,26 @@ function buildLocations(intl) {
 // ceiling the probe never reaches; our multi-MB zip URL always yields a
 // truncated 10 KB sample). Per-probe throughput = real bytes / (download ms/1000).
 const SPEED_MIN_DL_MS = 1;   // sub-1 ms fetch of a ~10 KB body is timing noise
-function aggregateRegions(results) {
+function aggregateRegions(results, kind) {
   const buckets = {};
-  const nat = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], speeds: [] };
+  const nat = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], speeds: [], failedResolved: [] };
   for (const r of results || []) {
     const res = r && r.result;
-    if (!res || !res.statusCode) continue;
+    if (!res) continue;
     // Location fields are on probe directly (probe.city); keep the nested
     // probe.location.city fallback in case the API shape ever changes back.
     const city = r.probe && (r.probe.city || (r.probe.location && r.probe.location.city));
     const region = regionForProbeCity(city) || null;
-    const code = res.statusCode;
-    const isOk = code >= 200 && code < 300;
+    // A failed connection has statusCode=null (DNS pollution / TCP timeout /
+    // TLS reset) — count it as a failed probe instead of silently dropping it,
+    // otherwise an all-blocked mirror looks like "no probes".
+    // Globalping does not follow redirects, so a 3xx answer only proves the
+    // mirror route itself is alive. For archive (same convention as the monitor,
+    // which follows redirects) accept 3xx. For raw, a redirect hands the visitor
+    // to raw.githubusercontent.com (unreachable in mainland China), so only a
+    // direct 2xx counts as a usable raw route.
+    const code = Number(res.statusCode) || 0;
+    const isOk = code >= 200 && (code < 300 || (kind === "archive" && code < 400));
     const fb = isOk ? ((res.timings && res.timings.firstByte) || 0) : 0;
     const dl = isOk ? ((res.timings && res.timings.download) || 0) : 0;
     const bytes = isOk && res.rawBody ? Buffer.byteLength(res.rawBody) : 0;
@@ -297,15 +350,21 @@ function aggregateRegions(results) {
     nat.probes++;
     if (isOk) nat.ok++;
     else if (code === 429 || code === 403) nat.throttled++;
-    else nat.failed++;
+    else {
+      nat.failed++;
+      if (res.resolvedAddress) nat.failedResolved.push(String(res.resolvedAddress));
+    }
     if (isOk && fb > 0) nat.lats.push(fb);
     if (spd > 0) nat.speeds.push(spd);
     if (region) {
-      const g = buckets[region] || (buckets[region] = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], speeds: [] });
+      const g = buckets[region] || (buckets[region] = { probes: 0, ok: 0, throttled: 0, failed: 0, lats: [], speeds: [], failedResolved: [] });
       g.probes++;
       if (isOk) g.ok++;
       else if (code === 429 || code === 403) g.throttled++;
-      else g.failed++;
+      else {
+        g.failed++;
+        if (res.resolvedAddress) g.failedResolved.push(String(res.resolvedAddress));
+      }
       if (isOk && fb > 0) g.lats.push(fb);
       if (spd > 0) g.speeds.push(spd);
     }
@@ -323,6 +382,7 @@ function aggregateRegions(results) {
       latencyOk: g.probes ? g.ok / g.probes >= 0.8 : false,
       speedBps: speedBps,
       speedOk: speedBps > 0,
+      failedResolved: g.failedResolved || [],
     };
   };
   const regions = {};
@@ -330,6 +390,15 @@ function aggregateRegions(results) {
     if (buckets[r] && buckets[r].probes) regions[r] = summarize(buckets[r]);
   }
   return { national: summarize(nat), regions };
+}
+
+// A failed multi-vantage measurement is DNS pollution / blocked when probes
+// resolved to inconsistent addresses (classic GFW injection) or into Facebook
+// sinkhole ranges. Generic origin-down failures stay generic `failed`.
+function dnsPollution(agg) {
+  const addrs = Array.from(new Set(((agg && agg.failedResolved) || []).filter(Boolean)));
+  if (addrs.some(isFacebookIp)) return true;
+  return addrs.length >= 2;
 }
 
 function statusFrom(agg) {
@@ -524,72 +593,99 @@ function applyPrecheckFailed(m, p) {
   };
 }
 
-// Apply a completed Globalping measurement to a mirror's baseline.
-function applyMeasured(m, p, agg) {
-  const st = statusFrom(agg.national);
-  const regions = {};
-  for (const k of Object.keys(agg.regions)) regions[k] = roundRegion(agg.regions[k]);
-  // A partial / unhealthy baseline must say why (the console shows b.note).
-  let note;
-  if (st.status === "degraded") note = "部分探针不可用（成功率 " + Math.round(agg.national.reliability * 100) + "%）";
-  else if (st.status === "throttled") note = "镜像限流/拒绝（" + agg.national.throttled + "/" + agg.national.probes + " 探针）";
-  else if (st.status === "failed") note = "全网不可达（" + agg.national.failed + "/" + agg.national.probes + " 探针失败）";
-  else if (st.status === "unknown") note = "无探针可用";
-  const archiveKind = {
-    kind: "archive",
+// One Globalping kind aggregate -> a per-kind baseline result. `raw` and
+// `archive` are measured separately so a working archive route never hides a
+// broken/throttled raw route (and vice versa).
+function kindFromAgg(kind, agg) {
+  const nat = agg && agg.national;
+  if (!nat || !nat.probes) return null;
+  const st = statusFrom(nat);
+  const polluted = st.status === "failed" && dnsPollution(nat);
+  let note = "";
+  if (st.status === "degraded") note = "部分探针不可用（成功率 " + Math.round(nat.reliability * 100) + "%）";
+  else if (st.status === "throttled") note = "镜像限流/拒绝（" + nat.throttled + "/" + nat.probes + " 探针）";
+  else if (st.status === "failed") {
+    note = polluted
+      ? "DNS 污染/被阻断（多视点解析不一致，疑似 DNS 污染）"
+      : "多视点探测失败（" + nat.failed + "/" + nat.probes + " 探针失败）";
+  }
+  return {
+    kind,
     status: st.status,
     ok: st.ok,
-    reachable: st.status === "ok" || st.status === "degraded" || st.status === "throttled",
+    reachable: st.ok || st.status === "throttled",
     throttled: st.status === "throttled",
-    latencyMs: Math.round(agg.national.latencyMs * 100) / 100,
-    speedBps: Math.round(agg.national.speedBps * 100) / 100,
-    error: st.status === "failed" ? note : "",
-    errorKind: "",
+    latencyMs: Math.round(nat.latencyMs * 100) / 100,
+    speedBps: Math.round(nat.speedBps * 100) / 100,
+    error: st.status === "ok" ? "" : note,
+    errorKind: polluted ? "dns" : (st.status === "throttled" ? "throttled" : (st.status === "failed" ? "http" : "")),
     source: "globalping",
     verification: "multi",
+    probes: nat.probes,
+    reliability: Math.round(nat.reliability * 100) / 100,
   };
-  m.baseline = {
-    source: "globalping",
-    checkedAt: new Date().toISOString(),
-    status: st.status,
-    ok: st.ok,
-    // This baseline measured the ARCHIVE kind from multiple Globalping vantages
-    // (regions). It is multi-vantage evidence for `archive`, not for raw.
-    verification: "multi",
-    regionsKind: "archive",
-    kindResults: { archive: archiveKind },
-    latencyOk: agg.national.latencyOk,
-    latencyMs: Math.round(agg.national.latencyMs * 100) / 100,
-    latencyStatus: 200,
-    speedOk: agg.national.speedOk,
-    speedBps: Math.round(agg.national.speedBps * 100) / 100,
-    speedStatus: agg.national.speedOk ? 200 : 0,
-    probes: agg.national.probes,
-    reliability: Math.round(agg.national.reliability * 100) / 100,
-    precheckFails: 0,
-    note: note,
-    regions: regions,
-    globalping: {
+}
+
+// Apply completed Globalping measurements to a mirror's baseline. `agg` is the
+// archive measurement; `rawAgg` is the separate raw measurement (optional).
+// Previous multi-vantage kinds are preserved when a kind was not re-measured
+// this round; the overall verdict is derived from ALL kinds (like the monitor
+// overlay does), so raw and archive can disagree -> degraded + partial.
+function applyMeasured(m, p, agg, rawAgg) {
+  const prev = m.baseline || {};
+  const kinds = {};
+  if (prev.kindResults && typeof prev.kindResults === "object") {
+    for (const k of Object.keys(prev.kindResults)) {
+      const kr = prev.kindResults[k];
+      if (kr && kr.verification === "multi") kinds[k] = kr;
+    }
+  }
+  const archiveKind = agg ? kindFromAgg("archive", agg) : null;
+  if (archiveKind) kinds.archive = archiveKind;
+  const rawKind = rawAgg ? kindFromAgg("raw", rawAgg) : null;
+  if (rawKind) kinds.raw = rawKind;
+  if (!Object.keys(kinds).length) return;
+
+  const regions = {};
+  if (agg) for (const k of Object.keys(agg.regions)) regions[k] = roundRegion(agg.regions[k]);
+  else if (prev.regions && typeof prev.regions === "object") Object.assign(regions, prev.regions);
+
+  const base = overallFromKinds(kinds, { checkedAt: Date.now(), source: "globalping" }, prev);
+  base.source = "globalping";
+  base.verifiedKinds = Object.keys(kinds).filter((k) => kinds[k].verification === "multi");
+  if (agg) {
+    base.probes = agg.national.probes;
+    base.regions = regions;
+    base.regionsKind = "archive";
+    base.globalping = {
       probes: agg.national.probes,
       ok: agg.national.ok,
       throttled: agg.national.throttled,
       failed: agg.national.failed,
       reliability: Math.round(agg.national.reliability * 100) / 100,
-      regions: regions,
+      regions,
       precheck: p ? { reachable: p.reachable, status: p.status, ms: p.ms } : null,
-    },
-  };
-  // Death lifecycle. A Globalping "failed" (<50% probes responded) re-confirms
-  // death: extend the fail streak and cool down again. Any responding status
-  // (ok/degraded/throttled) is a recovery: clear the streak and cooldown.
-  if (st.status === "failed") {
-    m.baseline.failStreak = (m.baseline.failStreak || 0) + 1;
-    m.baseline.retestAfter = new Date(Date.now() + RETEST_COOLDOWN_MS).toISOString();
-  } else {
-    m.baseline.failStreak = 0;
-    delete m.baseline.retestAfter;
+    };
+  } else if (prev.globalping) {
+    base.probes = prev.probes;
+    base.regions = regions;
+    base.regionsKind = "archive";
+    base.globalping = prev.globalping;
   }
-  m.baseline.healthScore = healthScore(m.baseline);
+  base.latencyStatus = 200;
+  base.speedStatus = base.speedOk ? 200 : 0;
+  base.precheckFails = 0;
+  // Death lifecycle. A Globalping failed verdict re-confirms death: extend the
+  // fail streak and cool down again. Any responding status is a recovery.
+  if (base.status === "failed") {
+    base.failStreak = (prev.failStreak || 0) + 1;
+    base.retestAfter = new Date(Date.now() + RETEST_COOLDOWN_MS).toISOString();
+  } else {
+    base.failStreak = 0;
+    delete base.retestAfter;
+  }
+  base.healthScore = healthScore(base);
+  m.baseline = base;
 }
 
 // ---- queue / curl-gate -----------------------------------------------------
@@ -808,6 +904,12 @@ async function main() {
   };
   const limit = get("--limit", 0);
   const offset = get("--offset", 0);
+  // --only id1,id2 limits the measured queue to named mirrors (useful for a
+  // targeted re-measure). Non-selected mirrors are untouched and still ranked.
+  const onlyIdx = process.argv.indexOf("--only");
+  const onlyIds = onlyIdx >= 0 && process.argv[onlyIdx + 1]
+    ? new Set(process.argv[onlyIdx + 1].split(",").map((s) => s.trim()).filter(Boolean))
+    : null;
   const locations = buildLocations(intl);
 
   // ---- Stage 0: free rate-limit self-check (GET /v1/limits) ----
@@ -875,7 +977,7 @@ async function main() {
   // answered / recently-healthy / unverified double-dead), oldest baseline first
   // so every mirror takes a turn over successive rounds.
   const ordered = queueOrder(mirrors, preById, ghView);
-  const qualified = ordered.filter((m) => isQualified(m, preById.get(m.id), ghView));
+  const qualified = ordered.filter((m) => isQualified(m, preById.get(m.id), ghView) && (!onlyIds || onlyIds.has(m.id)));
   const toMeasure = limit > 0 ? qualified.slice(offset, offset + limit) : qualified.slice(offset);
   console.log("queue:", ordered.length, "| qualified:", qualified.length, "| deferred:", ordered.length - qualified.length,
     "| to measure:", toMeasure.length, "| locations:", locsDesc);
@@ -885,40 +987,58 @@ async function main() {
   let done = 0;
   let quotaExhausted = false;
 
+  async function measureUrl(url, locs, kind) {
+    const u = new URL(url);
+    const post = await postMeasurement({
+      type: "http",
+      target: u.host,
+      locations: locs,
+      measurementOptions: { request: { method: "GET", path: u.pathname } },
+    });
+    const d = await pollMeasurement(post.id);
+    return aggregateRegions(d.results, kind);
+  }
+
   const runOne = async (m) => {
     const url = probeUrl(m, infoFor(ARCHIVE_PROBE, ARCHIVE_KIND));
     if (!url) { results[m.id] = { skip: true }; done++; return; }
     try {
-      const u = new URL(url);
-      const post = await postMeasurement({
-        type: "http",
-        target: u.host,
-        locations: locations,
-        measurementOptions: { request: { method: "GET", path: u.pathname } },
-      });
-      const d = await pollMeasurement(post.id);
-      results[m.id] = { agg: aggregateRegions(d.results) };
-    } catch (e) {
-      if (/GLOBALPING_QUOTA/.test(e.message || "")) { quotaExhausted = true; results[m.id] = { err: e.message, quota: true }; }
-      else results[m.id] = { err: e.message };
-    }
-    done++;
-    const r = results[m.id];
-    if (r.agg) {
-      const st = statusFrom(r.agg.national);
-      const regs = Object.keys(r.agg.regions).map((k) => k + ":" + r.agg.regions[k].probes).join(" ");
+      const agg = await measureUrl(url, locations, ARCHIVE_KIND);
+      // Raw kind is measured separately (3 mainland cities) so a raw route
+      // that is blocked/403/5xx in China cannot hide behind a working archive.
+      let rawAgg = null, rawErr = "";
+      const rawUrl = probeUrl(m, infoFor(RAW_PROBE, RAW_KIND));
+      if (rawUrl) {
+        try { rawAgg = await measureUrl(rawUrl, RAW_LOCATIONS, RAW_KIND); }
+        catch (e) {
+          rawErr = e.message;
+          if (/GLOBALPING_QUOTA/.test(e.message || "")) quotaExhausted = true;
+        }
+      }
+      results[m.id] = { agg, rawAgg, rawErr };
+      const st = statusFrom(agg.national);
+      const regs = Object.keys(agg.regions).map((k) => k + ":" + agg.regions[k].probes).join(" ");
+      let rawDesc = rawUrl ? "skip" : "n/a";
+      if (rawAgg) {
+        const rst = statusFrom(rawAgg.national);
+        const rk = kindFromAgg("raw", rawAgg);
+        rawDesc = "probes=" + rawAgg.national.probes + " ok=" + rawAgg.national.ok + " -> " + rst.status + (rk && rk.errorKind ? "(" + rk.errorKind + ")" : "");
+      } else if (rawErr) rawDesc = "ERR " + rawErr.slice(0, 80);
       console.log("  [" + done + "/" + toMeasure.length + "] " + m.id +
-        " probes=" + r.agg.national.probes + " ok=" + r.agg.national.ok + " lat=" + Math.round(r.agg.national.latencyMs) + "ms -> " + st.status +
-        " | " + regs);
-      applyMeasured(m, preById.get(m.id), r.agg);
+        " archive probes=" + agg.national.probes + " ok=" + agg.national.ok + " lat=" + Math.round(agg.national.latencyMs) + "ms -> " + st.status +
+        " | raw " + rawDesc + " | " + regs);
+      applyMeasured(m, preById.get(m.id), agg, rawAgg);
       updated++;
       // Incremental persist: a run killed mid-way keeps everything so far.
       if (!dryRun) persist(data, mirrors);
-    } else if (r.quota) {
-      console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " QUOTA EXHAUSTED — stopping batch");
-    } else {
-      console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " " + (r.skip ? "skip" : "ERR " + r.err));
+      if (quotaExhausted) console.log("  [" + done + "/" + toMeasure.length + "] QUOTA EXHAUSTED during raw measurement — stopping batch");
+    } catch (e) {
+      if (/GLOBALPING_QUOTA/.test(e.message || "")) { quotaExhausted = true; results[m.id] = { err: e.message, quota: true }; }
+      else results[m.id] = { err: e.message };
+      if (results[m.id].quota) console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " QUOTA EXHAUSTED — stopping batch");
+      else console.log("  [" + done + "/" + toMeasure.length + "] " + m.id + " ERR " + e.message);
     }
+    done++;
   };
 
   let queue = toMeasure.slice();

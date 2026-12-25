@@ -27,6 +27,7 @@ function mirrorKey(m) {
     id: m.id, host: m.host, style: m.style, base: m.base || "", template: m.template || "",
     kinds: [...(m.kinds || [])].sort(), priority: m.priority,
     sources: [...(m.sources || [])].sort(), homepage: m.homepage || "",
+    offlineSince: m.offlineSince || null,
   });
 }
 
@@ -80,11 +81,14 @@ for (const id of actMap.keys()) {
 }
 
 // The Worker copy must embed exactly the same online mirrors.
-const expIds = new Set(expMap.keys());
 const actWorkerIds = new Set(actualWorker.MIRRORS.map((m) => m.id));
+const expWorkerIds = new Set(expectedWorker.MIRRORS.map((m) => m.id));
 eq("worker mirror count", actualWorker.MIRRORS.length, expectedWorker.MIRRORS.length);
-for (const id of expIds) {
+for (const id of expWorkerIds) {
   eq("worker has " + id, actWorkerIds.has(id), true);
+}
+for (const id of actWorkerIds) {
+  if (!expWorkerIds.has(id)) problems.push("unexpected worker mirror " + id);
 }
 eq("worker mirrorCount field", actualWorker.MIRROR_DATA.mirrorCount, actualWorker.MIRRORS.length);
 eq("worker generatedAt is UTC", /Z$/.test(actualWorker.GENERATED_AT), true);

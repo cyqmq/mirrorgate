@@ -1,9 +1,9 @@
 {
   "gh-proxy-org": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 254,
+    "latencyMs": 163,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -12,34 +12,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 254,
+        "latencyMs": 163,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08c3d7b3052-LHR"
+        "cfRay": "a6f7504cd8442516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 134,
+        "latencyMs": 125,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08dde373052-LHR"
+        "cfRay": "a6f73a5e2a58b7cb-FRA"
       }
     }
   },
   "gh-proxy": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 253,
+    "latencyMs": 163,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -48,34 +48,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 253,
+        "latencyMs": 163,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08c3d7c3052-LHR"
+        "cfRay": "a6f7504cd8472516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 350,
+        "latencyMs": 126,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08dde363052-LHR"
+        "cfRay": "a6f73a5e1a56b7cb-FRA"
       }
     }
   },
   "ghproxy-net": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 173,
+    "latencyMs": 511,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -84,34 +84,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 173,
+        "latencyMs": 511,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08c3d7d3052-LHR"
+        "cfRay": "a6f7504cd8452516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 974,
+        "latencyMs": 480,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08d5e0c3052-LHR"
+        "cfRay": "a6f73a5d79fab7cb-FRA"
       }
     }
   },
   "ghfast": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "failed",
-    "latencyMs": 20,
+    "latencyMs": 19,
     "speedBps": 0,
     "reliability": 0,
     "error": "HTTP 530",
@@ -123,13 +123,13 @@
         "ok": false,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 20,
+        "latencyMs": 19,
         "speedBps": 0,
         "status": 530,
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f6a08c3d7e3052-LHR"
+        "cfRay": "a6f7504cd8462516-SJC"
       },
       "archive": {
         "kind": "archive",
@@ -142,15 +142,15 @@
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f6a08c5d953052-LHR"
+        "cfRay": "a6f73a5cc987b7cb-FRA"
       }
     }
   },
   "moeyy": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "failed",
-    "latencyMs": 405,
+    "latencyMs": 410,
     "speedBps": 0,
     "reliability": 0,
     "error": "HTTP 530",
@@ -162,13 +162,13 @@
         "ok": false,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 405,
+        "latencyMs": 410,
         "speedBps": 0,
         "status": 530,
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f6a08c6d973052-LHR"
+        "cfRay": "a6f7504cf84b2516-SJC"
       },
       "archive": {
         "kind": "archive",
@@ -181,15 +181,15 @@
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f6a08eee973052-LHR"
+        "cfRay": "a6f73a5edabfb7cb-FRA"
       }
     }
   },
   "raw-gitmirror": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "failed",
-    "latencyMs": 322,
+    "latencyMs": 393,
     "speedBps": 0,
     "reliability": 0,
     "error": "HTTP 530",
@@ -201,21 +201,21 @@
         "ok": false,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 322,
+        "latencyMs": 393,
         "speedBps": 0,
         "status": 530,
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f6a08eae8b3052-LHR"
+        "cfRay": "a6f7504de8872516-SJC"
       }
     }
   },
   "hub-gitmirror": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "failed",
-    "latencyMs": 405,
+    "latencyMs": 409,
     "speedBps": 0,
     "reliability": 0,
     "error": "HTTP 530",
@@ -227,13 +227,13 @@
         "ok": false,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 405,
+        "latencyMs": 409,
         "speedBps": 0,
         "status": 530,
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f6a08eee983052-LHR"
+        "cfRay": "a6f7504de8882516-SJC"
       },
       "archive": {
         "kind": "archive",
@@ -246,15 +246,15 @@
         "error": "HTTP 530",
         "errorKind": "http",
         "server": "cloudflare",
-        "cfRay": "a6f68a940b689127-ORD"
+        "cfRay": "a6f741b039c2d1c7-KIX"
       }
     }
   },
   "hi-git-yylx-win": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 66,
+    "latencyMs": 242,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -263,34 +263,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 66,
+        "latencyMs": 242,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a08fff053052-LHR"
+        "cfRay": "a6f7504f88ef2516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 223,
+        "latencyMs": 492,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f68a933acd9127-ORD"
+        "cfRay": "a6f741b2bb96d1c7-KIX"
       }
     }
   },
   "hi-gh-monlor-com": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 45,
+    "latencyMs": 214,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -299,34 +299,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 45,
+        "latencyMs": 214,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0906f2c3052-LHR"
+        "cfRay": "a6f75050091a2516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 284,
+        "latencyMs": 707,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f68a941b7a9127-ORD"
+        "cfRay": "a6f741b0ea2ed1c7-KIX"
       }
     }
   },
   "hi-fastgit-cc": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 135,
+    "latencyMs": 31,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -335,13 +335,269 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 135,
+        "latencyMs": 31,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a090af3b3052-LHR"
+        "cfRay": "a6f75050492e2516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 9,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f741b15a78d1c7-KIX"
+      }
+    }
+  },
+  "hi-getgit-love8yun-eu-org": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "ok",
+    "latencyMs": 153,
+    "speedBps": 0,
+    "reliability": 1,
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 153,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f7505069322516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 261,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f741b2fbbfd1c7-KIX"
+      }
+    }
+  },
+  "hi-777-z321-cc-cd": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "ok",
+    "latencyMs": 138,
+    "speedBps": 0,
+    "reliability": 1,
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 138,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f75050893d2516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 412,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f741b57d73d1c7-KIX"
+      }
+    }
+  },
+  "hi-cdn-akaere-online": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "ok",
+    "latencyMs": 54,
+    "speedBps": 0,
+    "reliability": 1,
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 54,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f75051095a2516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 255,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f741b57d76d1c7-KIX"
+      }
+    }
+  },
+  "hi-gh-ddlc-top": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "throttled",
+    "latencyMs": 173,
+    "speedBps": 0,
+    "reliability": 0,
+    "error": "HTTP 429（被限流）",
+    "errorKind": "throttled",
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": false,
+        "reachable": true,
+        "throttled": true,
+        "latencyMs": 173,
+        "speedBps": 0,
+        "status": 429,
+        "error": "HTTP 429（被限流）",
+        "errorKind": "throttled",
+        "server": "cloudflare",
+        "cfRay": "a6f75051596f2516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": false,
+        "reachable": true,
+        "throttled": true,
+        "latencyMs": 2,
+        "speedBps": 0,
+        "status": 429,
+        "error": "HTTP 429（被限流）",
+        "errorKind": "throttled",
+        "server": "cloudflare",
+        "cfRay": "a6f741b80f09d1c7-KIX"
+      }
+    }
+  },
+  "hi-g-z321-cc-cd": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "ok",
+    "latencyMs": 48,
+    "speedBps": 0,
+    "reliability": 1,
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 48,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f7505169702516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 177,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f741b73e8dd1c7-KIX"
+      }
+    }
+  },
+  "hi-gh-idayer-com": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "throttled",
+    "latencyMs": 221,
+    "speedBps": 0,
+    "reliability": 0,
+    "error": "HTTP 429（被限流）",
+    "errorKind": "throttled",
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": false,
+        "reachable": true,
+        "throttled": true,
+        "latencyMs": 221,
+        "speedBps": 0,
+        "status": 429,
+        "error": "HTTP 429（被限流）",
+        "errorKind": "throttled",
+        "server": "cloudflare",
+        "cfRay": "a6f7505169712516-SJC"
+      },
+      "archive": {
+        "kind": "archive",
+        "ok": false,
+        "reachable": true,
+        "throttled": true,
+        "latencyMs": 3,
+        "speedBps": 0,
+        "status": 429,
+        "error": "HTTP 429（被限流）",
+        "errorKind": "throttled",
+        "server": "cloudflare",
+        "cfRay": "a6f74901af94e1eb-ORD"
+      }
+    }
+  },
+  "hi-api-gitproxy-dev": {
+    "source": "monitor",
+    "checkedAt": 1798196128740,
+    "status": "ok",
+    "latencyMs": 85,
+    "speedBps": 0,
+    "reliability": 1,
+    "kindResults": {
+      "raw": {
+        "kind": "raw",
+        "ok": true,
+        "reachable": true,
+        "throttled": false,
+        "latencyMs": 85,
+        "speedBps": 0,
+        "status": 200,
+        "error": "",
+        "errorKind": "",
+        "server": "cloudflare",
+        "cfRay": "a6f7505169722516-SJC"
       },
       "archive": {
         "kind": "archive",
@@ -354,269 +610,15 @@
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f68a945ba09127-ORD"
-      }
-    }
-  },
-  "hi-getgit-love8yun-eu-org": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 32,
-    "speedBps": 0,
-    "reliability": 1,
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 32,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a090bf3d3052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 345,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f691e9ac504449-LHR"
-      }
-    }
-  },
-  "hi-777-z321-cc-cd": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 151,
-    "speedBps": 0,
-    "reliability": 1,
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 151,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a090ef5f3052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 602,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f691e9dc674449-LHR"
-      }
-    }
-  },
-  "hi-cdn-akaere-online": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 23,
-    "speedBps": 0,
-    "reliability": 1,
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 23,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a0916f893052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 381,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f691ea0c754449-LHR"
-      }
-    }
-  },
-  "hi-gh-ddlc-top": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "throttled",
-    "latencyMs": 210,
-    "speedBps": 0,
-    "reliability": 0,
-    "error": "HTTP 429（被限流）",
-    "errorKind": "throttled",
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": false,
-        "reachable": true,
-        "throttled": true,
-        "latencyMs": 210,
-        "speedBps": 0,
-        "status": 429,
-        "error": "HTTP 429（被限流）",
-        "errorKind": "throttled",
-        "server": "cloudflare",
-        "cfRay": "a6f6a0918f943052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": false,
-        "reachable": true,
-        "throttled": true,
-        "latencyMs": 1,
-        "speedBps": 0,
-        "status": 429,
-        "error": "HTTP 429（被限流）",
-        "errorKind": "throttled",
-        "server": "cloudflare",
-        "cfRay": "a6f691ea4c8a4449-LHR"
-      }
-    }
-  },
-  "hi-g-z321-cc-cd": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 23,
-    "speedBps": 0,
-    "reliability": 1,
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 23,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a0919fa03052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 528,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f691ec3d3d4449-LHR"
-      }
-    }
-  },
-  "hi-gh-idayer-com": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 46,
-    "speedBps": 0,
-    "reliability": 1,
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 46,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a091bfb53052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 256,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f691edfdeb4449-LHR"
-      }
-    }
-  },
-  "hi-api-gitproxy-dev": {
-    "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 29,
-    "speedBps": 0,
-    "reliability": 1,
-    "kindResults": {
-      "raw": {
-        "kind": "raw",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 29,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a091dfd53052-LHR"
-      },
-      "archive": {
-        "kind": "archive",
-        "ok": true,
-        "reachable": true,
-        "throttled": false,
-        "latencyMs": 10,
-        "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f691ec9d664449-LHR"
+        "cfRay": "a6f749010f68e1eb-ORD"
       }
     }
   },
   "hi-gh-07150721-xyz": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 228,
+    "latencyMs": 235,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -625,34 +627,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 228,
+        "latencyMs": 235,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0920ff43052-LHR"
+        "cfRay": "a6f75051a98d2516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 418,
+        "latencyMs": 305,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f691ee2dfe4449-LHR"
+        "cfRay": "a6f74902cfd2e1eb-ORD"
       }
     }
   },
   "hi-cdn-gh-proxy-com": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 47,
+    "latencyMs": 35,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -661,34 +663,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 47,
+        "latencyMs": 35,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0920ff73052-LHR"
+        "cfRay": "a6f75051f9a12516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 420,
+        "latencyMs": 118,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f691ee0df74449-LHR"
+        "cfRay": "a6f74902afc9e1eb-ORD"
       }
     }
   },
   "hi-gh-noki-icu": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "degraded",
-    "latencyMs": 1173,
+    "latencyMs": 707,
     "speedBps": 0,
     "reliability": 0.5,
     "partial": true,
@@ -714,21 +716,21 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 1173,
+        "latencyMs": 707,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f691ef6e7f4449-LHR"
+        "cfRay": "a6f74904181ae1eb-ORD"
       }
     }
   },
   "hi-xsadwsd-kdns-fr": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 57,
+    "latencyMs": 236,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -737,34 +739,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 57,
+        "latencyMs": 236,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a092d8483052-LHR"
+        "cfRay": "a6f7505279bc2516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 498,
+        "latencyMs": 104,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f69945f86f006c-KIX"
+        "cfRay": "a6f749034ff2e1eb-ORD"
       }
     }
   },
   "hi-ghfile-geekertao-top": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 599,
+    "latencyMs": 435,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -773,34 +775,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 599,
+        "latencyMs": 435,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a09488e23052-LHR"
+        "cfRay": "a6f750542a162516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 1001,
+        "latencyMs": 303,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f699526f36006c-KIX"
+        "cfRay": "a6f749051842e1eb-ORD"
       }
     }
   },
   "hi-gh-sixyin-com": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 449,
+    "latencyMs": 608,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -809,34 +811,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 449,
+        "latencyMs": 608,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a09368793052-LHR"
+        "cfRay": "a6f7505329e52516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 1746,
+        "latencyMs": 1224,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6994e7d0a006c-KIX"
+        "cfRay": "a6f74905d854e1eb-ORD"
       }
     }
   },
   "hi-github-tbap-top": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 367,
+    "latencyMs": 314,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -845,34 +847,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 367,
+        "latencyMs": 314,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a093687c3052-LHR"
+        "cfRay": "a6f75053ea092516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 568,
+        "latencyMs": 232,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6994f5d74006c-KIX"
+        "cfRay": "a6f749066870e1eb-ORD"
       }
     }
   },
   "hi-gh-dpik-top": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 195,
+    "latencyMs": 74,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -881,34 +883,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 195,
+        "latencyMs": 74,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a095b94f3052-LHR"
+        "cfRay": "a6f750556a562516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 544,
+        "latencyMs": 276,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f699524f1d006c-KIX"
+        "cfRay": "a6f74908b8e0e1eb-ORD"
       }
     }
   },
   "hi-free-cn-eu-org": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "degraded",
-    "latencyMs": 932,
+    "latencyMs": 813,
     "speedBps": 0,
     "reliability": 0.5,
     "partial": true,
@@ -921,110 +923,109 @@
         "ok": false,
         "reachable": true,
         "throttled": true,
-        "latencyMs": 84,
+        "latencyMs": 493,
         "speedBps": 0,
         "status": 403,
         "error": "HTTP 403（被拒绝）",
         "errorKind": "throttled",
         "server": "cloudflare",
-        "cfRay": "a6f6a096397c3052-LHR"
+        "cfRay": "a6f75055da6d2516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 932,
+        "latencyMs": 813,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6995b4c47006c-KIX"
+        "cfRay": "a6f75058eae72516-SJC"
       }
     }
   },
   "hi-github-ednovas-xyz": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "ok",
-    "latencyMs": 1144,
+    "checkedAt": 1798196128740,
+    "status": "failed",
+    "latencyMs": 0,
     "speedBps": 0,
-    "reliability": 1,
+    "reliability": 0,
+    "error": "测速请求超时",
+    "errorKind": "timeout",
+    "note": "测速请求超时",
     "kindResults": {
       "raw": {
         "kind": "raw",
-        "ok": true,
-        "reachable": true,
+        "ok": false,
+        "reachable": false,
         "throttled": false,
-        "latencyMs": 1144,
+        "latencyMs": 0,
         "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6a096b9b13052-LHR"
+        "status": 0,
+        "error": "测速请求超时",
+        "errorKind": "timeout",
+        "server": "",
+        "cfRay": ""
       },
       "archive": {
         "kind": "archive",
-        "ok": true,
-        "reachable": true,
+        "ok": false,
+        "reachable": false,
         "throttled": false,
-        "latencyMs": 2240,
+        "latencyMs": 0,
         "speedBps": 0,
-        "status": 200,
-        "error": "",
-        "errorKind": "",
-        "server": "cloudflare",
-        "cfRay": "a6f6995d5da3006c-KIX"
+        "status": 0,
+        "error": "测速请求超时",
+        "errorKind": "timeout",
+        "server": "",
+        "cfRay": ""
       }
     }
   },
   "hi-git-669966-xyz": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
-    "status": "degraded",
-    "latencyMs": 2317,
+    "checkedAt": 1798196128740,
+    "status": "ok",
+    "latencyMs": 1997,
     "speedBps": 0,
-    "reliability": 0.5,
-    "partial": true,
-    "error": "部分可用（archive 不可用）",
-    "errorKind": "http",
-    "note": "部分可用（archive 不可用）",
+    "reliability": 1,
     "kindResults": {
       "raw": {
         "kind": "raw",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 2317,
+        "latencyMs": 1997,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a096e9c93052-LHR"
+        "cfRay": "a6f75056ea982516-SJC"
       },
       "archive": {
         "kind": "archive",
-        "ok": false,
+        "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 336,
+        "latencyMs": 892,
         "speedBps": 0,
-        "status": 502,
-        "error": "HTTP 502",
-        "errorKind": "http",
+        "status": 200,
+        "error": "",
+        "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6995cdd40006c-KIX"
+        "cfRay": "a6f750635d402516-SJC"
       }
     }
   },
   "hi-g-blfrp-cn": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 924,
+    "latencyMs": 494,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1033,34 +1034,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 924,
+        "latencyMs": 494,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a096e9ca3052-LHR"
+        "cfRay": "a6f7505dfc092516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 515,
+        "latencyMs": 2004,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6995c7d02006c-KIX"
+        "cfRay": "a6f750610cad2516-SJC"
       }
     }
   },
   "hi-ghproxy-felicity-land": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 224,
+    "latencyMs": 238,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1069,34 +1070,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 224,
+        "latencyMs": 238,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a09cab8c3052-LHR"
+        "cfRay": "a6f75068eea22516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 415,
+        "latencyMs": 290,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f69964197e006c-KIX"
+        "cfRay": "a6f7506a5f062516-SJC"
       }
     }
   },
   "hi-github-chenc-dev": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 1928,
+    "latencyMs": 1927,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1105,34 +1106,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 1928,
+        "latencyMs": 1927,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a51e963052-LHR"
+        "cfRay": "a6f7507509952516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 1567,
+        "latencyMs": 3154,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a9e8923052-LHR"
+        "cfRay": "a6f750855d512516-SJC"
       }
     }
   },
   "hi-github-cnxiaobai-com": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 753,
+    "latencyMs": 417,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1141,34 +1142,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 753,
+        "latencyMs": 417,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a09e0c043052-LHR"
+        "cfRay": "a6f7506d8fab2516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 4,
+        "latencyMs": 580,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a2cdb43052-LHR"
+        "cfRay": "a6f7507028582516-SJC"
       }
     }
   },
   "hi-gitproxy-127731-xyz": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 829,
+    "latencyMs": 750,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1177,34 +1178,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 829,
+        "latencyMs": 750,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a2cdb63052-LHR"
+        "cfRay": "a6f7506e2fd22516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 4,
+        "latencyMs": 984,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a7ffe03052-LHR"
+        "cfRay": "a6f75072d8f82516-SJC"
       }
     }
   },
   "hi-ghproxy-monkeyray-net": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 986,
+    "latencyMs": 725,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1213,34 +1214,34 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 986,
+        "latencyMs": 725,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a55eb03052-LHR"
+        "cfRay": "a6f75073c9342516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 9,
+        "latencyMs": 985,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0ab89463052-LHR"
+        "cfRay": "a6f750785a432516-SJC"
       }
     }
   },
   "hi-gh-nxnow-top": {
     "source": "monitor",
-    "checkedAt": 1798188929779,
+    "checkedAt": 1798196128740,
     "status": "ok",
-    "latencyMs": 337,
+    "latencyMs": 1219,
     "speedBps": 0,
     "reliability": 1,
     "kindResults": {
@@ -1249,26 +1250,26 @@
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 337,
+        "latencyMs": 1219,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0a7ffe13052-LHR"
+        "cfRay": "a6f75078fa582516-SJC"
       },
       "archive": {
         "kind": "archive",
         "ok": true,
         "reachable": true,
         "throttled": false,
-        "latencyMs": 6,
+        "latencyMs": 1354,
         "speedBps": 0,
         "status": 200,
         "error": "",
         "errorKind": "",
         "server": "cloudflare",
-        "cfRay": "a6f6a0aa18a53052-LHR"
+        "cfRay": "a6f750809c0b2516-SJC"
       }
     }
   }

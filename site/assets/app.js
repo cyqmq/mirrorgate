@@ -1154,6 +1154,42 @@
     return "";
   }
 
+  // Middle-truncate long text for display only: both the scheme/host head
+  // and the file tail stay visible, while the copy button always copies the
+  // full original command.
+  function middleTruncate(text, max) {
+    const s = String(text || "");
+    if (s.length <= max) return s;
+    const head = Math.max(1, Math.ceil((max - 1) * 0.55));
+    const tail = Math.max(1, max - 1 - head);
+    return s.slice(0, head) + "…" + s.slice(s.length - tail);
+  }
+
+  function cmdShortLine(line) {
+    const urls = String(line || "").match(/https?:\/\/[^\s"']+/g);
+    if (urls && urls.length) {
+      // Short form shows the target URL middle-truncated; the tool name is the
+      // row label and the full command (flags + filename) expands on click.
+      return middleTruncate(urls[urls.length - 1], 34);
+    }
+    return middleTruncate(String(line || "").trim(), 40);
+  }
+
+  function cmdRowHtml(line, idx) {
+    const first = (String(line || "").trim().split(/\s+/)[0] || "cmd");
+    const shortLine = cmdShortLine(line);
+    const needsExpand = shortLine !== String(line || "").trim();
+    return '<div class="cmd-row">' +
+      '<span class="cmd-label">' + esc(first) + "</span>" +
+      '<button type="button" class="cmd-code" data-action="toggle-cmd" aria-expanded="false" title="点击展开完整命令">' +
+        '<span class="cmd-short">' + esc(shortLine) + "</span>" +
+        '<span class="cmd-full" hidden>' + esc(line) + "</span>" +
+        '<span class="cmd-expand-hint" aria-hidden="true">展开</span>' +
+      "</button>" +
+      '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="cmd" data-cmd-index="' + idx + '" title="复制完整命令"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
+    "</div>";
+  }
+
   function renderReco() {
     const area = $("reco-area");
     const info = state.info;
@@ -1224,28 +1260,26 @@
     const fullLocal = source.full;
     const localText = local
       ? localSummary(local) + " · 测于 " + core.formatRelative(local.at, now)
-      : "尚未在本机测速（点「测速并打开最快的」或顶部「一键测速」）；当前展示站点基线";
+      : "尚未本机测速";
     let reasonText;
     if (localActive) {
       if (fullLocal && local) {
-        reasonText = "已在本机实测全部 " + source.local + "/" + source.total + " 个候选，该镜像按当前策略综合得分最高。" + localSummary(local) + "。";
+        reasonText = "本机已测全部 " + source.local + "/" + source.total + " 个候选，综合得分最高。";
       } else if (local) {
-        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选，其余沿用站点基线；该镜像已在本机实测。" + localSummary(local) + "，尚未与全部候选在你的网络下对比。";
+        reasonText = "本机已测 " + source.local + "/" + source.total + " 个候选，该镜像已实测，其余按站点基线。";
       } else {
-        reasonText = "当前为本机实测与站点基线的混合排序：已测 " + source.local + "/" + source.total + " 个候选，其余沿用站点基线；该推荐镜像尚未在你的网络下实测。";
+        reasonText = "本机已测 " + source.local + "/" + source.total + " 个候选，该镜像尚未本机实测。";
       }
     } else {
-      reasonText = "按站点基线参考值排序，尚未实测你的网络；点「测速并打开最快的」会先实测再跳转，或顶部「一键测速」只更新目录。";
+      reasonText = "按站点基线排序，尚未本机实测。";
     }
-    if (rec.health === "ok") {
-      if (rec.baseline && rec.baseline.verification === "single") {
-        reasonText += "该镜像当前仅为单点预检通过（待 Globalping 多视点验证）。";
-      }
-    } else {
-      reasonText += "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
+    if (rec.health === "ok" && rec.baseline && rec.baseline.verification === "single") {
+      reasonText += "仅为单点预检，待多视点验证。";
+    } else if (rec.health !== "ok") {
+      reasonText += "当前" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
     }
     if (state.recoCursor > 0) {
-      reasonText = "已手动切换到第 " + (state.recoCursor + 1) + " 条可用候选（排序第 " + rec.rank + "），并非默认推荐；仍可按「换一条线路」继续切换。" + reasonText;
+      reasonText = "手动切换到第 " + (state.recoCursor + 1) + " 条可用候选（排序第 " + rec.rank + "）。" + reasonText;
     }
     const changed = state.recoChanged && state.recoChanged.toId === rec.mirror.id ? state.recoChanged : null;
 
@@ -1271,6 +1305,17 @@
       : "静态 go.html 预览：由浏览器读取同一份镜像数据后跳转，仅用于预览，不是服务端 302。";
 
     const cmdText = core.commandFor(info, rec.url);
+    const cmdLines = cmdText ? cmdText.split("\n").filter(function (l) { return l.trim(); }) : [];
+    let cmdHtml = "";
+    if (cmdLines.length) {
+      const moreLines = cmdLines.slice(1);
+      cmdHtml = cmdRowHtml(cmdLines[0], 0) +
+        (moreLines.length
+          ? '<details class="cmd-more"><summary>更多命令（' + moreLines.length + '）</summary><div class="cmd-more-body">' +
+            moreLines.map(function (line, i) { return cmdRowHtml(line, i + 1); }).join("") +
+            "</div></details>"
+          : "");
+    }
 
     // Decision-first CTA: until a full local measurement exists, the primary
     // action runs the fixed-sample probe and then opens the best mirror (the
@@ -1339,11 +1384,7 @@
         "</div>" +
         switchRow +
         (changed ? '<div class="reco-change">' + esc(changed.text) + "</div>" : "") +
-        (cmdText ? '<div class="reco-cmd">' +
-          '<span class="cmd-label">命令</span>' +
-          '<code>' + esc(cmdText) + "</code>" +
-          '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="cmd" title="复制命令"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
-        "</div>" : "") +
+        (cmdHtml ? '<div class="reco-cmd">' + cmdHtml + "</div>" : "") +
         '<div class="golink-row" title="' + esc(goHint) + '">' +
           '<span class="golink-label">分享链接</span>' +
           '<span class="golink-code">' + esc(goAuto.href) + "</span>" +
@@ -1615,8 +1656,9 @@
     }
     const trustProbe = $("trust-probe");
     if (trustProbe && poolCount > 0) {
-      trustProbe.textContent = "一键测速只在你点击后触发，用仓库固定样本实测全部可用镜像（当前 " + poolCount +
-        " 个，每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "；浏览器开启省流模式或报告 2G/3G 时跳过速度采样，流量更少）";
+      trustProbe.textContent = "一键测速只在你点击后触发，用仓库固定样本实测全部可用镜像";
+      trustProbe.title = "每个镜像最多约 256 KB 速度样本（当前 " + poolCount + " 个，合计最多" + probeBudgetText(poolCount) +
+        "）；浏览器省流模式或报告 2G/3G 时跳过速度采样，流量更少。结果长期保存在当前浏览器，仅当该镜像站点基线更新时替换。";
     }
     if (progress) {
       if (state.probing) {
@@ -1637,9 +1679,9 @@
     } else if (state.data && state.info && !state.info.directOnly && state.ranking) {
       const info = rankSourceInfo();
       if (info.active) {
-        statusEl.textContent = "本机实测已生效（" + info.local + "/" + info.total + " 个候选）：结果已写入镜像目录并保存在当前浏览器。";
+        statusEl.textContent = "本机实测已生效（" + info.local + "/" + info.total + " 个候选）";
       } else {
-        statusEl.textContent = "尚未一键测速；当前排序按站点基线。点「一键测速」用你当前的网络实测全部候选并更新镜像目录。";
+        statusEl.textContent = "尚未测速 · 当前按站点基线";
       }
     } else if (state.data) {
       const now = Date.now();
@@ -1648,12 +1690,11 @@
         if (core.localProbe(state.probes, m.id, now)) localCount += 1;
       }
       if (!poolCount) {
-        statusEl.textContent = "没有可探测的可用镜像（镜像目录为空或尚未声明固定样本路由）。";
+        statusEl.textContent = "没有可探测的可用镜像";
       } else if (localCount > 0) {
-        statusEl.textContent = "本机已有 " + localCount + "/" + poolCount + " 个可用镜像的实测结果并展示在镜像目录中；粘贴 GitHub 链接后按本机实测排序。";
+        statusEl.textContent = "本机已有 " + localCount + "/" + poolCount + " 个镜像的实测结果";
       } else {
-        statusEl.textContent = "尚未一键测速：粘贴 GitHub 链接后默认按站点基线排序。点「一键测速」会实测目录里全部 " + poolCount +
-          " 个可用镜像的固定样本（与你要下载的文件无关），测完按本机实测重排并更新镜像目录。";
+        statusEl.textContent = "尚未测速 · 当前按站点基线";
       }
     } else {
       statusEl.textContent = "";
@@ -2002,6 +2043,42 @@
     return p ? core.localHealth(p, baseStatus) : baseStatus;
   }
 
+  // Count visible directory results per status filter. Options whose count is
+  // zero are hidden (except 全部状态 / 当前可用): a filter that can only ever
+  // show an empty list is dead UI. If the currently selected option disappears
+  // (e.g. after probing changed a mirror's local status), fall back to all.
+  function syncDirStatusOptions(mirrors, now) {
+    const sel = $("dir-status");
+    if (!sel) return;
+    const counts = { all: mirrors.length, usable: 0, ok: 0, degraded: 0, unverified: 0, throttled: 0, blocked: 0, failed: 0, unknown: 0 };
+    for (const m of mirrors) {
+      if (m.offlineSince) continue;
+      const s = directoryStatusOf(m, now);
+      if (s === "ok") counts.ok += 1;
+      else if (s === "degraded") counts.degraded += 1;
+      else if (s === "unverified") counts.unverified += 1;
+      else if (s === "throttled") counts.throttled += 1;
+      else if (s === "failed") counts.failed += 1;
+      else counts.unknown += 1;
+      if (s === "ok" || s === "degraded") counts.usable += 1;
+      if (s === "failed") {
+        const bb = m.baseline || {};
+        if (isBlockedBaselineError(bb.errorKind, bb.error)) counts.blocked += 1;
+      }
+    }
+    const always = { all: true, usable: true };
+    for (const opt of Array.prototype.slice.call(sel.options)) {
+      const v = opt.value;
+      const hide = !always[v] && !(counts[v] > 0);
+      opt.hidden = hide;
+      opt.disabled = hide;
+    }
+    const current = sel.options[sel.selectedIndex];
+    if (!current || current.hidden || current.disabled) {
+      sel.value = "all";
+    }
+  }
+
   function directorySortStatus(s) {
     switch (s) {
       case "ok": return 0;
@@ -2093,6 +2170,7 @@
         ? (localCount >= mirrors.length ? "：全部为本机实测。" : "：本机实测优先，其余为站点基线。")
         : "，当前均为站点基线。") + "</span>";
 
+    syncDirStatusOptions(mirrors, now);
     const q = $("dir-search").value.trim().toLowerCase();
     const status = $("dir-status").value;
     const source = $("dir-source").value;
@@ -2408,6 +2486,18 @@
     rerankAndRender();
   }
 
+  function toggleCmd(t) {
+    const expanded = t.getAttribute("aria-expanded") === "true";
+    const next = !expanded;
+    t.setAttribute("aria-expanded", next ? "true" : "false");
+    const shortEl = t.querySelector(".cmd-short");
+    const fullEl = t.querySelector(".cmd-full");
+    const hint = t.querySelector(".cmd-expand-hint");
+    if (shortEl) shortEl.hidden = next;
+    if (fullEl) fullEl.hidden = !next;
+    if (hint) hint.textContent = next ? "收起" : "展开";
+  }
+
   function toggleDirKinds(t) {
     const expanded = t.getAttribute("aria-expanded") === "true";
     t.setAttribute("aria-expanded", expanded ? "false" : "true");
@@ -2421,10 +2511,19 @@
     const action = t.dataset.action;
     if (action === "dir-kinds") {
       toggleDirKinds(t);
+    } else if (action === "toggle-cmd") {
+      toggleCmd(t);
     } else if (action === "copy-reco") {
       const kind = t.dataset.kind;
       const labels = { url: "已复制镜像链接。", cmd: "已复制命令。", go: "已复制分享链接。", direct: "已复制 GitHub 链接。" };
-      copyText(recoCopyText(kind), labels[kind]);
+      let text = recoCopyText(kind);
+      if (kind === "cmd" && t.dataset.cmdIndex !== undefined && state.info) {
+        const rec = currentReco() || (state.ranking && state.ranking.recommended);
+        const lines = rec ? core.commandFor(state.info, rec.url).split("\n") : [];
+        const picked = lines[parseInt(t.dataset.cmdIndex, 10) || 0];
+        if (picked) text = picked;
+      }
+      copyText(text, labels[kind]);
     } else if (action === "copy-cand") {
       const id = t.dataset.id;
       const item = state.ranking && state.ranking.items.find(function (x) { return x.mirror.id === id; });

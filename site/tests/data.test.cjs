@@ -283,12 +283,30 @@ test("site console: local results are persistent and labeled as local, not basel
   // measured locally; both branches must exist in the actions builder.
   assert.ok(app.includes("fullLocal") && app.includes("打开推荐镜像"));
   assert.ok(app.includes("smartTitle") && app.includes("测速并打开最快的"));
-  // Mobile: hide the baseline banner, keep the command on one scrollable line,
-  // and keep secondary CTA buttons visibly bordered.
+  // Mobile: hide the baseline banner, keep the command area compact (curl by
+  // default, wget/aria2c behind 更多命令) with a middle-truncated URL that
+  // expands to wrap instead of forcing horizontal scroll, and keep secondary
+  // CTA buttons visibly bordered.
   assert.match(css, /#rank-source\s*\{\s*display:\s*none;/);
-  assert.match(css, /\.reco-cmd code\s*\{[^}]*white-space:\s*nowrap;[^}]*word-break:\s*normal;/s);
   assert.match(css, /\.reco-actions \.btn:not\(\.btn-primary\)\s*\{[^}]*background:\s*var\(--bg-elev\);/s);
   assert.ok(css.includes(".reco-score-label") && css.includes(".reco-rank"));
+  assert.match(css, /\.btn\s*\{[^}]*min-height:\s*44px;/s, "primary/secondary buttons need a 44px touch target");
+  assert.match(css, /\.cmd-code \.cmd-short\s*\{[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/s);
+  assert.match(css, /\.cmd-code \.cmd-full\s*\{[^}]*white-space:\s*pre-wrap;[^}]*overflow-wrap:\s*anywhere;/s);
+  assert.equal(/\.reco-cmd code\s*\{[^}]*white-space:\s*nowrap;/.test(css), false, "command area must not force a nowrap horizontal scrollbar");
+  assert.ok(app.includes("更多命令") && app.includes('<details class="cmd-more">'), "wget/aria2c must be folded into 更多命令");
+  assert.ok(app.includes("middleTruncate") && app.includes("cmdShortLine"), "command URL must be middle-truncated");
+  assert.ok(app.includes('data-action="toggle-cmd"') && app.includes("toggleCmd") && app.includes("data-cmd-index"), "expanded command and per-command copy must exist");
+  // Dead directory filters: options with zero matching rows are hidden and a
+  // selected option that disappears falls back to all instead of a blank list.
+  assert.ok(app.includes("syncDirStatusOptions") && app.includes("counts.blocked"), "directory status filters must be data-driven");
+  assert.ok(html.includes("尚未测速 · 当前按站点基线"), "probe status should be a single action hint");
+  // First-screen copy is concise; the fixed-sample/256KB/cache explanation
+  // lives in title/tooltip and the FAQ instead of the hero lead.
+  const lead = (html.match(/<p class="lead">([\s\S]*?)<\/p>/) || [])[1] || "";
+  assert.ok(lead.includes("MirrorGate 只做路由") && lead.length < 120, "hero lead must stay 1-2 short sentences");
+  assert.equal(lead.includes("与你要下载的文件无关"), false);
+  assert.ok(html.includes("约 256 KB") && html.includes("固定样本"), "mechanism details must remain in tooltip/FAQ");
   // Probe honesty guards: single-point precheck is never painted as verified
   // multi-vantage green; raw vs archive partial results and DNS/blocked
   // verdicts have their own labels; completed runs upload only with consent.

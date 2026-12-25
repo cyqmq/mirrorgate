@@ -78,6 +78,7 @@ jobs:
             -no-lifecycle \
             -hiwiki-file "$GITHUB_WORKSPACE/site/data/hiwiki-fallback.json" \
             -monitor-baseline "$GITHUB_WORKSPACE/site/data/baseline.monitor.json" \
+            -offline-file "$GITHUB_WORKSPACE/site/data/offline-overrides.json" \
             -out "$RUNNER_TEMP/sitegen/mirrors.json" \
             -worker-out "$RUNNER_TEMP/sitegen/mirrors.generated.js")
           node scripts/check-sitegen.mjs \
