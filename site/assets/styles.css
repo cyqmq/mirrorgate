@@ -1745,6 +1745,40 @@ details[open] > .deploy-toggle .deploy-chevron,
   white-space: nowrap;
 }
 
+.kind-chip.is-ok {
+  border-color: var(--ok-line, #b7dfd2);
+  background: var(--ok-soft);
+  color: var(--ok-ink);
+}
+
+.kind-chip.is-bad {
+  border-color: var(--warn-strong, #b98a1e);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.kind-chip.is-unknown {
+  border-style: dashed;
+  background: var(--bg-soft);
+  color: var(--muted);
+}
+
+.kind-chip .kind-dot {
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.kind-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
 .kind-more {
   display: inline-flex;
   align-items: center;

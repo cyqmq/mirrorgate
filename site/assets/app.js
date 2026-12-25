@@ -1391,6 +1391,7 @@
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-meta">' +
+          '<div class="meta-item"><span class="meta-label" title="该镜像声明支持的链接类型，及当前实测可用性：raw 与 release/archive 分开判定（monitor 分测）；仓库/网页、Git、Gist 尚无监测站实测，标为未验证，且不会为这类链接推荐镜像">能用什么</span><span class="meta-val kind-list">' + kindCapability(m) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="本机实测 = 你的浏览器用仓库固定样本实测，非站点基线；长期缓存在当前浏览器，仅当该镜像站点基线更新时由新基线替换">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
@@ -2037,6 +2038,33 @@
 
   /* ---------- Directory ---------- */
 
+  // Per-kind availability chips: a mirror declares what its template supports
+  // (m.kinds) and the monitor measures raw + release/archive separately. For
+  // download kinds use the measured bucket (release/codeload -> archive);
+  // web/git/gist have no monitor measurement yet, so they are shown as
+  // 未验证 and (see core.rankCandidates) never recommended for those links.
+  function kindCapability(m) {
+    const b = m.baseline || null;
+    const kr = b && b.kindResults ? b.kindResults : null;
+    return (m.kinds || []).map(function (k) {
+      let key = k;
+      if (key === "release" || key === "codeload") key = "archive";
+      const r = kr && kr[key] ? kr[key] : null;
+      let s = r ? (r.status || (r.ok ? "ok" : r.throttled ? "throttled" : "failed")) : "unverified";
+      if (r && r.status === "unknown") s = "unverified";
+      const label = core.KIND_LABELS[k] || k;
+      const cls = s === "ok" || s === "degraded" ? "is-ok" : (s === "failed" || s === "throttled" ? "is-bad" : "is-unknown");
+      const stateText = s === "ok" || s === "degraded" ? "可用"
+        : s === "failed" ? "不可用"
+        : s === "throttled" ? "限流" : "未验证";
+      const why = s === "unverified"
+        ? "；尚无该类型的监测站实测证据（下载类按 raw/archive 桶判定，仓库/网页、Git、Gist 尚未分测）"
+        : "";
+      return '<span class="kind-chip ' + cls + '" title="' + esc(label + "：" + stateText + why) + '">' +
+        esc(label) + '<i class="kind-dot" aria-hidden="true"></i></span>';
+    }).join("");
+  }
+
   function directoryStatusOf(m, now) {
     const baseStatus = m.baseline && m.baseline.status ? m.baseline.status : "unknown";
     const p = core.localProbe(state.probes, m.id, now);
@@ -2288,14 +2316,11 @@
         ? '<span class="cand-host">' + esc(m.host) + "</span>"
         : "";
       const net = [m.network, m.region].filter(Boolean).join(" · ");
-      const kindLabels = (m.kinds || []).map(function (k) { return core.KIND_LABELS[k] || k; });
-      const kindCount = kindLabels.length;
+      const capChips = kindCapability(m);
       let kindBadge = "";
-      if (kindCount > 0) {
-        const shown = kindLabels.slice(0, 2).map(function (l) { return '<span class="kind-chip">' + esc(l) + "</span>"; }).join("");
-        const more = kindCount > 2 ? '<span class="kind-more">+' + (kindCount - 2) + "</span>" : "";
-        const full = kindCount > 2 ? '<span class="kind-full" hidden>' + esc(kindLabels.join(" / ")) + "</span>" : "";
-        kindBadge = '<span class="dir-kinds" tabindex="0" role="button" aria-expanded="false" data-action="dir-kinds" aria-label="支持类型：' + esc(kindLabels.join(" / ")) + '">' + shown + more + full + "</span>";
+      if (capChips) {
+        const allLabels = (m.kinds || []).map(function (k) { return core.KIND_LABELS[k] || k; }).join(" / ");
+        kindBadge = '<span class="dir-kinds" tabindex="0" role="button" aria-expanded="false" data-action="dir-kinds" aria-label="支持类型：' + esc(allLabels) + '">' + capChips + "</span>";
       }
       const rb = regionBaseline(b);
       const baseLat = rb && rb.latencyOk && rb.latencyMs > 0 ? core.formatLatency(rb.latencyMs) : (b && b.latencyMs > 0 ? core.formatLatency(b.latencyMs) : "—");

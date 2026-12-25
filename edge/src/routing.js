@@ -478,6 +478,14 @@ function isUsableMirror(m, info) {
     const ks = m.kindStatus[bucket];
     if (ks && ks !== "ok" && ks !== "degraded" && ks !== "unknown" && ks !== "unprobed") return false;
   }
+  // Repository/gist/git pages are not file downloads: without an explicit
+  // per-kind verdict (kindStatus.web/git/gist) the mirror may only proxy the
+  // release/archive/raw buckets, so a page link must not be 302'd to it (e.g.
+  // gh.monlor.com serves archives/raw 200 but a repo page 404).
+  if (info && (info.kind === "web" || info.kind === "git" || info.kind === "gist")) {
+    const ks = m.kindStatus && m.kindStatus[info.kind];
+    if (ks !== "ok" && ks !== "degraded" && ks !== "unknown" && ks !== "unprobed") return false;
+  }
   return !m.status || m.status === "ok" || m.status === "degraded" || m.status === "unknown" || m.status === "unprobed";
 }
 

@@ -348,6 +348,41 @@ test("rank: offline mirrors and unsupported kinds are skipped", () => {
   assert.equal(none.usableCount, 0);
 });
 
+test("rank: web/git/gist pages without a per-kind measurement are not recommended (no 404 proxy)", () => {
+  const page = infoOf("https://github.com/cloudflare/workers-rs");
+  // A mirror that proxies release/archive/raw (both monitor buckets ok) but
+  // has no web measurement must not be recommended for a repo page: serving
+  // a 404 is worse than falling back to GitHub direct.
+  const monlorLike = mirror("monlor", {
+    kinds: ["release", "archive", "raw", "web"],
+    baseline: {
+      status: "ok", latencyOk: true, latencyMs: 100, speedOk: true, speedBps: 2e6, reliability: 1,
+      kindResults: {
+        raw: { status: "ok", ok: true },
+        archive: { status: "ok", ok: true },
+      },
+    },
+  });
+  const r = core.rankCandidates(baseInput({ mirrors: [monlorLike], info: page }));
+  assert.equal(r.recommended, null);
+  assert.equal(r.usableCount, 0);
+  assert.equal(r.items[0].usable, false);
+  assert.equal(r.items[0].fallbackUsable, false);
+  assert.equal(r.items[0].health, "unverified");
+
+  // With an explicit web measurement the same mirror becomes usable.
+  const measured = core.rankCandidates(baseInput({
+    mirrors: [Object.assign({}, monlorLike, {
+      baseline: Object.assign({}, monlorLike.baseline, {
+        kindResults: Object.assign({}, monlorLike.baseline.kindResults, { web: { status: "ok", ok: true } }),
+      }),
+    })],
+    info: page,
+  }));
+  assert.equal(measured.recommended.mirror.id, "monlor");
+  assert.equal(measured.items[0].usable, true);
+});
+
 test("rank: one-click probe mode gates local overrides; local probes persist without time expiry", () => {
   const now = 1_700_000_000_000;
   const a = mirror("a", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 60, speedOk: true, speedBps: 8e6, reliability: 1 } });
