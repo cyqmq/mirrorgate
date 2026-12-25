@@ -8,7 +8,7 @@ export const MIRROR_DATA = {
   "catalogUpdatedAt": "2026-12-23",
   "generatedBy": "mirrorgate-sitegen + globalping",
   "defaultDirect": "https://github.com",
-  "mirrorCount": 39,
+  "mirrorCount": 38,
   "mirrors": [
     {
       "id": "gh-proxy",
@@ -1087,83 +1087,6 @@ export const MIRROR_DATA = {
           "speedBps": 802512.78,
           "speedOk": true,
           "score": 0.3046
-        }
-      }
-    },
-    {
-      "id": "hi-gh-acmsz-top",
-      "name": "gh.acmsz.top",
-      "host": "gh.acmsz.top",
-      "style": "url",
-      "base": "https://gh.acmsz.top/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 34,
-      "score": 0.2657,
-      "latencyMs": 230,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "全国": {
-          "latencyMs": 230,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.2657
         }
       }
     },

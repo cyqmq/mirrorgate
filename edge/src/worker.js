@@ -10,9 +10,12 @@
  * targets. Ranking is baked in at build time by cmd/sitegen.
  */
 
-import { MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
+import { MIRRORS as ALL_MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
 import { parseGoRequest, parseGitHubURL, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
 import { regionForCf } from "./regions.js";
+
+// Offline mirrors never participate in routing, precheck or ranking.
+const MIRRORS = ALL_MIRRORS.filter((m) => !m.offlineSince);
 
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
