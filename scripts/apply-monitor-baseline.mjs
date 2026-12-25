@@ -99,6 +99,13 @@ function isAvailable(status) {
   return status === "ok" || status === "degraded";
 }
 
+// Keep only real browser-CORS evidence (yes/origin/no). "unknown" is treated as
+// no evidence so a baseline without CORS data emits no cors field, keeping the
+// published shape stable until the monitor has measured it.
+function corsValue(c) {
+  return c === "yes" || c === "origin" || c === "no" ? c : "";
+}
+
 function normKind(kind, r, defaults) {
   if (!r) return null;
   // Live monitor kindResults store the HTTP status code in `status`; merged
@@ -119,6 +126,7 @@ function normKind(kind, r, defaults) {
     speedBps: Number(r.speedBps) || 0,
     error: r.error || "",
     errorKind: r.errorKind || "",
+    cors: corsValue(r.cors),
     source: r.source || defaults.source,
     verification: r.verification || defaults.verification,
   };
@@ -276,13 +284,20 @@ export function mergeKind(prevK, monK, entry) {
 }
 
 const KIND_ORDER = ["raw", "release", "archive", "web", "git", "gist", "codeload"];
+// Soft kinds (repository/git/gist pages) are measured for per-kind routing but
+// never drag the mirror's overall download status down.
+const SOFT_KINDS = new Set(["web", "git", "gist"]);
 
 export function overallFromKinds(kindResults, entry, prev) {
-  const kinds = Object.keys(kindResults).sort((a, b) => {
+  const allKinds = Object.keys(kindResults).sort((a, b) => {
     const ia = KIND_ORDER.indexOf(a), ib = KIND_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
   });
-  const vals = kinds.map((k) => kindResults[k]);
+  // Soft kinds (web/git/gist pages) are a bonus: they participate in per-kind
+  // routing (kindStatus) but never drag the mirror's download status down.
+  const kinds = allKinds.filter((k) => !SOFT_KINDS.has(k));
+  const effective = kinds.length ? kinds : allKinds;
+  const vals = effective.map((k) => kindResults[k]);
   const available = vals.filter((v) => v.ok);
   const allAvailable = vals.length > 0 && available.length === vals.length;
   const anyAvailable = available.length > 0;
@@ -330,6 +345,15 @@ export function overallFromKinds(kindResults, entry, prev) {
   // top-level source is globalping even though the overlay's entry source is
   // the monitor (the monitor observation is kept only inside kind.monitor).
   const allGlobalping = vals.length > 0 && vals.every((v) => v.source === "globalping");
+  // Best browser-CORS signal across measured kinds (yes > origin > no). No
+  // evidence ("unknown") emits no cors field so the shape stays stable.
+  let cors = "";
+  for (const k of allKinds) {
+    const c = corsValue(kindResults[k] && kindResults[k].cors);
+    if (c === "yes") { cors = "yes"; break; }
+    if (c === "origin" && cors !== "yes") cors = "origin";
+    else if (c === "no" && cors === "") cors = "no";
+  }
   const b = {
     source: allGlobalping ? "globalping" : (entry.source || "monitor"),
     ok: status === "ok",
@@ -337,6 +361,7 @@ export function overallFromKinds(kindResults, entry, prev) {
     verification: allMulti ? "multi" : "single",
     verifiedKinds: kinds.filter((k) => kindResults[k].verification === "multi"),
     kindResults,
+    cors,
     latencyOk: isAvailable(status) && latencyMs > 0,
     latencyMs,
     reliability: status === "ok" ? 1 : (status === "degraded" ? 0.5 : 0),

@@ -155,3 +155,24 @@ test("monitor overlay: legacy monitor cache entry is treated as raw single-point
   assert.deepEqual(Object.keys(gp), ["archive"]);
   assert.equal(gp.archive.verification, "multi");
 });
+
+test("monitor overlay: soft web failure never degrades downloads; cors propagates", async () => {
+  const { monitorBaseline } = await overlay();
+  const entry = {
+    source: "monitor", status: "ok", checkedAt: 1798187000000,
+    kindResults: {
+      raw: { kind: "raw", status: "ok", ok: true, reachable: true, throttled: false, latencyMs: 90, speedBps: 0, cors: "yes" },
+      archive: { kind: "archive", status: "ok", ok: true, reachable: true, throttled: false, latencyMs: 80, speedBps: 0, cors: "yes" },
+      web: { kind: "web", status: "failed", ok: false, reachable: true, throttled: false, latencyMs: 0, speedBps: 0, status: 404, error: "HTTP 404", cors: "yes" },
+    },
+  };
+  const b = monitorBaseline(entry, null);
+  // Downloads (raw+archive) fine: a web 404 must not degrade the overall status.
+  assert.equal(b.status, "ok");
+  assert.equal(b.ok, true);
+  assert.equal(b.partial, undefined, "soft web failure must not mark partial");
+  assert.equal(b.kindResults.web.status, "failed", "web verdict stays recorded per-kind");
+  assert.equal(b.kindResults.web.ok, false);
+  assert.equal(b.cors, "yes", "top-level cors should come from kinds");
+  assert.equal(b.kindResults.raw.cors, "yes");
+});

@@ -52,7 +52,7 @@ jobs:
           # Pin the engine so the per-kind/region worker shape asserted by
           # check-sitegen is stable even when a new engine commit lands on main
           # at the same moment this push runs (cross-repo checkout race).
-          ref: 7f728e9a2b99d2b3bac5a583e1952b8fb547b979
+          ref: 358af269f1bf1d5fa91f39a5296729e30fd7785d
           path: mirrorgate-go
 
       - name: Set up Go
