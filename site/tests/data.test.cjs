@@ -156,6 +156,19 @@ test("site data: every mirror is well-formed and safe to route through", () => {
       if (b.source === "hiwiki") {
         assert.ok(m.sources.includes("hiwiki"), m.id + " hiwiki baseline needs hiwiki source");
       }
+      if (b.verification !== undefined) {
+        assert.ok(b.verification === "single" || b.verification === "multi", m.id + " bad baseline.verification");
+      }
+      if (b.kindResults !== undefined) {
+        assert.ok(b.kindResults && typeof b.kindResults === "object", m.id + " kindResults must be an object");
+        for (const kind of Object.keys(b.kindResults)) {
+          const kr = b.kindResults[kind];
+          assert.ok(kr && typeof kr === "object", m.id + " kindResults." + kind);
+          assert.ok(typeof kr.ok === "boolean", m.id + " kindResults." + kind + ".ok must be boolean");
+          assert.ok(VALID_STATUS.has(kr.status), m.id + " kindResults." + kind + ".status " + kr.status);
+        }
+      }
+      if (b.partial) assert.equal(b.status, "degraded", m.id + " partial baseline must be degraded");
     }
   }
 });
@@ -276,6 +289,14 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.match(css, /\.reco-cmd code\s*\{[^}]*white-space:\s*nowrap;[^}]*word-break:\s*normal;/s);
   assert.match(css, /\.reco-actions \.btn:not\(\.btn-primary\)\s*\{[^}]*background:\s*var\(--bg-elev\);/s);
   assert.ok(css.includes(".reco-score-label") && css.includes(".reco-rank"));
+  // Probe honesty guards: single-point precheck is never painted as verified
+  // multi-vantage green; raw vs archive partial results and DNS/blocked
+  // verdicts have their own labels; completed runs upload only with consent.
+  assert.ok(app.includes("单点预检·待验证") && app.includes("单点预检通过"));
+  assert.ok(app.includes("部分可用（") && app.includes("DNS 污染/被阻断"));
+  assert.ok(app.includes("baselineKindResult") && app.includes("kindResults"));
+  assert.ok(app.includes("uploadProbeReports(runIds)"), "completed probe runs must attempt the consent-gated upload");
+  assert.ok(html.includes("单点预检") && html.includes("多视点验证") && html.includes("部分可用（raw 不可用）"));
   assert.equal(css.includes("word-break: break-all"), false, "command must not break URLs mid-scheme");
   // The mobile menu a11y state, clear entry and traffic budget remain covered.
   // Asset URLs are versioned so a revalidated HTML page cannot keep running

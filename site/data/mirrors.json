@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-25T02:40:18.034Z",
+  "generatedAt": "2026-12-25T08:56:34.619Z",
   "generator": "mirrorgate-sitegen",
   "catalogVersion": 2,
   "catalogUpdatedAt": "2026-12-23",
@@ -58,10 +58,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 415.3529411764706,
+            "speedBps": 2179212.4494117647,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 134,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 254,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 166,
+        "latencyMs": 254,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -130,6 +174,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 17,
           "ok": 17,
@@ -208,7 +253,8 @@
             "reachable": true,
             "status": 200,
             "ms": 345
-          }
+          },
+          "kind": "archive"
         }
       }
     },
@@ -242,10 +288,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 699.0588235294117,
+            "speedBps": 7482548.371176471,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 350,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 253,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 166,
+        "latencyMs": 253,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -314,6 +404,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 17,
           "ok": 17,
@@ -392,7 +483,8 @@
             "reachable": true,
             "status": 200,
             "ms": 101
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -435,10 +527,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1036.4375,
+            "speedBps": 4931382.926666667,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 974,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 173,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 519,
+        "latencyMs": 173,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 1,
@@ -507,6 +643,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 16,
           "ok": 16,
@@ -585,7 +722,8 @@
             "reachable": true,
             "status": 200,
             "ms": 1084
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -625,11 +763,47 @@
         "source": "monitor",
         "ok": false,
         "status": "failed",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 20,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 0,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": false,
-        "latencyMs": 36,
+        "latencyMs": 20,
         "reliability": 0,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "error": "HTTP 530",
+        "errorKind": "http",
+        "note": "HTTP 530",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {},
+        "regionsKind": "archive",
         "globalping": {
           "probes": 0,
           "ok": 0,
@@ -637,7 +811,8 @@
           "failed": 1,
           "reliability": 0,
           "regions": {},
-          "precheck": null
+          "precheck": null,
+          "kind": "archive"
         }
       }
     },
@@ -669,11 +844,47 @@
         "source": "monitor",
         "ok": false,
         "status": "failed",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 405,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 0,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": false,
-        "latencyMs": 385,
+        "latencyMs": 405,
         "reliability": 0,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "error": "HTTP 530",
+        "errorKind": "http",
+        "note": "HTTP 530",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {},
+        "regionsKind": "archive",
         "globalping": {
           "probes": 0,
           "ok": 0,
@@ -681,7 +892,8 @@
           "failed": 1,
           "reliability": 0,
           "regions": {},
-          "precheck": null
+          "precheck": null,
+          "kind": "archive"
         }
       }
     },
@@ -707,10 +919,31 @@
         "source": "monitor",
         "ok": false,
         "status": "failed",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 322,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": false,
-        "latencyMs": 264,
+        "latencyMs": 322,
         "reliability": 0,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "error": "HTTP 530",
+        "errorKind": "http",
+        "note": "HTTP 530",
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       }
     },
     {
@@ -740,11 +973,47 @@
         "source": "monitor",
         "ok": false,
         "status": "failed",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 405,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1,
+            "speedBps": 0,
+            "error": "HTTP 530",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": false,
-        "latencyMs": 300,
+        "latencyMs": 405,
         "reliability": 0,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "error": "HTTP 530",
+        "errorKind": "http",
+        "note": "HTTP 530",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {},
+        "regionsKind": "archive",
         "globalping": {
           "probes": 0,
           "ok": 0,
@@ -752,7 +1021,8 @@
           "failed": 1,
           "reliability": 0,
           "regions": {},
-          "precheck": null
+          "precheck": null,
+          "kind": "archive"
         }
       }
     },
@@ -781,10 +1051,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 66,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 223,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 150,
+        "latencyMs": 66,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "git.yylx.win",
@@ -821,10 +1123,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 45,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 284,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 127,
+        "latencyMs": 45,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.monlor.com",
@@ -861,10 +1195,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 421.57142857142856,
+            "speedBps": 2614661.742857143,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 12,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 135,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 54,
+        "latencyMs": 135,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 1,
@@ -922,6 +1300,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 14,
           "ok": 14,
@@ -989,7 +1368,8 @@
             "reachable": true,
             "status": 200,
             "ms": 401
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -1025,10 +1405,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 432.3,
+            "speedBps": 3149367.482,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 345,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 32,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 48,
+        "latencyMs": 32,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1097,6 +1521,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 20,
           "ok": 20,
@@ -1175,7 +1600,8 @@
             "reachable": true,
             "status": 200,
             "ms": 870
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -1212,10 +1638,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 448.2,
+            "speedBps": 625145.906,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 602,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 151,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 52,
+        "latencyMs": 151,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 1,
@@ -1273,6 +1743,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 15,
           "ok": 15,
@@ -1340,7 +1811,8 @@
             "reachable": true,
             "status": 200,
             "ms": 3678
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -1378,10 +1850,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 564.7058823529412,
+            "speedBps": 3264481.788235294,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 381,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 23,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 40,
+        "latencyMs": 23,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1450,6 +1966,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 17,
           "ok": 17,
@@ -1528,7 +2045,8 @@
             "reachable": true,
             "status": 200,
             "ms": 585
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -1555,8 +2073,6 @@
         "web"
       ],
       "priority": 34,
-      "offlineSince": 1798176000000,
-      "offlineSince": 1798176000000,
       "offlineSince": 1798176000000,
       "sources": [
         "hiwiki"
@@ -1833,12 +2349,47 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": true,
-        "status": "ok",
-        "latencyOk": true,
-        "latencyMs": 195,
-        "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "ok": false,
+        "status": "throttled",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "throttled",
+            "ok": false,
+            "reachable": true,
+            "throttled": true,
+            "latencyMs": 210,
+            "speedBps": 0,
+            "error": "HTTP 429（被限流）",
+            "errorKind": "throttled",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "throttled",
+            "ok": false,
+            "reachable": true,
+            "throttled": true,
+            "latencyMs": 1,
+            "speedBps": 0,
+            "error": "HTTP 429（被限流）",
+            "errorKind": "throttled",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
+        "latencyOk": false,
+        "latencyMs": 210,
+        "reliability": 0,
+        "error": "HTTP 429（被限流）",
+        "errorKind": "throttled",
+        "note": "HTTP 429（被限流）",
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.ddlc.top",
@@ -1875,10 +2426,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 23,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 528,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 26,
+        "latencyMs": 23,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "g.z321.cc.cd",
@@ -1915,10 +2498,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 46,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 256,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 194,
+        "latencyMs": 46,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.idayer.com",
@@ -1954,10 +2569,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 327.6875,
+            "speedBps": 2520453.6062499997,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 10,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 29,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 106,
+        "latencyMs": 29,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 1,
@@ -2026,6 +2685,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 16,
           "ok": 16,
@@ -2104,7 +2764,8 @@
             "reachable": true,
             "status": 200,
             "ms": 3903
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -2142,10 +2803,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 449.2105263157895,
+            "speedBps": 6325900.617368421,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 418,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 228,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 246,
+        "latencyMs": 228,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2214,6 +2919,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 19,
           "ok": 19,
@@ -2292,7 +2998,8 @@
             "reachable": true,
             "status": 200,
             "ms": 2033
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -2328,12 +3035,60 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "degraded",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "failed",
+            "ok": false,
+            "reachable": false,
+            "throttled": false,
+            "latencyMs": 112,
+            "speedBps": 0,
+            "error": "多视点探测失败",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 420,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 47,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 221,
-        "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "latencyMs": 47,
+        "reliability": 0.5,
+        "partial": true,
+        "error": "多视点探测失败",
+        "errorKind": "partial",
+        "note": "部分可用（archive 不可用）",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2402,6 +3157,7 @@
             "speedOk": false
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 17,
           "ok": 0,
@@ -2480,7 +3236,8 @@
             "reachable": true,
             "status": 302,
             "ms": 3772
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -2516,12 +3273,48 @@
       "network": "Google Cloud",
       "baseline": {
         "source": "monitor",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "degraded",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "failed",
+            "ok": false,
+            "reachable": false,
+            "throttled": false,
+            "latencyMs": 0,
+            "speedBps": 0,
+            "error": "测速请求超时",
+            "errorKind": "timeout",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1173,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 340,
-        "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "latencyMs": 1173,
+        "reliability": 0.5,
+        "partial": true,
+        "error": "测速请求超时",
+        "errorKind": "timeout",
+        "note": "部分可用（raw 不可用）",
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.noki.icu",
@@ -2558,10 +3351,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 57,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 498,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 53,
+        "latencyMs": 57,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "xsadwsd.kdns.fr",
@@ -2598,10 +3423,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 599,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1001,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 267,
+        "latencyMs": 599,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "ghfile.geekertao.top",
@@ -2638,10 +3495,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 449,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1746,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 256,
+        "latencyMs": 449,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.sixyin.com",
@@ -2678,10 +3567,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 367,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 568,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 316,
+        "latencyMs": 367,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "github.tbap.top",
@@ -2718,10 +3639,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 195,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 544,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 376,
+        "latencyMs": 195,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.dpik.top",
@@ -2757,11 +3710,61 @@
       "baseline": {
         "source": "monitor",
         "ok": false,
-        "status": "throttled",
-        "latencyOk": false,
-        "latencyMs": 356,
-        "reliability": 0,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "status": "degraded",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 682.9411764705883,
+            "speedBps": 2753262.454117647,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 932,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "throttled",
+            "ok": false,
+            "reachable": true,
+            "throttled": true,
+            "latencyMs": 84,
+            "speedBps": 0,
+            "error": "HTTP 403（被拒绝）",
+            "errorKind": "throttled",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
+        "latencyOk": true,
+        "latencyMs": 682.9411764705883,
+        "reliability": 0.5,
+        "partial": true,
+        "speedOk": true,
+        "speedBps": 2753262.454117647,
+        "error": "HTTP 403（被拒绝）",
+        "errorKind": "throttled",
+        "note": "部分可用（raw 不可用）",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2830,6 +3833,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 17,
           "ok": 17,
@@ -2908,7 +3912,8 @@
             "reachable": true,
             "status": 200,
             "ms": 1695
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -2987,10 +3992,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1144,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 2240,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 50,
+        "latencyMs": 1144,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "github.ednovas.xyz",
@@ -3025,12 +4062,48 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "degraded",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 2317,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "failed",
+            "ok": false,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 336,
+            "speedBps": 0,
+            "error": "HTTP 502",
+            "errorKind": "http",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 721,
-        "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "latencyMs": 2317,
+        "reliability": 0.5,
+        "partial": true,
+        "error": "HTTP 502",
+        "errorKind": "http",
+        "note": "部分可用（archive 不可用）",
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "git.669966.xyz",
@@ -3066,10 +4139,54 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [
+          "archive"
+        ],
+        "kindResults": {
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 443.75,
+            "speedBps": 16622727.272727273,
+            "error": "",
+            "errorKind": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 515,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-25T08:55:29.779Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 924,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 577,
+        "latencyMs": 924,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z",
+        "checkedAt": "2026-12-25T08:55:29.779Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -3138,6 +4255,7 @@
             "speedOk": true
           }
         },
+        "regionsKind": "archive",
         "globalping": {
           "probes": 20,
           "ok": 17,
@@ -3216,7 +4334,8 @@
             "reachable": true,
             "status": 200,
             "ms": 1282
-          }
+          },
+          "kind": "archive"
         }
       },
       "hiwiki": {
@@ -3253,10 +4372,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 224,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 415,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 256,
+        "latencyMs": 224,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "ghproxy.felicity.land",
@@ -3293,10 +4444,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1928,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 1567,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 951,
+        "latencyMs": 1928,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "github.chenc.dev",
@@ -3331,10 +4514,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 753,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 4,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 376,
+        "latencyMs": 753,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "github.cnxiaobai.com",
@@ -3370,10 +4585,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 829,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 4,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 655,
+        "latencyMs": 829,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gitproxy.127731.xyz",
@@ -3409,10 +4656,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 986,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 9,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 238,
+        "latencyMs": 986,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "ghproxy.monkeyray.net",
@@ -3446,10 +4725,42 @@
         "source": "monitor",
         "ok": true,
         "status": "ok",
+        "verification": "single",
+        "verifiedKinds": [],
+        "kindResults": {
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 337,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          },
+          "archive": {
+            "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 6,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-25T08:55:29.779Z"
+          }
+        },
         "latencyOk": true,
-        "latencyMs": 615,
+        "latencyMs": 337,
         "reliability": 1,
-        "checkedAt": "2026-12-25T02:35:29.005Z"
+        "checkedAt": "2026-12-25T08:55:29.779Z"
       },
       "hiwiki": {
         "key": "gh.nxnow.top",

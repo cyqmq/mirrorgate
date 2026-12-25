@@ -712,3 +712,55 @@ test("formatting helpers", () => {
   assert.equal(core.isGitHubHost("WWW.GitHub.com."), true);
   assert.equal(core.isGitHubHost("evilgithub.com"), false);
 });
+
+test("rank: per-kind baseline verdicts (raw failed, archive ok) are respected per URL kind", () => {
+  const chenc = mirror("chenc", {
+    priority: 100,
+    baseline: {
+      status: "degraded",
+      partial: true,
+      verification: "single",
+      reliability: 0.5,
+      latencyOk: true,
+      latencyMs: 200,
+      speedOk: true,
+      speedBps: 5e6,
+      kindResults: {
+        raw: { kind: "raw", status: "failed", ok: false, latencyMs: 0, errorKind: "http", verification: "single" },
+        archive: { kind: "archive", status: "ok", ok: true, latencyMs: 200, speedBps: 5e6, verification: "multi" },
+      },
+    },
+  });
+  const clean = mirror("clean", {
+    priority: 50,
+    baseline: {
+      status: "ok", verification: "multi", reliability: 1,
+      latencyOk: true, latencyMs: 400, speedOk: true, speedBps: 3e6,
+      kindResults: {
+        raw: { kind: "raw", status: "ok", ok: true, latencyMs: 400, verification: "multi" },
+        archive: { kind: "archive", status: "ok", ok: true, latencyMs: 300, speedBps: 3e6, verification: "multi" },
+      },
+    },
+  });
+  const rawRank = core.rankCandidates(baseInput({
+    mirrors: [chenc, clean],
+    info: infoOf("https://github.com/o/r/raw/main/README.md"),
+  }));
+  assert.equal(rawRank.items[0].mirror.id, "clean", "raw must not route to a mirror whose raw kind failed");
+  assert.equal(rawRank.items[1].usable, false);
+
+  const archiveRank = core.rankCandidates(baseInput({
+    mirrors: [chenc, clean],
+    info: infoOf("https://github.com/o/r/archive/refs/tags/v1.zip"),
+  }));
+  assert.equal(archiveRank.items[0].mirror.id, "chenc", "archive kind is usable for chenc");
+  assert.equal(archiveRank.items[0].usable, true);
+  assert.equal(archiveRank.items[0].kind, "archive");
+
+  const releaseRank = core.rankCandidates(baseInput({
+    mirrors: [chenc, clean],
+    info: infoOf("https://github.com/o/r/releases/download/v1/app.zip"),
+  }));
+  assert.equal(releaseRank.items[0].mirror.id, "chenc", "release uses the archive bucket");
+  assert.equal(releaseRank.items[0].usable, true);
+});

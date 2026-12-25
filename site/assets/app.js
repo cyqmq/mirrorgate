@@ -777,6 +777,99 @@
     return '<span class="pill ' + cls + '">' + esc(label) + "</span>";
   }
 
+  // ---- baseline verdict honesty (single-point vs multi-vantage, kind split) ----
+  // The console must never paint a single-point precheck "ok" the same green as
+  // a multi-vantage Globalping ok, and must show per-kind partial results
+  // (e.g. chenc/free.cn: downloads/archives work, raw does not) and DNS/blocked
+  // verdicts explicitly.
+  function baselineUsableStatus(s) {
+    return s === "ok" || s === "degraded";
+  }
+
+  function baselineKindLabel(k) {
+    return core.KIND_LABELS[k] || k;
+  }
+
+  function partialKindsOf(b) {
+    const kr = b && b.kindResults;
+    if (!kr) return { okKinds: [], badKinds: [] };
+    const okKinds = [], badKinds = [];
+    for (const k of Object.keys(kr)) {
+      const r = kr[k] || {};
+      if (r.ok || baselineUsableStatus(r.status)) okKinds.push(k);
+      else badKinds.push(k);
+    }
+    return { okKinds, badKinds };
+  }
+
+  function partialLabel(b) {
+    const p = partialKindsOf(b);
+    if (!p.badKinds.length) return "部分可用";
+    return "部分可用（" + p.badKinds.join("、") + " 不可用）";
+  }
+
+  function isBlockedBaselineError(errKind, errText) {
+    return errKind === "dns" || errKind === "blocked" || /DNS 污染|被阻断/.test(String(errText || ""));
+  }
+
+  function singlePendingPill(title) {
+    return '<span class="pill pill-warn" title="' + esc(title || "Cloudflare 单点预检通过，尚未经 Globalping 多视点验证；不代表多视点确认可用") + '">单点预检·待验证</span>';
+  }
+
+  function baselineKindResult(b, kind) {
+    if (!b || !b.kindResults || !kind) return null;
+    let bucket = kind;
+    if (bucket === "release" || bucket === "codeload") bucket = "archive";
+    return b.kindResults[bucket] || null;
+  }
+
+  // kind: optional URL kind for candidate rows (uses that kind's own result).
+  // hasLocal: local browser probe supersedes the baseline verdict.
+  function baselinePillHtml(status, b, kind, hasLocal) {
+    if (hasLocal || !b) return pillHtml(status);
+    const kr = baselineKindResult(b, kind);
+    if (kr) {
+      const ek = kr.errorKind || "";
+      if (isBlockedBaselineError(ek, kr.error)) {
+        return '<span class="pill pill-bad" title="' + esc((kind || "") + "：" + (kr.error || "DNS 污染/被阻断")) + '">DNS 污染/被阻断</span>';
+      }
+      if (kr.ok || baselineUsableStatus(kr.status)) {
+        const multi = kr.verification === "multi" || (kr.verification !== "single" && b.verification === "multi");
+        if (kr.status === "ok") {
+          return multi ? pillHtml("ok") : singlePendingPill(kind + " 单点预检通过，尚未经 Globalping 多视点验证");
+        }
+        return '<span class="pill pill-warn" title="' + esc(kind + " 基线降级：" + (kr.error || "部分探针不可用")) + '">' + esc(core.STATUS_LABELS[kr.status] || kr.status || "降级") + "</span>";
+      }
+      if (kr.throttled || kr.status === "throttled") {
+        return '<span class="pill pill-warn" title="' + esc(kind + "：" + (kr.error || "HTTP 429/403 限流")) + '">限流</span>';
+      }
+      return '<span class="pill pill-bad" title="' + esc(kind + "：" + (kr.error || "该类型不可用")) + '">不可用</span>';
+    }
+    // Overall baseline (directory rows / legacy baselines without kind data).
+    if (isBlockedBaselineError(b.errorKind, b.error)) {
+      return '<span class="pill pill-bad" title="' + esc(b.error || "DNS 污染/被阻断") + '">DNS 污染/被阻断</span>';
+    }
+    const partial = b.partial || (status === "degraded" && partialKindsOf(b).badKinds.length > 0);
+    if (partial) {
+      return '<span class="pill pill-warn" title="' + esc((b.note || partialLabel(b)) + "；raw 与 release/archive 分开判定") + '">' + esc(partialLabel(b)) + "</span>";
+    }
+    if (status === "ok" && b.verification === "single") {
+      return singlePendingPill("该镜像当前仅为 Cloudflare 单点预检通过（单点结论），尚未经 Globalping 多视点验证");
+    }
+    return pillHtml(status);
+  }
+
+  function baselineVerificationBadge(b) {
+    if (!b) return "";
+    if (b.verification === "multi") {
+      return '<span class="badge badge-ok" title="该 kind 已由 Globalping 多视点（全球探针，含中国大陆）验证">多视点验证</span>';
+    }
+    if (b.verification === "single") {
+      return '<span class="badge badge-unmeasured" title="仅 Cloudflare 单点预检（5 分钟一次），尚未经 Globalping 多视点验证">单点预检·待验证</span>';
+    }
+    return "";
+  }
+
   // The per-region baseline metrics for the visitor's region (or the national
   // aggregate when the visitor's region is unknown / has no probes).
   function regionBaseline(b) {
@@ -808,7 +901,32 @@
 
   function baselineSummary(b) {
     if (!b) return "尚未完成基线探测";
-    const parts = [core.STATUS_LABELS[b.status] || b.status || "未探测"];
+    const parts = [];
+    if (isBlockedBaselineError(b.errorKind, b.error)) {
+      parts.push("DNS 污染/被阻断" + (b.error ? "：" + b.error : ""));
+    } else if (b.partial) {
+      parts.push(partialLabel(b));
+    } else {
+      parts.push(core.STATUS_LABELS[b.status] || b.status || "未探测");
+    }
+    if (b.verification === "single") {
+      parts.push("单点预检（待多视点验证）");
+    } else if (b.verification === "multi") {
+      parts.push("多视点验证");
+    }
+    // Per-kind verdicts: raw and release/archive are measured separately.
+    if (b.kindResults && typeof b.kindResults === "object") {
+      const ks = Object.keys(b.kindResults);
+      for (const k of ks) {
+        const r = b.kindResults[k] || {};
+        let s;
+        if (r.ok || baselineUsableStatus(r.status)) s = r.status === "degraded" ? "降级可用" : "可用";
+        else if (isBlockedBaselineError(r.errorKind, r.error)) s = "DNS 污染/被阻断";
+        else if (r.throttled || r.status === "throttled") s = "限流";
+        else s = "不可用";
+        parts.push(k + " " + s);
+      }
+    }
     const rb = regionBaseline(b);
     // Prefer the visitor's region metrics (measured by Globalping probes in
     // that region) over the national ones.
@@ -836,8 +954,9 @@
         parts.push("冷却已过，等待复测");
       }
     }
-    if (b.source === "globalping") parts.push("Globalping 探针" + (b.probes ? " · " + b.probes + " 点" : ""));
+    if (b.source === "globalping") parts.push("Globalping 探针" + (b.probes ? " · " + b.probes + " 点" : "") + (b.regionsKind === "archive" || b.regions ? "（archive）" : ""));
     if (b.source === "hiwiki") parts.push("hiwiki 快照");
+    if (b.error && b.status === "failed" && !isBlockedBaselineError(b.errorKind, b.error)) parts.push(b.error);
     if (b.checkAt || b.checkedAt) parts.push(core.formatRelative(b.checkedAt));
     return parts.join(" · ");
   }
@@ -846,7 +965,8 @@
   // must never claim "Globalping" before the data really is Globalping, so the
   // phrase is keyed off the real source in the data (see applyBaselineLabeling).
   function baselineSourcePhrase(src) {
-    if (src === "globalping") return "Globalping 全球探针（含中国大陆）从多视点测的参考值，不是你现在的网络；以本机实测为准";
+    if (src === "globalping") return "Globalping 全球探针（含中国大陆）从多视点测的 archive 下载参考值，不是你现在的网络；以本机实测为准";
+    if (src === "monitor") return "Cloudflare 单点预检（5 分钟一次，raw 与 archive 分开探测，待 Globalping 多视点验证），不是你现在的网络；以本机实测为准";
     if (src === "hiwiki") return "hiwiki 快照参考值，不是你现在的网络；以本机实测为准";
     if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") return "构建主机（作者/CI 网络）单视点测的参考值，不是你现在的网络；以本机实测为准";
     return "基线参考值（来源未标注），以本机实测为准";
@@ -866,7 +986,7 @@
 
   function applyBaselineLabeling() {
     if (!state.data || !Array.isArray(state.data.mirrors)) return;
-    let gp = 0, bh = 0, hw = 0, other = 0, total = 0;
+    let gp = 0, bh = 0, hw = 0, mon = 0, other = 0, total = 0;
     for (const m of state.data.mirrors) {
       if (m.offlineSince) continue;
       total++;
@@ -876,11 +996,12 @@
       if (src === "globalping") gp++;
       else if (src === "hiwiki") hw++;
       else if (src === "mirrorgate-probe" || src === "probe" || src === "buildhost") bh++;
+      else if (src === "monitor") mon++;
       else other++;
     }
     // Mirrors that have no usable baseline (failed/throttled/unknown/legacy-dead)
     // are NOT a measurement source — call them out separately, never "混合测得".
-    const dead = total - gp - bh - hw - other;
+    const dead = total - gp - bh - hw - mon - other;
     const keepRule = "本机测速结果长期保存在当前浏览器，不会按时间过期；当某个镜像的站点基线更新时，只用新基线替换该镜像的旧本机结果，其他镜像的本机结果保留。";
     const regionPrefix = state.region && gp > 0 ? "（当前地区：" + state.region + "）" : "";
     // Directory subtitle: exactly two sentences; cache / replacement policy
@@ -890,19 +1011,23 @@
     if (!total || other >= total) {
       legend = "站点基线来源未标注，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线是参考值（来源未标注），可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-    } else if (gp > 0 && bh === 0 && hw === 0 && dead === 0) {
-      legend = "站点基线来自 Globalping 全球探针（含中国大陆）的定期多视点测速，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
-      faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-    } else if (bh > 0 && gp === 0 && hw === 0 && dead === 0) {
+    } else if (gp > 0 && bh === 0 && hw === 0 && mon === 0 && dead === 0) {
+      legend = "站点基线来自 Globalping 全球探针（含中国大陆）的定期多视点测速（archive 下载），仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
+      faq = "基线是 Globalping 探针（含中国大陆）定期多视点测的快照（archive 下载），可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+    } else if (mon > 0 && gp === 0 && bh === 0 && hw === 0 && other === 0) {
+      legend = "站点基线来自 Cloudflare 单点预检（5 分钟一次，raw 与 archive 分开判定），单点结论待 Globalping 多视点验证，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
+      faq = "基线是 Cloudflare 单点预检的快照（单点视点，非多视点验证），raw 与 release/archive 分别记 ok/fail；可能已经过期。本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
+    } else if (bh > 0 && gp === 0 && hw === 0 && mon === 0 && other === 0 && dead === 0) {
       legend = "站点基线来自构建主机（作者/CI 网络）的单视点测速，仅作参考；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线是构建时单视点探测的快照，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
-    } else if (gp === 0 && bh === 0 && hw === 0 && other === 0) {
+    } else if (gp === 0 && bh === 0 && hw === 0 && mon === 0 && other === 0) {
       // No usable baseline from any recognized source.
       legend = "站点基线暂无有效测量（" + dead + " 个镜像均失败/未测）；有本机实测时优先展示本机结果（非站点基线）。";
       faq = "基线无有效测量，可能已经过期；本机一键测速结果只保存在当前浏览器里，仅代表你当前网络下的一次采样。" + keepRule;
     } else {
       const parts = [];
-      if (gp > 0) parts.push("Globalping 全球探针（" + gp + " 个镜像）");
+      if (gp > 0) parts.push("Globalping 多视点（含 archive， " + gp + " 个镜像）");
+      if (mon > 0) parts.push("Cloudflare 单点预检（待多视点验证，" + mon + " 个镜像）");
       if (hw > 0) parts.push("hiwiki 快照（" + hw + " 个镜像）");
       if (bh > 0) parts.push("构建主机单视点（" + bh + " 个镜像）");
       const who = parts.join("，") || "无有效基线来源";
@@ -1112,7 +1237,13 @@
     } else {
       reasonText = "按站点基线参考值排序，尚未实测你的网络；点「测速并打开最快的」会先实测再跳转，或顶部「一键测速」只更新目录。";
     }
-    reasonText += rec.health === "ok" ? "" : "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
+    if (rec.health === "ok") {
+      if (rec.baseline && rec.baseline.verification === "single") {
+        reasonText += "该镜像当前仅为单点预检通过（待 Globalping 多视点验证）。";
+      }
+    } else {
+      reasonText += "该镜像当前状态" + (core.STATUS_LABELS[rec.health] || rec.health) + "。";
+    }
     if (state.recoCursor > 0) {
       reasonText = "已手动切换到第 " + (state.recoCursor + 1) + " 条可用候选（排序第 " + rec.rank + "），并非默认推荐；仍可按「换一条线路」继续切换。" + reasonText;
     }
@@ -1194,7 +1325,7 @@
         '<div class="reco-top">' +
           '<span class="reco-label">' + (state.recoCursor > 0 ? "候选线路" : "推荐线路") + "</span>" +
           (state.recoCursor > 0 ? '<span class="badge badge-muted">手动切换 · 第 ' + (state.recoCursor + 1) + " 条可用</span>" : "") +
-          pillHtml(rec.health) +
+          baselinePillHtml(rec.health, rec.baseline, rec.kind, !!local) +
           '<span class="badge badge-muted reco-rank">#' + rec.rank + " / " + ranking.items.length + "</span>" +
           '<span class="reco-score" title="推荐指数：在本批已测/基线候选内相对归一，不代表全网绝对最快"><span class="reco-score-label">推荐指数</span> <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
           sourceBadge +
@@ -1324,7 +1455,9 @@
     const baseSub = shownProbe
       ? "本机实测 · 测于 " + core.formatRelative(shownProbe.at)
       : (base
-          ? "基线 " + (core.STATUS_LABELS[base.status] || base.status || "未探测") + (base.source === "hiwiki" ? " · hiwiki 快照" : " · " + core.formatRelative(base.checkedAt))
+          ? "基线 " + (base.partial ? partialLabel(base) : (core.STATUS_LABELS[base.status] || base.status || "未探测")) +
+            (base.verification === "single" ? " · 单点待验证" : "") +
+            (base.source === "hiwiki" ? " · hiwiki 快照" : " · " + core.formatRelative(base.checkedAt))
           : "无基线数据");
 
     const probeDisabled = state.probing ? " disabled" : "";
@@ -1339,10 +1472,10 @@
       '<div class="cand-rank">#' + item.rank + "</div>" +
       '<div class="cand-main">' +
         '<div class="cand-name">' + (recoId === m.id ? '<span class="badge badge-accent"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>推荐</span> ' : "") + esc(name) + "</div>" +
-        '<div class="cand-meta">' + sourceBadges.join("") + editBadge(m.priority) + hostExtra + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
+        '<div class="cand-meta">' + sourceBadges.join("") + editBadge(m.priority) + (base && !shownProbe ? baselineVerificationBadge(base) : "") + hostExtra + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
       "</div>" +
       '<div class="health-cell">' +
-        pillHtml(item.health) +
+        baselinePillHtml(item.health, base, item.kind, !!shownProbe) +
         '<span class="cell-sub">' + esc(baseSub) + "</span>" +
       "</div>" +
       '<div class="metric-cell metric-latency" title="延迟越低越好。本机实测=你的浏览器用固定样本实测（非站点基线）；基线=' + baselineSourcePhrase(m.baseline && m.baseline.source) + '">' +
@@ -1704,6 +1837,7 @@
     const queue = ids.slice();
     const mirrorsById = new Map(data.mirrors.map(function (m) { return [m.id, m]; }));
     let completed = 0, okCount = 0, speedCount = 0, throttledCount = 0, failCount = 0, ctSuspectCount = 0;
+    const runIds = [];
 
     rerankAndRender();
 
@@ -1778,6 +1912,7 @@
         // this mirror's local result on the next catalog load.
         result.baseKey = probeLib.baselineKey(mirror.baseline);
         state.probes[id] = result;
+        runIds.push(id);
         if (state.baselineReplacedIds) state.baselineReplacedIds.delete(id);
         probeLib.saveCache(window.localStorage, state.probes);
         state.probingIds.delete(id);
@@ -1821,6 +1956,12 @@
     }
 
     rerankAndRender();
+
+    // Crowd-sourced uplift (consent-gated, anonymous, fire-and-forget): upload
+    // this run's completed visitor-vantage results as an auxiliary signal. It
+    // never blocks the UI, never overwrites the authoritative monitor/Globalping
+    // baselines, and is skipped entirely unless the visitor opted in.
+    uploadProbeReports(runIds);
 
     if (aborted) {
       renderDirectory();
@@ -1976,6 +2117,9 @@
         if (s !== "unverified") return false;
       } else if (status === "throttled") {
         if (s !== "throttled") return false;
+      } else if (status === "blocked") {
+        const bb = m.baseline || {};
+        if (s !== "failed" || !isBlockedBaselineError(bb.errorKind, bb.error)) return false;
       } else if (status === "failed") {
         if (s !== "failed") return false;
       } else if (status === "unknown") {
@@ -2056,6 +2200,7 @@
       if (src.includes("mirrorgate")) badges.push('<span class="badge badge-accent">本站精选</span>');
       if (src.includes("hiwiki")) badges.push('<span class="badge">hiwiki</span>');
       if (b && b.source === "hiwiki") badges.push('<span class="badge badge-muted">仅 hiwiki 观测</span>');
+      if (b) badges.push(baselineVerificationBadge(b));
       if (p && p.ctSuspect) {
         badges.push('<span class="badge badge-unmeasured" title="本机浏览器连不上（非超时），但服务端基线/预检显示该镜像可达——可能因证书透明度(CT)策略被浏览器拒绝（如 ERR_CERTIFICATE_TRANSPARENCY_REQUIRED），或浏览器侧证书/网络问题。可在其它网络环境复测确认。">CT 可疑</span>');
       }
@@ -2104,7 +2249,7 @@
           '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
           (!p && b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
         "</div>" +
-        '<div class="health-cell"' + (healthTitle ? ' title="' + esc(healthTitle) + '"' : "") + ">" + pillHtml(s) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +
+        '<div class="health-cell"' + (healthTitle ? ' title="' + esc(healthTitle) + '"' : "") + ">" + baselinePillHtml(s, b, null, !!p) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +
         '<div class="metric-cell metric-latency" title="' + esc(latTitle) + '">' + latencyHtml + "</div>" +
         '<div class="metric-cell metric-speed" title="' + esc(speedTitle) + '">' + speedHtml + "</div>" +
         '<div class="row-actions">' +

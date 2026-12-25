@@ -243,6 +243,17 @@ test("resolveTarget: auto picks the first usable mirror, direct otherwise", () =
   assert.equal(api.target, "https://api.github.com/repos/o/r");
 });
 
+test("resolveTarget: kindStatus routes raw away from a mirror whose raw kind failed while archive still works", () => {
+  const mirrors = [
+    { id: "partial", name: "partial", host: "partial.example", style: "url", base: "https://partial.example/", kinds: ["raw", "archive"], status: "degraded", priority: 100, kindStatus: { raw: "failed", archive: "ok" } },
+    { id: "clean", name: "clean", host: "clean.example", style: "url", base: "https://clean.example/", kinds: ["raw", "archive"], status: "ok", priority: 10, kindStatus: { raw: "ok", archive: "ok" } },
+  ];
+  const raw = resolveTarget(parseGitHubURL("https://raw.githubusercontent.com/o/r/main/x").info, mirrors, "");
+  assert.equal(raw.mirror, "clean", "raw must skip a mirror whose raw kind is failed");
+  const archive = resolveTarget(parseGitHubURL("https://github.com/o/r/archive/refs/tags/v1.zip").info, mirrors, "");
+  assert.equal(archive.mirror, "partial", "archive still uses the higher-priority graceful-degraded mirror");
+});
+
 test("resolveTarget: via overrides the mirror choice, validates it, and falls back", () => {
   const info = parseGitHubURL("https://github.com/o/r/releases/download/v1/app.zip").info;
   const via = resolveTarget(info, FIXTURE_MIRRORS, "rawonly");

@@ -431,10 +431,18 @@ function rankForWorker(mirrors) {
         score: Math.round(s * 10000) / 10000,
       };
     }
+    const kindStatus = {};
+    if (b && b.kindResults && typeof b.kindResults === "object") {
+      for (const k of Object.keys(b.kindResults)) {
+        const kr = b.kindResults[k];
+        if (kr && kr.status) kindStatus[k] = kr.status;
+      }
+    }
     return {
       id: m.id, name: m.name, host: m.host, style: m.style,
       base: m.base || "", template: m.template || "", kinds: (m.kinds || []).slice(),
       status: b ? (b.status || "") : "", priority: m.priority,
+      kindStatus: kindStatus,
       score: regions["全国"].score,
       latencyMs: regions["全国"].latencyMs,
       speedBps: regions["全国"].speedBps,
@@ -527,11 +535,29 @@ function applyMeasured(m, p, agg) {
   else if (st.status === "throttled") note = "镜像限流/拒绝（" + agg.national.throttled + "/" + agg.national.probes + " 探针）";
   else if (st.status === "failed") note = "全网不可达（" + agg.national.failed + "/" + agg.national.probes + " 探针失败）";
   else if (st.status === "unknown") note = "无探针可用";
+  const archiveKind = {
+    kind: "archive",
+    status: st.status,
+    ok: st.ok,
+    reachable: st.status === "ok" || st.status === "degraded" || st.status === "throttled",
+    throttled: st.status === "throttled",
+    latencyMs: Math.round(agg.national.latencyMs * 100) / 100,
+    speedBps: Math.round(agg.national.speedBps * 100) / 100,
+    error: st.status === "failed" ? note : "",
+    errorKind: "",
+    source: "globalping",
+    verification: "multi",
+  };
   m.baseline = {
     source: "globalping",
     checkedAt: new Date().toISOString(),
     status: st.status,
     ok: st.ok,
+    // This baseline measured the ARCHIVE kind from multiple Globalping vantages
+    // (regions). It is multi-vantage evidence for `archive`, not for raw.
+    verification: "multi",
+    regionsKind: "archive",
+    kindResults: { archive: archiveKind },
     latencyOk: agg.national.latencyOk,
     latencyMs: Math.round(agg.national.latencyMs * 100) / 100,
     latencyStatus: 200,
@@ -765,6 +791,15 @@ function queueOrder(mirrors, preById, ghView) {
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const intl = process.argv.includes("--intl");
+  // Rebuild edge/src/mirrors.generated.js from the current mirrors.json
+  // (e.g. after apply-monitor-baseline.mjs) without spending Globalping quota.
+  if (process.argv.includes("--rewrite-only")) {
+    const data = JSON.parse(fs.readFileSync(MIRRORS_PATH, "utf8"));
+    const mirrors = data.mirrors.filter((m) => !m.offlineSince);
+    const n = persist(data, mirrors);
+    console.log("rewrote mirrors.json + mirrors.generated.js (" + n + " ranked)");
+    return;
+  }
   const get = (name, dflt) => {
     const i = process.argv.indexOf(name);
     if (i < 0) return dflt;

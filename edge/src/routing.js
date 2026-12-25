@@ -460,8 +460,24 @@ export function mirrorURL(mirror, info) {
   return null;
 }
 
-function isUsableMirror(m) {
+// The monitor measures two buckets: raw files and release/archive downloads.
+// A release or codeload URL consumes the archive bucket's verdict.
+function kindBucket(kind) {
+  if (!kind) return "";
+  if (kind === "archive" || kind === "release" || kind === "codeload") return "archive";
+  return kind;
+}
+
+function isUsableMirror(m, info) {
   if (!m || m.offlineSince) return false;
+  // Per-kind status from the monitor's raw vs release/archive split: a mirror
+  // that serves archives but not raw must not be routed for raw (and vice
+  // versa), even when its overall baseline is a partial "degraded".
+  const bucket = info ? kindBucket(info.kind) : "";
+  if (bucket && m.kindStatus && Object.prototype.hasOwnProperty.call(m.kindStatus, bucket)) {
+    const ks = m.kindStatus[bucket];
+    if (ks && ks !== "ok" && ks !== "degraded" && ks !== "unknown" && ks !== "unprobed") return false;
+  }
   return !m.status || m.status === "ok" || m.status === "degraded" || m.status === "unknown" || m.status === "unprobed";
 }
 
@@ -508,7 +524,7 @@ export function resolveTarget(info, mirrors, viaRaw, region) {
   };
   let best = null;
   for (const m of list) {
-    if (!isUsableMirror(m)) continue;
+    if (!isUsableMirror(m, info)) continue;
     if (!best) { best = m; continue; }
     const a = scoreOf(m), b = scoreOf(best);
     if (a > b) best = m;
@@ -519,7 +535,7 @@ export function resolveTarget(info, mirrors, viaRaw, region) {
   }
   // Fallback: first usable mirror that yields a URL (covers URL-style errors).
   for (const m of list) {
-    if (!isUsableMirror(m)) continue;
+    if (!isUsableMirror(m, info)) continue;
     const url = mirrorURL(m, info);
     if (url) return { target: url, mirror: m.id, mode: "auto", reason: "ranked-first" };
   }
