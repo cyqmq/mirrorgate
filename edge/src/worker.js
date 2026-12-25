@@ -234,8 +234,15 @@ async function runPrecheck(targetRaw, timeoutMs, ids) {
       clearTimeout(timer);
       const ms = Date.now() - t0;
       const status = res.status;
-      try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
-      return { id: t.id, host: t.host, reachable: true, status, ok: status >= 200 && status < 400, ms };
+      const ok = status >= 200 && status < 400;
+      // A 2xx can still be a Cloudflare block/interstitial page (e.g. error
+      // 1027 "Attention Required" or a 429 challenge served with 200). Sniff
+      // the leading bytes so a "伪 200" mirror is marked not-ok here instead
+      // of being reported as "盲测可达" by the console. 3xx = reachable hop,
+      // no body to sniff.
+      const blocked = status >= 200 && status < 300 ? await sniffBlockPage(res) : false;
+      if (!blocked) { try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ } }
+      return { id: t.id, host: t.host, reachable: true, status, ok: ok && !blocked, ms, ...(blocked ? { error: "blocked" } : {}) };
     } catch (e) {
       clearTimeout(timer);
       return { id: t.id, host: t.host, reachable: false, status: 0, ok: false, ms: Date.now() - t0, error: e && e.name === "AbortError" ? "timeout" : "unreachable" };
@@ -253,6 +260,64 @@ async function runPrecheck(targetRaw, timeoutMs, ids) {
 const TARGET_PRECHECK_TIMEOUT_MS = 2500;
 const TARGET_PRECHECK_MAX_ATTEMPTS = 2;
 
+// How many leading bytes of a 2xx response we read to sniff for a Cloudflare /
+// proxy block page before accepting the mirror as usable.
+const BLOCK_PAGE_SNIFF_BYTES = 2048;
+
+/**
+ * True when the first bytes of a textual response carry the tell-tale markers
+ * of a Cloudflare (or similar) error / interstitial / challenge page. These
+ * are sometimes served with an HTTP 200 (e.g. error 1027 "Attention Required",
+ * a 429 challenge, or a Turnstile interstitial), so a status-only check would
+ * wrongly recommend such a mirror — the exact "伪 200" failure mode.
+ * Only textual (HTML/plain) bodies are inspected; a binary download (zip,
+ * tarball, ...) is never a block page and skips the check entirely.
+ */
+export function isBlockPage(text) {
+  if (!text) return false;
+  return /cf-error-code|Attention Required|Cloudflare Ray ID|cf-error-details|error code 10\d\d|data-translate=["']error_code|challenge-platform|cf-chl-/i.test(text);
+}
+
+// Read up to maxBytes of a response body (then cancel the reader) so a block
+// page can be sniffed without downloading a potentially large asset.
+async function readTextPrefix(res, maxBytes) {
+  if (!res || !res.body || typeof res.body.getReader !== "function") return "";
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (total < maxBytes) {
+      const { value, done } = await reader.read();
+      if (done || !value) break;
+      chunks.push(value);
+      total += value.length;
+      if (total >= maxBytes) break;
+    }
+  } catch (e) { /* ignore read errors: treat as empty */ }
+  try { await reader.cancel(); } catch (e) { /* ignore */ }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  return new TextDecoder("utf-8", { fatal: false }).decode(buf);
+}
+
+// Sniff a response for a block page. Returns true only when it is a textual
+// body matching isBlockPage(); never throws and never penalises on ambiguity
+// (the Worker's edge is a different vantage from the visitor's).
+async function sniffBlockPage(res) {
+  try {
+    const ct = String((res.headers && res.headers.get && res.headers.get("content-type")) || "").toLowerCase();
+    if (!ct.includes("text/html") && !ct.includes("text/plain")) {
+      try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
+      return false;
+    }
+    return isBlockPage(await readTextPrefix(res, BLOCK_PAGE_SNIFF_BYTES));
+  } catch (e) {
+    try { await (res.body && res.body.cancel()); } catch (e2) { /* ignore */ }
+    return false;
+  }
+}
+
 async function targetReachable(url, fetchImpl) {
   const f = fetchImpl || fetch;
   const ctl = new AbortController();
@@ -260,15 +325,23 @@ async function targetReachable(url, fetchImpl) {
   try {
     const res = await f(url, {
       method: "GET",
-      headers: { Range: "bytes=0-0", "Accept": "*/*", "User-Agent": "Mozilla/5.0 (compatible; MirrorGate/1.0)" },
+      headers: { Range: "bytes=0-" + (BLOCK_PAGE_SNIFF_BYTES - 1), "Accept": "*/*", "User-Agent": "Mozilla/5.0 (compatible; MirrorGate/1.0)" },
       redirect: "follow",
       signal: ctl.signal,
     });
     const status = res.status;
-    try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
     // A definite block/throttle/error from the mirror (403, 404, 429, 5xx —
     // e.g. Cloudflare 1027's 403) is a real signal the mirror is unusable.
-    return status >= 200 && status < 400;
+    if (status >= 200 && status < 400) {
+      // A 2xx can still be a Cloudflare block/interstitial page (1027/429
+      // served with 200): sniff the leading bytes so a "伪 200" mirror is not
+      // recommended. Never penalise on read failure (edge vantage ambiguity).
+      if (await sniffBlockPage(res)) return false;
+      try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
+      return true;
+    }
+    try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
+    return false;
   } catch (e) {
     // Network error / timeout / abort: the Worker's edge is a DIFFERENT vantage
     // from the visitor, so an unreachable-from-the-Worker mirror may still be

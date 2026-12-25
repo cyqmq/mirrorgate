@@ -346,6 +346,32 @@ test("verifyRedirect: keeps the chosen mirror when the target is reachable", asy
   assert.equal(out.mode, "auto");
 });
 
+test("verifyRedirect: falls back when a 200 response is actually a Cloudflare block page", async () => {
+  const info = {
+    original: "https://github.com/o/r/archive/refs/tags/v1.zip",
+    pathname: "/o/r/archive/refs/tags/v1.zip",
+    kind: "archive", query: "", fragment: "", directOnly: false,
+  };
+  const mirrors = [
+    { id: "a", host: "a.example", style: "url", base: "https://a.example/", kinds: ["archive"], status: "ok", priority: 90, score: 100 },
+    { id: "b", host: "b.example", style: "url", base: "https://b.example/", kinds: ["archive"], status: "ok", priority: 80, score: 50 },
+  ];
+  const decision = resolveTarget(info, mirrors, "auto", "全国");
+  assert.equal(decision.mirror, "a");
+  let calls = 0;
+  const fetchMock = async (url) => {
+    calls += 1;
+    if (String(url).startsWith("https://a.example/")) {
+      // A 200 "伪 200" block page: status looks fine, body is a Cloudflare 1027.
+      return new Response('<!doctype html><title>Attention Required! | Cloudflare</title><div class="cf-error-code">1027</div>', { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+    return new Response("", { status: 200 });
+  };
+  const out = await verifyRedirect(info, decision, "全国", fetchMock, mirrors);
+  assert.equal(out.mirror, "b", "should not recommend a 伪 200 Cloudflare block page");
+  assert.ok(calls >= 2, "should re-resolve after the block page: " + calls);
+});
+
 test("verifyRedirect: passes through a direct decision unchanged", async () => {
   const info = {
     original: "https://github.com/o/r/archive/refs/tags/v1.zip",

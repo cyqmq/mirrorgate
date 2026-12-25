@@ -1,7 +1,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 
-import { handleRequest, MIRRORS, MIRROR_DATA, DIRECT_URL } from "../src/worker.js";
+import { handleRequest, MIRRORS, MIRROR_DATA, DIRECT_URL, isBlockPage } from "../src/worker.js";
 
 // handleRequest now live-pre-checks the chosen mirror before 302ing, which
 // performs a fetch to the actual target URL. Stub the global fetch so the
@@ -16,6 +16,18 @@ function get(url, env) {
 function head(url, env) {
   return handleRequest(new Request(url, { method: "HEAD" }), env || {});
 }
+
+test("isBlockPage: flags Cloudflare block pages even when served as HTTP 200", () => {
+  const cf1027 = '<!doctype html><html><head><title>Attention Required! | Cloudflare</title></head><body><div class="cf-error-code">1027</div><div class="cf-error-details">Request blocked.</div></body></html>';
+  assert.equal(isBlockPage(cf1027), true, "error 1027 page should be flagged");
+  assert.equal(isBlockPage('<html><div class="challenge-platform">Turnstile</div></html>'), true, "challenge interstitial should be flagged");
+  assert.equal(isBlockPage('<title>Attention Required! | Cloudflare</title>'), true, "Attention Required title should be flagged");
+  const normalHtml = '<!doctype html><html><head><title>Repo</title></head><body>Hello World</body></html>';
+  assert.equal(isBlockPage(normalHtml), false, "normal HTML should pass");
+  assert.equal(isBlockPage("# Hello World\nplain readme text"), false, "plain text should pass");
+  assert.equal(isBlockPage(""), false, "empty body should pass");
+  assert.equal(isBlockPage(null), false, "null body should pass");
+});
 
 test("GET /owner/repo/releases/... redirects to a usable mirror with metadata headers", async () => {
   const res = await get("https://go.example/owner/repo/releases/download/v1.2.3/app.zip");
