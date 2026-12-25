@@ -307,6 +307,15 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(app.includes("fetchCrowdStats") && app.includes("maybeAutoCrowdProbe") && app.includes("autoCrowdRun"), "crowd baseline must auto-probe on load and fetch visitor stats");
   assert.ok(app.includes("crowdBadge") && app.includes("众包实测"), "directory/recommendation must surface the crowd-sourced baseline");
   assert.ok(app.includes("uploadConsent") && app.includes("granted"), "crowd upload stays consent-gated");
+  // Verification-priority directory UX: green multi-vantage mirrors sort first
+  // within a health band, and the status filter maps 待验证 correctly so it is
+  // not dead UI (single-point precheck ok + local blind both count).
+  assert.ok(app.includes("verificationRank") && app.includes("isSinglePendingOk"), "directory sorting/filtering must use verification level");
+  assert.ok(html.includes("待验证（单点预检/盲测）"), "status filter must have a 待验证 option matching single-point/盲测");
+  // Default 打开推荐镜像 does a light latency probe instead of blindly
+  // following a stale baseline guess, so a dead line is caught pre-navigation.
+  assert.ok(app.includes("openRecommendedLight") && app.includes('data-action="open-light"'), "default open must light-probe then fall back to the next usable candidate");
+  assert.ok(app.includes("只更新目录、不跳转"), "smart-route tooltip must contrast with the top one-click probe");
   assert.ok(css.includes(".kind-chip.is-ok") && css.includes(".kind-chip.is-unknown") && css.includes(".kind-list") && css.includes(".host-tag"), "capability chip + host tag styles must exist");
   assert.ok(app.includes("middleTruncate") && app.includes("cmdShortLine"), "command URL must be middle-truncated");
   assert.ok(app.includes('data-action="toggle-cmd"') && app.includes("toggleCmd") && app.includes("data-cmd-index"), "expanded command and per-command copy must exist");

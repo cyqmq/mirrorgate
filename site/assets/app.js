@@ -1439,15 +1439,18 @@
       actions = '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     } else {
-      const openTitle = localActive
-        ? "先用已有本机结果打开推荐镜像（已测 " + source.local + "/" + source.total + "，其余按站点基线）"
-        : "按站点基线预估打开推荐镜像（尚未实测你的网络）";
-      const smartTitle = "用你的浏览器实测仓库固定样本（全部 " + poolCount + " 个可用镜像，每个最多约 256 KB，合计最多" + probeBudgetText(poolCount) + "），测完直接打开得分最高的镜像；会离开本页";
+      const smartTitle = "先测你网络下最快（" + poolCount + " 个可用镜像，每个最多约 256 KB），再跳转；顶部「一键测速」只更新目录、不跳转";
+      const lightTitle = "先轻量探活推荐镜像（只测延迟，约几百毫秒）：连得上就打开，连不上自动换下一条可用候选，全失败才走 GitHub 直连";
       const smartBtn = poolCount > 0
         ? '<button type="button" class="btn btn-primary" data-action="smart-route" title="' + esc(smartTitle) + '">测速并打开最快的<svg class="icon" aria-hidden="true"><use href="#i-route"/></svg></button>'
         : "";
-      actions = smartBtn +
-        '<a class="btn' + (poolCount > 0 ? "" : " btn-primary") + '" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer" title="' + esc(openTitle) + '">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>' +
+      // Default path: 打开推荐镜像 does a light latency probe first (never a
+      // blind "click → spin → leave"), so a stale baseline guess is caught
+      // before navigation instead of dumping the visitor on a dead line.
+      const openBtn = poolCount > 0
+        ? '<button type="button" class="btn" data-action="open-light" title="' + esc(lightTitle) + '">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></button>'
+        : '<a class="btn btn-primary" href="' + esc(primaryHref) + '" target="_blank" rel="noopener noreferrer">打开推荐镜像<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
+      actions = smartBtn + openBtn +
         '<a class="btn btn-ghost" href="' + esc(safeHttp(info.full)) + '" target="_blank" rel="noopener noreferrer">GitHub 直连<svg class="icon" aria-hidden="true"><use href="#i-open"/></svg></a>';
     }
 
@@ -1956,6 +1959,77 @@
     setTimeout(function () { window.location.href = dest; }, navDelay);
   }
 
+  // Light-weight "打开推荐镜像": instead of blindly following a possibly stale
+  // baseline guess, latency-probe the usable candidates in ranking order and
+  // open the first one that answers; only if every candidate fails do we fall
+  // back to GitHub direct. Never samples speed, never probes the whole catalog.
+  async function openRecommendedLight() {
+    if (state.probing) {
+      toast("正在测速中，请稍候再试。");
+      return;
+    }
+    if (!state.info) {
+      handleRoute({ scroll: false });
+      if (!state.info) return;
+    }
+    if (state.info.directOnly) {
+      window.location.href = state.info.full;
+      return;
+    }
+    if (!state.data || !state.ranking) {
+      toast("镜像目录尚未就绪，请稍候再试。", "error");
+      return;
+    }
+    const items = (state.ranking.items || []).filter(function (it) { return it.usable && it.mirror; });
+    const fallback = safeHttp("", state.info.full);
+    if (!items.length) {
+      window.location.href = fallback;
+      return;
+    }
+    state.probing = true;
+    setProbeStatus("正在轻量探活推荐镜像（仅延迟，按可用候选顺序）…");
+    renderProbeControls();
+    let opened = null;
+    let lastErr = "";
+    for (const it of items) {
+      const m = it.mirror;
+      if (!m || skipReason(m.id, Date.now()) === "backoff") continue;
+      let r = null;
+      try {
+        r = await probeLib.probeOne(m, state.data, core, {
+          allowSpeed: false,
+          skipSpeedReason: "轻量探活（仅延迟）",
+          serverStatus: null,
+        });
+        r.baseKey = probeLib.baselineKey(m.baseline);
+        state.probes[m.id] = r;
+      } catch (e) {
+        lastErr = String((e && e.message) || e || "");
+        continue;
+      }
+      // A throttled / failed answer (1027/403 page, timeout) is not a usable
+      // line; walk to the next candidate.
+      if (r && (r.ok || (r.reachable && !r.throttled))) {
+        opened = it;
+        break;
+      }
+      lastErr = String(r && (r.error || "") || "");
+    }
+    probeLib.saveCache(window.localStorage, state.probes);
+    rerankAndRender();
+    state.probing = false;
+    renderProbeControls();
+    if (opened) {
+      const name = opened.mirror.name || opened.mirror.host || opened.mirror.id;
+      const dest = safeHttp((opened.url || ""), fallback);
+      toast("已轻量探活并选择 " + name + "（" + core.formatLatency((state.probes[opened.mirror.id] && state.probes[opened.mirror.id].latencyMs) || 0) + "），正在打开… 如果打不开请返回换一条线路。", "ok", 2600);
+      setTimeout(function () { window.location.href = dest; }, 1100);
+    } else {
+      toast("推荐镜像均探活失败" + (lastErr ? "（" + lastErr + "）" : "") + "，已选择 GitHub 直连，正在打开…", "ok", 2800);
+      setTimeout(function () { window.location.href = fallback; }, 1200);
+    }
+  }
+
   async function probeSingle(id) {
     if (state.probing) return;
     const mirror = state.data && state.data.mirrors.find(function (m) { return m.id === id; });
@@ -2269,7 +2343,11 @@
     for (const m of mirrors) {
       if (m.offlineSince) continue;
       const s = directoryStatusOf(m, now);
-      if (s === "ok") counts.ok += 1;
+      if (s === "ok") {
+        counts.ok += 1;
+        // 单点预检·待验证（黄色）计入「待验证」桶，与本地盲测并列。
+        if (isSinglePendingOk(m, now)) counts.unverified += 1;
+      }
       else if (s === "degraded") counts.degraded += 1;
       else if (s === "unverified") counts.unverified += 1;
       else if (s === "throttled") counts.throttled += 1;
@@ -2303,6 +2381,27 @@
       case "failed": return 5;
       default: return 3;
     }
+  }
+
+  // Verification level of the authoritative baseline: "multi" (Globalping
+  // multi-vantage, the only one painted green) sorts first within a health
+  // band so "verified" mirrors float to the top instead of drowning in a wall
+  // of single-point "pending verification" yellow.
+  function baselineVerificationOf(m) {
+    return (m && m.baseline && m.baseline.verification) || "";
+  }
+
+  function verificationRank(m) {
+    const v = baselineVerificationOf(m);
+    if (v === "multi") return 0;
+    if (v === "single") return 1;
+    return 2;
+  }
+
+  // True when the directory status is "单点预检·待验证" (baseline single-ok,
+  // rendered as the yellow pending pill) — distinct from local 盲测可达.
+  function isSinglePendingOk(m, now) {
+    return directoryStatusOf(m, now) === "ok" && baselineVerificationOf(m) === "single";
   }
 
   function directoryBaselineLatency(m) {
@@ -2403,11 +2502,14 @@
       if (status === "usable") {
         if (s !== "ok" && s !== "degraded") return false;
       } else if (status === "ok") {
+        // "完全可用" = 所有基线判定可用的镜像（含单点预检；多视点验证的
+        // 绿色由排序优先 + 目录徽章区分）。
         if (s !== "ok") return false;
       } else if (status === "degraded") {
         if (s !== "degraded") return false;
       } else if (status === "unverified") {
-        if (s !== "unverified") return false;
+        // "待验证" = 本地盲测可达 或 单点预检·待验证（baseline single ok）。
+        if (s !== "unverified" && !isSinglePendingOk(m, now)) return false;
       } else if (status === "throttled") {
         if (s !== "throttled") return false;
       } else if (status === "blocked") {
@@ -2432,6 +2534,10 @@
       const sa = directorySortStatus(directoryStatusOf(a, now));
       const sb = directorySortStatus(directoryStatusOf(b, now));
       if (sa !== sb) return sa - sb;
+      // Green (multi-vantage verified) floats first within a health band.
+      const vra = verificationRank(a);
+      const vrb = verificationRank(b);
+      if (vra !== vrb) return vra - vrb;
       const va = directorySpeedOf(a, now);
       const vb = directorySpeedOf(b, now);
       if (vb !== va) return vb - va;
@@ -2753,6 +2859,8 @@
       startLocalProbe();
     } else if (action === "smart-route") {
       smartRoute();
+    } else if (action === "open-light") {
+      openRecommendedLight();
     } else if (action === "dir-page") {
       const p = parseInt(t.dataset.page, 10);
       if (!isNaN(p) && p >= 1) {
