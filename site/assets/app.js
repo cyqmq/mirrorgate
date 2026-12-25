@@ -1162,7 +1162,7 @@
       text = (p.latencyMs > 0 ? core.formatLatency(p.latencyMs) + "（限流）" : "限流");
     } else if (!p.reachable) {
       cls += " is-bad";
-      text = "不可达";
+      text = p.ctSuspect ? "CT 可疑" : "不可达";
     } else if (!p.ok && p.status > 0) {
       cls += " is-bad";
       text = "HTTP " + p.status;
@@ -1180,7 +1180,7 @@
       return '<span class="m-local" title="' + esc("本机实测速度：采样 " + probeLib.SPEED_MAX_BYTES / 1024 + " KiB 固定样本范围内，非站点基线") + '">' + esc(core.formatSpeed(p.speedBps)) + "</span>";
     }
     if (p.throttled) return '<span class="m-local is-bad">限流</span>';
-    if (!p.reachable) return '<span class="m-local is-bad">不可达</span>';
+    if (!p.reachable) return '<span class="m-local is-bad">' + (p.ctSuspect ? "CT 可疑" : "不可达") + "</span>";
     if (!p.ok) return '<span class="m-local is-bad">失败</span>';
     // Reachable but no speed sample (browser saveData / 2g / 3g skipped the
     // speed request, or the mirror does not permit a browser speed read).
@@ -1201,6 +1201,9 @@
 
     const sourceBadges = [];
     if (shownProbe) sourceBadges.push('<span class="badge badge-local" title="来自当前浏览器用固定样本的本机实测，非站点基线">本机实测</span>');
+    if (shownProbe && shownProbe.ctSuspect) {
+      sourceBadges.push('<span class="badge badge-unmeasured" title="本机浏览器连不上（非超时），但服务端基线/预检显示该镜像可达——可能因证书透明度(CT)策略被浏览器拒绝（如 ERR_CERTIFICATE_TRANSPARENCY_REQUIRED），或浏览器侧证书/网络问题。可在其它网络环境复测确认。">CT 可疑</span>');
+    }
     const sources = m.sources || [];
     if (sources.includes("mirrorgate")) sourceBadges.push('<span class="badge badge-accent">本站精选</span>');
     if (sources.includes("hiwiki")) sourceBadges.push('<span class="badge">hiwiki</span>');
@@ -1602,7 +1605,7 @@
     const skipSpeed = skipInfo.skip;
     const queue = ids.slice();
     const mirrorsById = new Map(data.mirrors.map(function (m) { return [m.id, m]; }));
-    let completed = 0, okCount = 0, speedCount = 0, throttledCount = 0, failCount = 0;
+    let completed = 0, okCount = 0, speedCount = 0, throttledCount = 0, failCount = 0, ctSuspectCount = 0;
 
     rerankAndRender();
 
@@ -1656,6 +1659,22 @@
           result = probeLib.failureResult(mirror, err && err.message ? err.message : "探测失败");
         }
         if (signal.aborted) return;
+        // Browser-side connection failure (non-timeout, no response at all)
+        // while the server-side precheck / baseline says the mirror IS
+        // reachable is the CT-suspect signature: the browser refuses a
+        // certificate the server side accepts (Certificate Transparency
+        // rejection, or another client-side TLS/certificate problem). A
+        // timeout (slow/unresponsive) or a server-side "down" verdict never
+        // qualifies — those are not certificate problems.
+        if (result.connFailed) {
+          const sv = serverStatus ? serverStatus[id] : null;
+          const serverReachable = (sv && sv.status >= 200 && sv.status < 400) ||
+            (mirror.baseline && (mirror.baseline.status === "ok" || mirror.baseline.status === "degraded"));
+          if (serverReachable) {
+            result.ctSuspect = true;
+            ctSuspectCount += 1;
+          }
+        }
         // Tie this measurement to the mirror's current baseline fingerprint;
         // a later baseline refresh changes the fingerprint and replaces only
         // this mirror's local result on the next catalog load.
@@ -1716,6 +1735,9 @@
     if (speedCount > 0) msg += "，其中可测速 " + speedCount + " 个";
     if (throttledCount > 0) msg += "，被限流 " + throttledCount + " 个（冷却 10 分钟）";
     if (failCount > 0) msg += "，不可达或失败 " + failCount + " 个";
+    if (ctSuspectCount > 0) {
+      msg += "；" + ctSuspectCount + " 个镜像本机连不上但服务端可达——可能因证书透明度(CT)策略被浏览器拒绝（详见目录「CT 可疑」标注）";
+    }
     if (skipSpeed) {
       msg += "。检测到" + skipInfo.conn.reason + "，本次只测延迟、不采样速度；速度列与综合得分按站点基线参考，结果已写入镜像目录。";
     } else if (coverage.total > 0 && coverage.full) {
@@ -1936,6 +1958,9 @@
       if (src.includes("mirrorgate")) badges.push('<span class="badge badge-accent">本站精选</span>');
       if (src.includes("hiwiki")) badges.push('<span class="badge">hiwiki</span>');
       if (b && b.source === "hiwiki") badges.push('<span class="badge badge-muted">仅 hiwiki 观测</span>');
+      if (p && p.ctSuspect) {
+        badges.push('<span class="badge badge-unmeasured" title="本机浏览器连不上（非超时），但服务端基线/预检显示该镜像可达——可能因证书透明度(CT)策略被浏览器拒绝（如 ERR_CERTIFICATE_TRANSPARENCY_REQUIRED），或浏览器侧证书/网络问题。可在其它网络环境复测确认。">CT 可疑</span>');
+      }
       badges.push('<span class="badge badge-muted">' + esc(core.mirrorKindLabel(m.style)) + "</span>");
       const name = m.name || m.host || m.id;
       const hostExtra = m.host && String(m.host).toLowerCase() !== String(name).toLowerCase()

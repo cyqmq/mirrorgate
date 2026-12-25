@@ -172,6 +172,13 @@
       throttled: false,
       canRead: false,
       mode: "",
+      // A non-timeout connection failure (TypeError: Failed to fetch, no
+      // response at all) is the browser-side signature of a TLS/certificate
+      // problem — including Certificate Transparency rejection — as opposed to
+      // a slow/unresponsive peer (timedOut) or an HTTP status the host sent.
+      // Callers combine this with the server-side reachability verdict to
+      // flag a CT-suspect mirror (the browser refuses what the server sees).
+      connFailed: !opaque.timedOut,
       error: opaque.timedOut ? "超时（5 秒内无响应）" : "无法连接（网络或浏览器限制）",
     };
   }
@@ -345,6 +352,7 @@
     result.throttled = latency.throttled;
     result.canRead = latency.canRead;
     result.mode = latency.mode;
+    result.connFailed = !!latency.connFailed;
     result.error = latency.error;
     if (!latency.ok) return result;
 
