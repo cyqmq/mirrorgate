@@ -348,11 +348,13 @@ test("rank: offline mirrors and unsupported kinds are skipped", () => {
   assert.equal(none.usableCount, 0);
 });
 
-test("rank: web/git/gist pages without a per-kind measurement are not recommended (no 404 proxy)", () => {
+test("rank: web/git/gist pages route through mirrors via the archive proxy until measured, and exclude measured failures", () => {
   const page = infoOf("https://github.com/cloudflare/workers-rs");
   // A mirror that proxies release/archive/raw (both monitor buckets ok) but
-  // has no web measurement must not be recommended for a repo page: serving
-  // a 404 is worse than falling back to GitHub direct.
+  // has no web measurement is still recommended for a repo page: the archive
+  // bucket is the proxy (same origin serves both), so the link stays on a
+  // mirror instead of bouncing to GitHub direct (often slower/blocked for the
+  // users this station serves). It is flagged pageUnverified (risk) not hidden.
   const monlorLike = mirror("monlor", {
     kinds: ["release", "archive", "raw", "web"],
     baseline: {
@@ -364,13 +366,13 @@ test("rank: web/git/gist pages without a per-kind measurement are not recommende
     },
   });
   const r = core.rankCandidates(baseInput({ mirrors: [monlorLike], info: page }));
-  assert.equal(r.recommended, null);
-  assert.equal(r.usableCount, 0);
-  assert.equal(r.items[0].usable, false);
-  assert.equal(r.items[0].fallbackUsable, false);
-  assert.equal(r.items[0].health, "unverified");
+  assert.equal(r.recommended.mirror.id, "monlor");
+  assert.equal(r.usableCount, 1);
+  assert.equal(r.items[0].usable, true);
+  assert.equal(r.items[0].health, "ok");
+  assert.equal(r.items[0].pageUnverified, true);
 
-  // With an explicit web measurement the same mirror becomes usable.
+  // With an explicit web measurement the same mirror is usable and not flagged.
   const measured = core.rankCandidates(baseInput({
     mirrors: [Object.assign({}, monlorLike, {
       baseline: Object.assign({}, monlorLike.baseline, {
@@ -381,6 +383,21 @@ test("rank: web/git/gist pages without a per-kind measurement are not recommende
   }));
   assert.equal(measured.recommended.mirror.id, "monlor");
   assert.equal(measured.items[0].usable, true);
+  assert.equal(measured.items[0].pageUnverified, false);
+
+  // A measured failed web verdict (e.g. a mirror that 404s repo pages) must
+  // NOT be recommended for the page, even though its archive bucket is fine.
+  const failedWeb = core.rankCandidates(baseInput({
+    mirrors: [Object.assign({}, monlorLike, {
+      baseline: Object.assign({}, monlorLike.baseline, {
+        kindResults: Object.assign({}, monlorLike.baseline.kindResults, { web: { status: "failed", ok: false } }),
+      }),
+    })],
+    info: page,
+  }));
+  assert.equal(failedWeb.recommended, null);
+  assert.equal(failedWeb.items[0].usable, false);
+  assert.equal(failedWeb.items[0].health, "failed");
 });
 
 test("rank: one-click probe mode gates local overrides; local probes persist without time expiry", () => {

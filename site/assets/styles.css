@@ -1779,6 +1779,61 @@ details[open] > .deploy-toggle .deploy-chevron,
   gap: 4px;
 }
 
+.host-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--ink-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.65;
+  white-space: nowrap;
+}
+
+.host-tag.is-ok {
+  border-color: var(--ok-line, #b7dfd2);
+  background: var(--ok-soft);
+  color: var(--ok-ink);
+}
+
+.host-tag.is-partial {
+  border-color: var(--warn-strong, #b98a1e);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.host-tag.is-bad {
+  border-color: var(--warn-strong, #b98a1e);
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.host-tag.is-unknown {
+  border-style: dashed;
+  background: var(--bg-soft);
+  color: var(--muted);
+}
+
+.host-tag .kind-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.dir-hosttags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+
 .kind-more {
   display: inline-flex;
   align-items: center;

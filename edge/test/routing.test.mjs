@@ -254,27 +254,38 @@ test("resolveTarget: kindStatus routes raw away from a mirror whose raw kind fai
   assert.equal(archive.mirror, "partial", "archive still uses the higher-priority graceful-degraded mirror");
 });
 
-test("resolveTarget: repo/gist/git pages without a per-kind verdict fall back to GitHub direct", () => {
-  // A mirror that only has raw/archive measurements (e.g. gh.monlor.com serves
-  // archives/raw 200 but a repo page 404) must not receive a page 302.
+test("resolveTarget: repo/gist/git pages route via the archive-proxy mirror until measured, and exclude measured failures", () => {
+  // A mirror with only raw/archive measurements (e.g. gh.monlor.com) is still
+  // used for a page link: the archive bucket is the proxy (same origin serves
+  // both), so the user stays on a mirror instead of bouncing to GitHub direct
+  // (often slower/blocked for the users this station serves).
   const mirrors = [
     { id: "monlor", name: "monlor", host: "gh.monlor.com", style: "url", base: "https://gh.monlor.com/", kinds: ["release", "archive", "raw", "web", "git", "gist"], status: "ok", priority: 100, kindStatus: { raw: "ok", archive: "ok" } },
   ];
   const page = resolveTarget(parseGitHubURL("https://github.com/cloudflare/workers-rs").info, mirrors, "");
-  assert.equal(page.mirror, "direct");
-  assert.equal(page.reason, "no-usable-mirror");
-  assert.equal(page.target, "https://github.com/cloudflare/workers-rs");
+  assert.equal(page.mirror, "monlor");
+  assert.equal(page.mode, "auto");
+  assert.equal(page.target, "https://gh.monlor.com/https://github.com/cloudflare/workers-rs");
 
   // Explicit via still honors the user's own choice (they asked for this mirror).
   const via = resolveTarget(parseGitHubURL("https://github.com/cloudflare/workers-rs").info, mirrors, "monlor");
   assert.equal(via.mirror, "monlor");
   assert.equal(via.mode, "via");
 
-  // A measured web verdict makes the mirror usable again.
+  // A measured web verdict makes the mirror usable (not a proxy).
   const measured = resolveTarget(parseGitHubURL("https://github.com/cloudflare/workers-rs").info, [
     Object.assign({}, mirrors[0], { kindStatus: { raw: "ok", archive: "ok", web: "ok" } }),
   ], "");
   assert.equal(measured.mirror, "monlor");
+
+  // A measured failed web verdict (404 repo pages) excludes the mirror even
+  // though its archive bucket is fine: fall back to GitHub direct.
+  const failedWeb = resolveTarget(parseGitHubURL("https://github.com/cloudflare/workers-rs").info, [
+    Object.assign({}, mirrors[0], { kindStatus: { raw: "ok", archive: "ok", web: "failed" } }),
+  ], "");
+  assert.equal(failedWeb.mirror, "direct");
+  assert.equal(failedWeb.reason, "no-usable-mirror");
+  assert.equal(failedWeb.target, "https://github.com/cloudflare/workers-rs");
 });
 
 test("resolveTarget: via overrides the mirror choice, validates it, and falls back", () => {

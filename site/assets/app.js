@@ -1372,6 +1372,7 @@
           (state.recoCursor > 0 ? '<span class="badge badge-muted">手动切换 · 第 ' + (state.recoCursor + 1) + " 条可用</span>" : "") +
           baselinePillHtml(rec.health, rec.baseline, rec.kind, !!local) +
           '<span class="badge badge-muted reco-rank">#' + rec.rank + " / " + ranking.items.length + "</span>" +
+          (rec.pageUnverified ? '<span class="badge badge-unmeasured" title="仓库/网页、Git、Gist 尚无监测站实测，当前按该镜像的下载能力（archive/raw 桶）代理路由——仍会走镜像，但若它不提供仓库/网页会 404，请以 GitHub 直连为备选">' + esc(core.KIND_LABELS[rec.kind] || rec.kind) + " 未分测</span>" : "") +
           '<span class="reco-score" title="推荐指数：在本批已测/基线候选内相对归一，不代表全网绝对最快"><span class="reco-score-label">推荐指数</span> <strong>' + rec.score100 + "</strong><small class=\"reco-scale\">/ 100</small><span class=\"score-bar\" aria-hidden=\"true\"><i class=\"" + scoreBarClass(rec.score100) + "\" style=\"width:" + rec.score100 + "%\"></i></span></span>" +
           sourceBadge +
         "</div>" +
@@ -1391,7 +1392,9 @@
           '<button type="button" class="btn btn-sm" data-action="copy-reco" data-kind="go" title="复制分享链接"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span></button>' +
         "</div>" +
         '<div class="reco-meta">' +
-          '<div class="meta-item"><span class="meta-label" title="该镜像声明支持的链接类型，及当前实测可用性：raw 与 release/archive 分开判定（monitor 分测）；仓库/网页、Git、Gist 尚无监测站实测，标为未验证，且不会为这类链接推荐镜像">能用什么</span><span class="meta-val kind-list">' + kindCapability(m) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="该镜像声明支持的链接类型，及当前实测可用性：raw 与 release/archive 分开判定（monitor 分测）；仓库/网页、Git、Gist 尚无监测站实测，按下载能力代理路由并标为未验证">能用什么</span><span class="meta-val kind-list">' + kindCapability(m) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="该镜像模板能代理的 GitHub 主机：github.com（网页/发布/归档/Git）、raw.githubusercontent.com（原始文件）、codeload.github.com、gist.github.com。api.github.com 不在代理范围（直连）">代理主机</span><span class="meta-val kind-list">' + proxyHostTags(m) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="浏览器能否直接 fetch 读取该镜像内容：镜像响应带 Access-Control-Allow-Origin 时才能绕过 CORS；否则本页的本机实测只能确认可达、读不到内容">浏览器直读</span><span class="meta-val kind-list">' + corsBadge(m) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="本机实测 = 你的浏览器用仓库固定样本实测，非站点基线；长期缓存在当前浏览器，仅当该镜像站点基线更新时由新基线替换">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
@@ -2058,11 +2061,69 @@
         : s === "failed" ? "不可用"
         : s === "throttled" ? "限流" : "未验证";
       const why = s === "unverified"
-        ? "；尚无该类型的监测站实测证据（下载类按 raw/archive 桶判定，仓库/网页、Git、Gist 尚未分测）"
+        ? "；监测站尚无该类型实测，当前按下载能力（archive/raw 桶）代理路由——仍会走镜像，但若该镜像不提供仓库/网页会 404，请以 GitHub 直连为备选"
         : "";
       return '<span class="kind-chip ' + cls + '" title="' + esc(label + "：" + stateText + why) + '">' +
         esc(label) + '<i class="kind-dot" aria-hidden="true"></i></span>';
     }).join("");
+  }
+
+  // Which GitHub hosts a mirror actually proxies, derived from the template's
+  // kinds declaration and the per-kind measured verdicts. api.github.com is
+  // never proxied (routed direct), so it is not listed here.
+  const HOST_KIND_MAP = {
+    "github.com": ["web", "release", "archive", "git"],
+    "raw.githubusercontent.com": ["raw"],
+    "codeload.github.com": ["codeload"],
+    "gist.github.com": ["gist"],
+  };
+
+  function proxyHostTags(m) {
+    const b = m.baseline || null;
+    const kr = b && b.kindResults ? b.kindResults : null;
+    const chips = [];
+    for (const host of Object.keys(HOST_KIND_MAP)) {
+      const declared = (HOST_KIND_MAP[host] || []).filter(function (k) { return (m.kinds || []).includes(k); });
+      if (!declared.length) continue;
+      let measured = 0, okCount = 0, badCount = 0;
+      for (const k of declared) {
+        let key = k;
+        if (key === "release" || key === "codeload") key = "archive";
+        const r = kr && kr[key] ? kr[key] : null;
+        if (!r) continue;
+        measured++;
+        const s = r.status || (r.ok ? "ok" : r.throttled ? "throttled" : "failed");
+        if (s === "ok" || s === "degraded") okCount++;
+        else if (s === "failed" || s === "throttled") badCount++;
+      }
+      let state = "unknown", stText = "未验证";
+      if (measured > 0) {
+        if (badCount > 0 && okCount > 0) { state = "partial"; stText = "部分可用"; }
+        else if (badCount > 0) { state = "bad"; stText = "不可用"; }
+        else { state = "ok"; stText = "可用"; }
+      }
+      const cls = state === "ok" ? "is-ok" : state === "bad" ? "is-bad" : state === "partial" ? "is-partial" : "is-unknown";
+      chips.push('<span class="host-tag ' + cls + '" title="' + esc(host + "：" + stText + "（由模板声明的 kind 与该 kind 实测判定）") + '">' +
+        esc(host) + '<i class="kind-dot" aria-hidden="true"></i></span>');
+    }
+    return chips.join("");
+  }
+
+  // CORS support for browser reads: the monitor records whether a mirror's
+  // response carries Access-Control-Allow-Origin. Without it the console's
+  // in-browser probe cannot read the body even when the server is reachable.
+  function corsBadge(m) {
+    const b = m.baseline || null;
+    const kr = b && b.kindResults ? b.kindResults : null;
+    let cors = b && b.cors ? b.cors : "";
+    if (!cors && kr) {
+      const any = Object.keys(kr).map((k) => kr[k]).find((r) => r && r.cors);
+      if (any) cors = any.cors;
+    }
+    if (cors === "yes") return '<span class="host-tag is-ok" title="浏览器可直接 fetch 读取该镜像内容（响应带 Access-Control-Allow-Origin: *）">CORS 支持<i class="kind-dot" aria-hidden="true"></i></span>';
+    if (cors === "origin") return '<span class="host-tag is-partial" title="响应带 Access-Control-Allow-Origin，但非通配符，仅特定来源可读">CORS 受限<i class="kind-dot" aria-hidden="true"></i></span>';
+    if (cors === "no") return '<span class="host-tag is-bad" title="响应无 Access-Control-Allow-Origin：浏览器 fetch 会被 CORS 拦截，无法在本页直接读取">无 CORS<i class="kind-dot" aria-hidden="true"></i></span>';
+    return '<span class="host-tag is-unknown" title="监测站尚未记录 CORS 头">CORS 未验证<i class="kind-dot" aria-hidden="true"></i></span>';
   }
 
   function directoryStatusOf(m, now) {
@@ -2349,7 +2410,7 @@
       return '<article class="cand-row dir-row' + (p ? " is-local" : "") + '" data-id="' + esc(m.id) + '">' +
         '<div class="cand-main">' +
           '<div class="cand-name">' + esc(name) + "</div>" +
-          '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
+          '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + '<span class="dir-hosttags">' + proxyHostTags(m) + corsBadge(m) + "</span>" + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
           (!p && b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
         "</div>" +
         '<div class="health-cell"' + (healthTitle ? ' title="' + esc(healthTitle) + '"' : "") + ">" + baselinePillHtml(s, b, null, !!p) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +

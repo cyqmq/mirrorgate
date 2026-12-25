@@ -297,11 +297,14 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(app.includes("更多命令") && app.includes('<details class="cmd-more">'), "wget/aria2c must be folded into 更多命令");
   // Per-kind capability labels: a mirror declares what its template supports
   // and the chips show the measured raw/archive verdict, with unmeasured
-  // page/git/gist kinds marked 未验证 (never recommended for those links).
+  // page/git/gist kinds marked 未验证 (still routed via the archive proxy,
+  // never bounced to GitHub direct, but flagged as a risk).
   assert.ok(app.includes("kindCapability") && app.includes('class="kind-chip '), "directory/recommendation must render per-kind capability chips");
   assert.ok(app.includes("is-ok") && app.includes("is-bad") && app.includes("is-unknown"), "capability chips need ok/bad/unverified states");
   assert.ok(app.includes("能用什么") && app.includes("未验证"), "recommendation must explain what a mirror can serve");
-  assert.ok(css.includes(".kind-chip.is-ok") && css.includes(".kind-chip.is-unknown") && css.includes(".kind-list"), "capability chip styles must exist");
+  assert.ok(app.includes("未分测"), "unverified page kinds must show a risk badge");
+  assert.ok(app.includes("proxyHostTags") && app.includes("host-tag"), "mirror must show which GitHub hosts it proxies");
+  assert.ok(css.includes(".kind-chip.is-ok") && css.includes(".kind-chip.is-unknown") && css.includes(".kind-list") && css.includes(".host-tag"), "capability chip + host tag styles must exist");
   assert.ok(app.includes("middleTruncate") && app.includes("cmdShortLine"), "command URL must be middle-truncated");
   assert.ok(app.includes('data-action="toggle-cmd"') && app.includes("toggleCmd") && app.includes("data-cmd-index"), "expanded command and per-command copy must exist");
   // Dead directory filters: options with zero matching rows are hidden and a

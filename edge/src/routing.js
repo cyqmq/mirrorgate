@@ -470,21 +470,24 @@ function kindBucket(kind) {
 
 function isUsableMirror(m, info) {
   if (!m || m.offlineSince) return false;
+  const kind = info ? info.kind : "";
+  const pageKind = kind === "web" || kind === "git" || kind === "gist";
   // Per-kind status from the monitor's raw vs release/archive split: a mirror
   // that serves archives but not raw must not be routed for raw (and vice
   // versa), even when its overall baseline is a partial "degraded".
-  const bucket = info ? kindBucket(info.kind) : "";
-  if (bucket && m.kindStatus && Object.prototype.hasOwnProperty.call(m.kindStatus, bucket)) {
-    const ks = m.kindStatus[bucket];
+  const bucket = info ? kindBucket(kind) : "";
+  // Page/git/gist links are proxied by the same origin as archives. Use the
+  // explicit per-kind verdict when the monitor has measured it; before that
+  // (unverified) fall back to the archive bucket so the link still routes
+  // through a mirror instead of bouncing to GitHub direct (which is often
+  // slower/blocked for the users this station serves). A measured failed or
+  // throttled verdict (e.g. a mirror that 404s repo pages) still excludes it.
+  const checkBucket = pageKind
+    ? (m.kindStatus && m.kindStatus[kind] ? kind : "archive")
+    : bucket;
+  if (checkBucket && m.kindStatus && Object.prototype.hasOwnProperty.call(m.kindStatus, checkBucket)) {
+    const ks = m.kindStatus[checkBucket];
     if (ks && ks !== "ok" && ks !== "degraded" && ks !== "unknown" && ks !== "unprobed") return false;
-  }
-  // Repository/gist/git pages are not file downloads: without an explicit
-  // per-kind verdict (kindStatus.web/git/gist) the mirror may only proxy the
-  // release/archive/raw buckets, so a page link must not be 302'd to it (e.g.
-  // gh.monlor.com serves archives/raw 200 but a repo page 404).
-  if (info && (info.kind === "web" || info.kind === "git" || info.kind === "gist")) {
-    const ks = m.kindStatus && m.kindStatus[info.kind];
-    if (ks !== "ok" && ks !== "degraded" && ks !== "unknown" && ks !== "unprobed") return false;
   }
   return !m.status || m.status === "ok" || m.status === "degraded" || m.status === "unknown" || m.status === "unprobed";
 }
