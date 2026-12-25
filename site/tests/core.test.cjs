@@ -575,6 +575,31 @@ test("rank: a blind/unverified local probe must not inherit the 0.75 reliability
   assert.equal(ranking.recommended.mirror.id, "healthy", "a verified healthy mirror must be recommended over a blind one");
 });
 
+test("rank: when only a blind/unverified mirror exists it is a last-resort fallback (not null)", () => {
+  const now = 1_700_000_000_000;
+  const blind = mirror("blind", { priority: 80, baseline: { status: "ok", latencyOk: true, latencyMs: 90, speedOk: true, speedBps: 8e6, reliability: 0.8 } });
+  const info = infoOf("https://github.com/o/r/raw/main/x.txt"); // raw -> auto resolves to latency
+  const ranking = core.rankCandidates({
+    mirrors: [blind],
+    info,
+    strategy: "auto",
+    now,
+    probes: {
+      blind: {
+        id: "blind", at: now - 1000, reachable: true, ok: true,
+        latencyMs: 60, canRead: false, canSpeed: false, speedBps: 0,
+        mode: "no-cors", speedError: "浏览器同源策略读不到响应状态与内容，只能做盲测延迟，无法测速",
+      },
+    },
+  });
+  const ob = ranking.items.find((x) => x.mirror.id === "blind");
+  assert.equal(ob.health, "unverified");
+  assert.equal(ob.usable, false, "still not a verified-usable candidate");
+  assert.equal(ob.fallbackUsable, true, "blind mirror stays as a last-resort fallback");
+  assert.equal(ranking.usableCount, 0, "verified-usable count excludes the blind mirror");
+  assert.equal(ranking.recommended.mirror.id, "blind", "with no verified mirror, the blind one is the fallback recommendation, not null");
+});
+
 test("rank: a server-verified non-2xx probe (530/404) is failed, not an inherited ok, and never recommended", () => {
   const now = 1_700_000_000_000;
   // Baseline says ok (stale snapshot), but the go. Worker /_precheck sees the
@@ -631,34 +656,37 @@ test("go links: static preview fallback points at go.html with url and via param
   }
 });
 
-test("commands: git clone, curl download, and shell-safe file names", () => {
-  assert.equal(core.commandFor(infoOf("https://github.com/o/r.git"), "https://m.example/https://github.com/o/r.git"), 'git clone "https://m.example/https://github.com/o/r.git"');
+test("commands: git clone (+depth), curl/wget/aria2c download, and shell-safe file names", () => {
+  assert.equal(core.commandFor(infoOf("https://github.com/o/r.git"), "https://m.example/https://github.com/o/r.git"),
+    'git clone "https://m.example/https://github.com/o/r.git"\ngit clone --depth=1 "https://m.example/https://github.com/o/r.git"');
   assert.equal(core.commandFor(infoOf("https://github.com/o/r"), "https://m.example/https://github.com/o/r"), 'curl -L "https://m.example/https://github.com/o/r"');
+  const dl = core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/https://github.com/o/r/releases/download/v1/app.zip");
+  assert.equal(dl.split("\n")[0], 'curl -L -C - -o "app.zip" "https://m.example/https://github.com/o/r/releases/download/v1/app.zip"');
+  assert.equal(dl.split("\n")[1], 'wget -c -O "app.zip" "https://m.example/https://github.com/o/r/releases/download/v1/app.zip"');
+  assert.equal(dl.split("\n")[2], 'aria2c -c -x16 -s16 -o "app.zip" "https://m.example/https://github.com/o/r/releases/download/v1/app.zip"');
+  assert.equal(dl.split("\n").length, 3, "download commands are curl, wget, aria2c");
+  // Shell-safe file names: the leading curl line carries the shared escaping.
   assert.equal(
-    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/https://github.com/o/r/releases/download/v1/app.zip"),
-    'curl -L -C - -o "app.zip" "https://m.example/https://github.com/o/r/releases/download/v1/app.zip"'
-  );
-  assert.equal(
-    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/a%22b%60c%24d.zip"), "https://m.example/x"),
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/a%22b%60c%24d.zip"), "https://m.example/x").split("\n")[0],
     'curl -L -C - -o "a_b_c_d.zip" "https://m.example/x"'
   );
   // Shell metacharacters in the URL must be escaped inside the quotes (no
   // command substitution or quote-breaking); path separators and leading dots
   // in the -o filename are neutralized.
   assert.equal(
-    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/$(rm -rf ~)/x?t=1"),
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/$(rm -rf ~)/x?t=1").split("\n")[0],
     'curl -L -C - -o "app.zip" "https://m.example/\\$(rm -rf ~)/x?t=1"'
   );
   assert.equal(
-    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/`id`/x"),
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/app.zip"), "https://m.example/`id`/x").split("\n")[0],
     'curl -L -C - -o "app.zip" "https://m.example/\\`id\\`/x"'
   );
   assert.equal(
-    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/..%2f..%2fetc.zip"), "https://m.example/x"),
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/..%2f..%2fetc.zip"), "https://m.example/x").split("\n")[0],
     'curl -L -C - -o "_.._etc.zip" "https://m.example/x"'
   );
   assert.equal(
-    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/.hidden.zip"), "https://m.example/x"),
+    core.commandFor(infoOf("https://github.com/o/r/releases/download/v1/.hidden.zip"), "https://m.example/x").split("\n")[0],
     'curl -L -C - -o "hidden.zip" "https://m.example/x"'
   );
   assert.equal(core.commandFor(infoOf("https://raw.githubusercontent.com/o/r/main/README.md"), "https://m.example/x/README.md").includes('-o "README.md"'), true);

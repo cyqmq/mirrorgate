@@ -1858,8 +1858,8 @@ details[open] > .deploy-toggle .deploy-chevron,
   border: none;
   padding: 0;
   color: var(--ink-2);
-  white-space: nowrap;
-  word-break: normal;
+  white-space: pre-wrap;
+  word-break: break-word;
   overflow-x: auto;
   scrollbar-width: thin;
 }

@@ -131,10 +131,13 @@
     if (ss && ss.status > 0) {
       const status = ss.status;
       const throttled = status === 429 || status === 403;
-      const okStatus = !throttled && status >= 200 && status < 400;
+      const blocked = ss.ok === false;
+      const okStatus = !throttled && status >= 200 && status < 400 && !blocked;
       let error = "";
       if (throttled) {
         error = status === 429 ? "HTTP 429（被限流）" : "HTTP 403（被拒绝）";
+      } else if (blocked) {
+        error = "服务端判定该镜像不可用（被拦截或限流）";
       } else if (!okStatus) {
         error = "HTTP " + status;
       }

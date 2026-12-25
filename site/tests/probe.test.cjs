@@ -319,6 +319,26 @@ test("probeOne: server-side precheck status is authoritative when CORS is blocke
   assert.match(result.error, /403/);
 });
 
+test("probeOne: server precheck flags a 200 block page (ss.ok=false) as not-ok, not a blind pass", async () => {
+  const calls = [];
+  const mirror = { id: "mS3", host: "s3.example", style: "url", base: "https://s3.example", kinds: ["raw"] };
+  const result = await withFetch(async (url, init) => {
+    calls.push({ url, init });
+    if (init.mode === "cors") throw new TypeError("CORS blocked");
+    return {};
+  }, async () => probeLib.probeOne(mirror, DATA, core, {
+    serverStatus: { status: 200, ok: false, ms: 55, error: "blocked" }, // 伪 200 Cloudflare block page
+  }));
+
+  assert.equal(result.reachable, true);
+  assert.equal(result.ok, false, "a 200 that the server sniffed as a block page must not be ok");
+  assert.equal(result.throttled, false);
+  assert.equal(result.status, 200);
+  assert.equal(result.canRead, true, "server status is a verified read");
+  assert.equal(result.mode, "server");
+  assert.match(result.error, /服务端判定该镜像不可用/);
+});
+
 test("probeOne: server-verified reachable mirror skips the doomed CORS speed probe", async () => {
   const calls = [];
   const mirror = { id: "mS2", host: "s2.example", style: "url", base: "https://s2.example", kinds: ["raw"] };
