@@ -2616,6 +2616,58 @@ details[open] > .deploy-toggle .deploy-chevron,
 
 /* ---------- Toast ---------- */
 
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal {
+  max-width: min(92vw, 500px);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 22px 24px 18px;
+  border: 1px solid var(--line, #d8d3c8);
+  border-radius: 14px;
+  background: var(--bg, #fff);
+  color: var(--ink, #1d1d1f);
+  box-shadow: var(--shadow-lg);
+}
+
+.modal h3 {
+  margin: 0 0 10px;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.modal p {
+  margin: 0 0 10px;
+  font-size: 0.84375rem;
+  line-height: 1.65;
+  color: var(--muted, #5a5a5a);
+}
+
+.modal .modal-note {
+  font-size: 0.78125rem;
+  color: var(--muted, #777);
+}
+
+.modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 .toast {
   position: fixed;
   left: 50%;

@@ -112,6 +112,10 @@
               <span class="probe-switch-track" aria-hidden="true"><span class="probe-switch-thumb"></span></span>
               <span class="probe-switch-label">仍要采样速度（全部镜像合计最多约 10 MB）</span>
             </button>
+            <button type="button" class="probe-switch" id="upload-consent-toggle" role="switch" aria-checked="false" title="允许把脱敏后的测速结果匿名上传到监测站做统计聚合（不含身份、IP、链接；仅镜像+延迟+速度等指标）。关闭后不再上传，已在云端的聚合记录无法追溯到你。可随时切换。" hidden>
+              <span class="probe-switch-track" aria-hidden="true"><span class="probe-switch-thumb"></span></span>
+              <span class="probe-switch-label">匿名上云测速数据（脱敏，仅统计聚合）</span>
+            </button>
             <div class="probe-status-row">
               <span id="probe-status" role="status" aria-live="polite" title="一键测速由你点击后触发：用仓库中的固定样本（samples/）对目录里全部可用镜像逐个实测，每个镜像最多请求约 256 KB 速度样本（另加 1 次延迟请求），不会在打开页面时自动请求镜像。结果长期保存在当前浏览器里，不会按时间过期；只有某个镜像的站点基线测试更新时，才用新基线替换该镜像的本机结果。限流（429/403）的镜像进入 10 分钟冷却。"></span>
               <button type="button" class="btn btn-ghost btn-sm" id="probe-clear" hidden title="清除当前浏览器里保存的全部本机实测结果，恢复站点基线展示">
@@ -413,5 +417,21 @@
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- First-visit consent for the anonymous crowd-sourced probe upload. Shown
+       exactly once (until the visitor chooses), then remembered in
+       localStorage; the "匿名上云" switch in the probe panel can be flipped
+       anytime afterwards. -->
+  <div id="upload-consent-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="upload-consent-title" hidden>
+    <div class="modal">
+      <h3 id="upload-consent-title">是否允许将脱敏后的测速数据匿名上云？</h3>
+      <p>你点击"一键测速/测速"得到的结果（镜像、延迟、速度、是否连接失败等<strong>纯指标</strong>，不含你的身份、IP、粘贴的链接）会匿名上传到本站的监测站，用于<strong>统计聚合</strong>（各镜像的用户实测样本、p50/p95 延迟、速度中位数、众包发现的"CT 可疑"数）。<strong>不会</strong>用于改写权威基线，也<strong>不会</strong>公开你的原始记录。</p>
+      <p class="modal-note">只在测速后上传，不上传不测速就不产生数据；可随时在测速面板的"匿名上云"开关关闭。拒绝只影响上传，不影响测速功能。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="upload-consent-yes">允许匿名上云</button>
+        <button type="button" class="btn btn-ghost" id="upload-consent-no">暂不</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

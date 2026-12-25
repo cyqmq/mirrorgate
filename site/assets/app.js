@@ -48,6 +48,10 @@
     // does not exist, recommending a mirror is pointless, so the workspace shows
     // a warning instead of the recommendation.
     targetExists: null,
+    // Crowd-sourced upload consent: null = not yet asked (first visit shows the
+    // modal once), "granted" = upload anonymized probe results, "denied" = no
+    // upload. Persisted in localStorage; the panel switch can flip it anytime.
+    uploadConsent: null,
   };
 
   function esc(v) {
@@ -89,6 +93,100 @@
     // GitHub Pages / unknown hosts: use the configured canonical go.<domain>.
     const fb = String(cfg.goBaseFallback || "").trim();
     return /^https?:\/\//i.test(fb) ? fb : "";
+  }
+
+  function configuredMsBase() {
+    const b = String(cfg.msBase || "").trim();
+    if (/^https?:\/\//i.test(b)) return b;
+    // Auto-derive mirror.<domain> -> ms.<domain> (the monitor station).
+    try {
+      const h = String(window.location.hostname || "").toLowerCase();
+      if (h.indexOf("mirror.") === 0 && h.length > 7) return "https://ms." + h.slice(7);
+    } catch (e) { /* fall through */ }
+    const fb = String(cfg.msBaseFallback || "").trim();
+    return /^https?:\/\//i.test(fb) ? fb : "";
+  }
+
+  // Upload consent is remembered in localStorage so the first-visit modal shows
+  // exactly once (until the visitor chooses) and the panel switch reflects /
+  // flips it at any time.
+  const UPLOAD_CONSENT_KEY = "mirrorgate.uploadConsent";
+
+  function loadUploadConsent() {
+    try {
+      const v = localStorage.getItem(UPLOAD_CONSENT_KEY);
+      return v === "granted" ? "granted" : (v === "denied" ? "denied" : null);
+    } catch (e) { return null; }
+  }
+
+  function setUploadConsent(v) {
+    state.uploadConsent = v === "granted" ? "granted" : "denied";
+    try { localStorage.setItem(UPLOAD_CONSENT_KEY, state.uploadConsent); } catch (e) { /* storage may be blocked */ }
+    renderUploadConsentUI();
+    return state.uploadConsent;
+  }
+
+  function renderUploadConsentUI() {
+    const t = $("upload-consent-toggle");
+    if (t) {
+      const on = state.uploadConsent === "granted";
+      t.hidden = false;
+      t.setAttribute("aria-checked", on ? "true" : "false");
+      t.classList.toggle("is-on", on);
+      t.title = on
+        ? "已开启：脱敏后的测速结果会上传到监测站做统计聚合（不含身份/IP/链接）。点击关闭。"
+        : "已关闭：测速结果只保存在当前浏览器，不上传。点击开启。";
+    }
+    const modal = $("upload-consent-modal");
+    // Show the first-visit modal only while the visitor has not chosen yet.
+    if (modal && state.uploadConsent === null) modal.hidden = false;
+  }
+
+  function hideUploadConsentModal() {
+    const modal = $("upload-consent-modal");
+    if (modal) modal.hidden = true;
+  }
+
+  // Best-effort upload of this run's visitor-vantage probe results to the
+  // monitor station (fire-and-forget: never blocks or alters the UI, and a
+  // failure is silent). Reports are anonymous — the server sees only the
+  // connection IP for its own rate limit, never the client identity — and are
+  // aggregated server-side as an auxiliary signal (sample size, p50/p95,
+  // median speed, crowd CT-suspect detections), never used to overwrite the
+  // authoritative monitor/Globalping baselines.
+  function uploadProbeReports(ids) {
+    if (state.uploadConsent !== "granted") return;
+    const ms = configuredMsBase();
+    if (!ms) return;
+    const reports = [];
+    const seen = new Set();
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const p = state.probes[id];
+      if (!p || typeof p.at !== "number") continue;
+      reports.push({
+        mirrorId: id,
+        at: p.at,
+        ok: !!p.ok,
+        reachable: !!p.reachable,
+        throttled: !!p.throttled,
+        latencyMs: p.latencyMs || 0,
+        speedBps: p.speedBps || 0,
+        status: p.status || 0,
+        connFailed: !!p.connFailed,
+        ctSuspect: !!p.ctSuspect,
+        error: String(p.error || "").slice(0, 300),
+      });
+    }
+    if (!reports.length) return;
+    fetch(ms.replace(/\/+$/, "") + "/api/probe-report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      body: JSON.stringify({ reports: reports.slice(0, 200) }),
+    }).catch(function () { /* offline/slow: upload is best-effort */ });
   }
 
   // Baseline freshness: mirrors.json.generatedAt is sitegen's hiwiki-fallback
@@ -2340,6 +2438,21 @@
     } catch (e) { /* localStorage unavailable */ }
     state.probes = probeLib.loadCache(window.localStorage);
     updateStrategyUI();
+    // Upload consent: restore the saved choice (or show the first-visit modal
+    // when the visitor has not decided yet). The panel switch / modal buttons
+    // below are bound once here.
+    state.uploadConsent = loadUploadConsent();
+    renderUploadConsentUI();
+    const upYes = $("upload-consent-yes");
+    if (upYes) upYes.addEventListener("click", function () { setUploadConsent("granted"); hideUploadConsentModal(); });
+    const upNo = $("upload-consent-no");
+    if (upNo) upNo.addEventListener("click", function () { setUploadConsent("denied"); hideUploadConsentModal(); });
+    const upToggle = $("upload-consent-toggle");
+    if (upToggle) upToggle.addEventListener("click", function () {
+      // Choosing via the switch also settles a first-visit modal (either way).
+      setUploadConsent(state.uploadConsent === "granted" ? "denied" : "granted");
+      hideUploadConsentModal();
+    });
     if (isHttpUrl(cfg.repoUrl)) {
       const repo = $("repo-link");
       if (repo) repo.href = cfg.repoUrl;
