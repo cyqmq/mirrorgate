@@ -8,7 +8,7 @@ export const MIRROR_DATA = {
   "catalogUpdatedAt": "2026-12-23",
   "generatedBy": "mirrorgate-sitegen + globalping",
   "defaultDirect": "https://github.com",
-  "mirrorCount": 38,
+  "mirrorCount": 37,
   "mirrors": [
     {
       "id": "gh-proxy",
@@ -2789,83 +2789,6 @@ export const MIRROR_DATA = {
           "speedBps": 0,
           "speedOk": false,
           "score": 0.0006
-        }
-      }
-    },
-    {
-      "id": "hi-gg-z321-cc-cd",
-      "name": "gg.z321.cc.cd",
-      "host": "gg.z321.cc.cd",
-      "style": "url",
-      "base": "https://gg.z321.cc.cd/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "throttled",
-      "priority": 18,
-      "score": 0.0005,
-      "latencyMs": 3,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
-        },
-        "全国": {
-          "latencyMs": 3,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0005
         }
       }
     },
