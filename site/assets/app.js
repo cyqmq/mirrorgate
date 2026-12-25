@@ -52,6 +52,16 @@
     // modal once), "granted" = upload anonymized probe results, "denied" = no
     // upload. Persisted in localStorage; the panel switch can flip it anytime.
     uploadConsent: null,
+    // Crowd-sourced baseline (visitor-vantage stats from the monitor station):
+    // map mirrorId -> { samples, okRate, reachableRate, p50LatencyMs,
+    // medianSpeedBps, ctSuspect, regions }. Loaded once per session, merged into
+    // the directory/recommendation as an auxiliary health + latency signal.
+    crowd: null,
+    crowdLoaded: false,
+    // Auto crowd probe on first load (consent-gated, latency-only, one subset
+    // per visit so repeat visits rotate across the catalog).
+    autoProbeDone: false,
+    autoProbing: false,
   };
 
   function esc(v) {
@@ -123,6 +133,8 @@
     state.uploadConsent = v === "granted" ? "granted" : "denied";
     try { localStorage.setItem(UPLOAD_CONSENT_KEY, state.uploadConsent); } catch (e) { /* storage may be blocked */ }
     renderUploadConsentUI();
+    // Granting consent enables the auto crowd probe (latency-only subset).
+    if (state.uploadConsent === "granted") maybeAutoCrowdProbe();
     return state.uploadConsent;
   }
 
@@ -187,6 +199,96 @@
       referrerPolicy: "no-referrer",
       body: JSON.stringify({ reports: reports.slice(0, 200) }),
     }).catch(function () { /* offline/slow: upload is best-effort */ });
+  }
+
+  // Load the crowd-sourced (visitor-vantage) baseline from the monitor station
+  // once per session. Best-effort: on failure the directory simply falls back to
+  // the monitor/Globalping baseline. state.crowd maps mirrorId -> stats.
+  function fetchCrowdStats() {
+    if (state.crowdLoaded) return;
+    state.crowdLoaded = true;
+    const ms = configuredMsBase();
+    if (!ms) return;
+    fetch(ms.replace(/\/+$/, "") + "/api/user-stats?days=7", {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !Array.isArray(j.stats)) return;
+      const byId = {};
+      for (const s of j.stats) byId[s.mirrorId] = s;
+      state.crowd = byId;
+      renderDirectory();
+      rerankAndRender();
+    }).catch(function () { /* crowd baseline is auxiliary: silent */ });
+  }
+
+  // Auto crowd probe: on the first visible load, latency-probe a small rotating
+  // subset (consent-gated) and upload it, so every visit contributes to the
+  // crowd baseline. Deliberately quiet — it never touches the probe status bar,
+  // never blocks a manual 一键测速, and never measures speed.
+  function maybeAutoCrowdProbe() {
+    if (state.autoProbeDone || state.autoProbing) return;
+    if (state.uploadConsent !== "granted") return;
+    if (!state.data || !Array.isArray(state.data.mirrors)) return;
+    state.autoProbeDone = true;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    const pool = state.data.mirrors.filter(function (m) {
+      return !m.offlineSince && m.baseline && (m.baseline.status === "ok" || m.baseline.status === "degraded");
+    });
+    if (!pool.length) return;
+    const dayKey = Math.floor(Date.now() / 86400000);
+    const n = Math.min(6, pool.length);
+    const start = (dayKey * 6) % pool.length;
+    const ids = [];
+    for (let i = 0; i < n; i++) ids.push(pool[(start + i) % pool.length].id);
+    autoCrowdRun(ids);
+  }
+
+  async function autoCrowdRun(ids) {
+    state.autoProbing = true;
+    const ms = configuredMsBase();
+    const reports = [];
+    const byId = {};
+    for (const m of state.data.mirrors) byId[m.id] = m;
+    for (const id of ids) {
+      const mirror = byId[id];
+      if (!mirror) continue;
+      try {
+        const result = await probeLib.probeOne(mirror, state.data, core, {
+          allowSpeed: false,
+          skipSpeedReason: "自动众包实测（仅延迟）",
+          serverStatus: null,
+        });
+        result.baseKey = probeLib.baselineKey(mirror.baseline);
+        state.probes[id] = result;
+        reports.push({
+          mirrorId: id,
+          at: result.at || Date.now(),
+          ok: !!result.ok,
+          reachable: !!result.reachable,
+          throttled: !!result.throttled,
+          latencyMs: result.latencyMs || 0,
+          speedBps: 0,
+          status: result.status || 0,
+          connFailed: !!result.connFailed,
+          ctSuspect: !!result.ctSuspect,
+          error: String(result.error || "").slice(0, 300),
+        });
+      } catch (e) { /* skip one mirror */ }
+    }
+    probeLib.saveCache(window.localStorage, state.probes);
+    if (reports.length && ms) {
+      fetch(ms.replace(/\/+$/, "") + "/api/probe-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        body: JSON.stringify({ reports: reports.slice(0, 200) }),
+      }).catch(function () { /* best-effort */ });
+    }
+    state.autoProbing = false;
+    renderDirectory();
+    rerankAndRender();
   }
 
   // Baseline freshness: mirrors.json.generatedAt is sitegen's hiwiki-fallback
@@ -452,6 +554,12 @@
     renderFreshness();
     renderDirectory();
     rerankAndRender();
+
+    // Crowd baseline: fetch the visitor-vantage stats and, if the visitor opted
+    // in, latency-probe a small rotating subset and upload it (both best-effort,
+    // never block the UI).
+    fetchCrowdStats();
+    maybeAutoCrowdProbe();
 
     if (!state.deepLinkHandled) {
       state.deepLinkHandled = true;
@@ -1395,6 +1503,7 @@
           '<div class="meta-item"><span class="meta-label" title="该镜像声明支持的链接类型，及当前实测可用性：raw 与 release/archive 分开判定（monitor 分测）；仓库/网页、Git、Gist 尚无监测站实测，按下载能力代理路由并标为未验证">能用什么</span><span class="meta-val kind-list">' + kindCapability(m) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="该镜像模板能代理的 GitHub 主机：github.com（网页/发布/归档/Git）、raw.githubusercontent.com（原始文件）、codeload.github.com、gist.github.com。api.github.com 不在代理范围（直连）">代理主机</span><span class="meta-val kind-list">' + proxyHostTags(m) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="浏览器能否直接 fetch 读取该镜像内容：镜像响应带 Access-Control-Allow-Origin 时才能绕过 CORS；否则本页的本机实测只能确认可达、读不到内容">浏览器直读</span><span class="meta-val kind-list">' + corsBadge(m) + "</span></div>" +
+          '<div class="meta-item"><span class="meta-label" title="真实用户浏览器（仅 consent 用户）上传的实测汇总：样本数、可用率、可达率、p50 延迟，作为辅助健康/延迟信号，不覆盖下载权威基线">众包实测</span><span class="meta-val kind-list">' + (crowdBadge(m) || '<span class="host-tag is-unknown" title="尚无 consent 用户上传的实测样本">暂无众包样本</span>') + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="' + esc(baselineSourcePhrase(rec.baseline && rec.baseline.source)) + '">站点基线</span><span class="meta-val">' + esc(baselineText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label" title="本机实测 = 你的浏览器用仓库固定样本实测，非站点基线；长期缓存在当前浏览器，仅当该镜像站点基线更新时由新基线替换">本机实测</span><span class="meta-val">' + esc(localText) + "</span></div>" +
           '<div class="meta-item"><span class="meta-label">为何推荐</span><span class="meta-val">' + esc(reasonText) + "</span></div>" +
@@ -2126,6 +2235,23 @@
     return '<span class="host-tag is-unknown" title="监测站尚未记录 CORS 头">CORS 未验证<i class="kind-dot" aria-hidden="true"></i></span>';
   }
 
+  // Crowd-sourced (visitor-vantage) baseline signal: real users' browsers have
+  // measured this mirror. Auxiliary — never overrides the authoritative monitor
+  // /Globalping baseline, but surfaces a contradiction (crowd consistently
+  // fails a mirror the server side calls usable) as a health check.
+  function crowdBadge(m) {
+    const c = state.crowd && state.crowd[m.id];
+    if (!c || !(c.samples > 0)) return "";
+    const okPct = Math.round((c.okRate || 0) * 100);
+    const rePct = Math.round((c.reachableRate || 0) * 100);
+    const lat = c.p50LatencyMs > 0 ? " · p50 " + core.formatLatency(c.p50LatencyMs) : "";
+    const cls = okPct >= 80 ? "is-ok" : (okPct >= 50 ? "is-partial" : "is-bad");
+    const fail = okPct < 50 && c.samples >= 5;
+    const title = "众包实测（真实用户浏览器视点，仅 consent 用户上传）：" + c.samples + " 个样本 · 可用率 " + okPct + "% · 可达率 " + rePct + "%" + lat +
+      (fail ? "；众包反馈该镜像对真实用户不可用，但服务端基线判定可用——请以本机实测为准" : "；作为辅助信号并入健康/延迟参考，不覆盖下载权威基线");
+    return '<span class="host-tag ' + cls + (fail ? " is-bad" : "") + '" title="' + esc(title) + '">众包 ' + c.samples + ' 样本 · 可用 ' + okPct + '%' + lat + (fail ? "（众包不可用）" : "") + '<i class="kind-dot" aria-hidden="true"></i></span>';
+  }
+
   function directoryStatusOf(m, now) {
     const baseStatus = m.baseline && m.baseline.status ? m.baseline.status : "unknown";
     const p = core.localProbe(state.probes, m.id, now);
@@ -2410,7 +2536,7 @@
       return '<article class="cand-row dir-row' + (p ? " is-local" : "") + '" data-id="' + esc(m.id) + '">' +
         '<div class="cand-main">' +
           '<div class="cand-name">' + esc(name) + "</div>" +
-          '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + '<span class="dir-hosttags">' + proxyHostTags(m) + corsBadge(m) + "</span>" + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
+          '<div class="cand-meta">' + badges.join("") + hostExtra + kindBadge + '<span class="dir-hosttags">' + proxyHostTags(m) + corsBadge(m) + crowdBadge(m) + "</span>" + (net ? "<span>" + esc(net) + "</span>" : "") + "</div>" +
           (!p && b && b.note ? '<div class="dir-extra">' + esc(b.note) + "</div>" : "") +
         "</div>" +
         '<div class="health-cell"' + (healthTitle ? ' title="' + esc(healthTitle) + '"' : "") + ">" + baselinePillHtml(s, b, null, !!p) + '<span class="cell-sub">' + esc(sub) + "</span></div>" +

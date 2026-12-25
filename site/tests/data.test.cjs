@@ -304,6 +304,9 @@ test("site console: local results are persistent and labeled as local, not basel
   assert.ok(app.includes("能用什么") && app.includes("未验证"), "recommendation must explain what a mirror can serve");
   assert.ok(app.includes("未分测"), "unverified page kinds must show a risk badge");
   assert.ok(app.includes("proxyHostTags") && app.includes("host-tag"), "mirror must show which GitHub hosts it proxies");
+  assert.ok(app.includes("fetchCrowdStats") && app.includes("maybeAutoCrowdProbe") && app.includes("autoCrowdRun"), "crowd baseline must auto-probe on load and fetch visitor stats");
+  assert.ok(app.includes("crowdBadge") && app.includes("众包实测"), "directory/recommendation must surface the crowd-sourced baseline");
+  assert.ok(app.includes("uploadConsent") && app.includes("granted"), "crowd upload stays consent-gated");
   assert.ok(css.includes(".kind-chip.is-ok") && css.includes(".kind-chip.is-unknown") && css.includes(".kind-list") && css.includes(".host-tag"), "capability chip + host tag styles must exist");
   assert.ok(app.includes("middleTruncate") && app.includes("cmdShortLine"), "command URL must be middle-truncated");
   assert.ok(app.includes('data-action="toggle-cmd"') && app.includes("toggleCmd") && app.includes("data-cmd-index"), "expanded command and per-command copy must exist");
