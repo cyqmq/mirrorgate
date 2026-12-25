@@ -3,323 +3,13 @@
 // Regenerate with: go run ./cmd/sitegen
 
 export const MIRROR_DATA = {
-  "generatedAt": "2026-12-24T22:01:57.296Z",
+  "generatedAt": "2026-12-25T02:40:18.034Z",
   "catalogVersion": 2,
   "catalogUpdatedAt": "2026-12-23",
   "generatedBy": "mirrorgate-sitegen + globalping",
   "defaultDirect": "https://github.com",
   "mirrorCount": 39,
   "mirrors": [
-    {
-      "id": "hi-g-blfrp-cn",
-      "name": "g.blfrp.cn",
-      "host": "g.blfrp.cn",
-      "style": "url",
-      "base": "https://g.blfrp.cn/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 15,
-      "score": 0.6017,
-      "latencyMs": 391,
-      "speedBps": 18285000,
-      "regions": {
-        "华北": {
-          "latencyMs": 177,
-          "latencyOk": false,
-          "speedBps": 9142500,
-          "speedOk": true,
-          "score": 0.4408
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.4075
-        },
-        "华东": {
-          "latencyMs": 474,
-          "latencyOk": true,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.7722
-        },
-        "华中": {
-          "latencyMs": 385,
-          "latencyOk": true,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.7884
-        },
-        "华南": {
-          "latencyMs": 450,
-          "latencyOk": true,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.7755
-        },
-        "西南": {
-          "latencyMs": 517,
-          "latencyOk": false,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.5575
-        },
-        "西北": {
-          "latencyMs": 366,
-          "latencyOk": false,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.5075
-        },
-        "全国": {
-          "latencyMs": 391,
-          "latencyOk": true,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.6017
-        }
-      }
-    },
-    {
-      "id": "hi-tvv-tw",
-      "name": "tvv.tw",
-      "host": "tvv.tw",
-      "style": "host",
-      "base": "https://tvv.tw/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "ok",
-      "priority": 32,
-      "score": 0.566,
-      "latencyMs": 27,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.016
-        },
-        "全国": {
-          "latencyMs": 27,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.566
-        }
-      }
-    },
-    {
-      "id": "ghproxy-net",
-      "name": "ghproxy.net",
-      "host": "ghproxy.net",
-      "style": "url",
-      "base": "https://ghproxy.net/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "git",
-        "web",
-        "gist",
-        "codeload"
-      ],
-      "status": "ok",
-      "priority": 80,
-      "score": 0.4535,
-      "latencyMs": 779.5,
-      "speedBps": 9204273.65,
-      "regions": {
-        "华北": {
-          "latencyMs": 924.5,
-          "latencyOk": true,
-          "speedBps": 114016.51,
-          "speedOk": true,
-          "score": 0.3362
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 9204273.65,
-          "speedOk": true,
-          "score": 0.2414
-        },
-        "华东": {
-          "latencyMs": 772,
-          "latencyOk": true,
-          "speedBps": 98837.84,
-          "speedOk": true,
-          "score": 0.3433
-        },
-        "华中": {
-          "latencyMs": 816,
-          "latencyOk": true,
-          "speedBps": 76486.27,
-          "speedOk": true,
-          "score": 0.327
-        },
-        "华南": {
-          "latencyMs": 815,
-          "latencyOk": true,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.7328
-        },
-        "西南": {
-          "latencyMs": 694.5,
-          "latencyOk": true,
-          "speedBps": 18286500,
-          "speedOk": true,
-          "score": 0.7655
-        },
-        "西北": {
-          "latencyMs": 680,
-          "latencyOk": true,
-          "speedBps": 18285000,
-          "speedOk": true,
-          "score": 0.7615
-        },
-        "全国": {
-          "latencyMs": 779.5,
-          "latencyOk": true,
-          "speedBps": 9204273.65,
-          "speedOk": true,
-          "score": 0.4535
-        }
-      }
-    },
-    {
-      "id": "hi-gh-monlor-com",
-      "name": "gh.monlor.com",
-      "host": "gh.monlor.com",
-      "style": "url",
-      "base": "https://gh.monlor.com/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 39,
-      "score": 0.4124,
-      "latencyMs": 49,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0195
-        },
-        "全国": {
-          "latencyMs": 49,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.4124
-        }
-      }
-    },
     {
       "id": "gh-proxy",
       "name": "GH-Proxy",
@@ -338,162 +28,84 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 95,
-      "score": 0.412,
-      "latencyMs": 303.5,
-      "speedBps": 6095000,
+      "score": 0.6746,
+      "latencyMs": 413,
+      "speedBps": 5333625,
       "regions": {
         "华北": {
-          "latencyMs": 316,
+          "latencyMs": 300,
           "latencyOk": true,
-          "speedBps": 7619500,
+          "speedBps": 6856875,
           "speedOk": true,
-          "score": 0.7945
+          "score": 0.8721
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
-          "speedBps": 6095000,
+          "speedBps": 5333625,
           "speedOk": true,
-          "score": 0.1808
+          "score": 0.4475
         },
         "华东": {
-          "latencyMs": 410,
+          "latencyMs": 427.5,
           "latencyOk": true,
-          "speedBps": 9142500,
+          "speedBps": 2285625,
           "speedOk": true,
-          "score": 0.6379
+          "score": 0.5435
         },
         "华中": {
-          "latencyMs": 281,
+          "latencyMs": 1809,
           "latencyOk": true,
-          "speedBps": 9142500,
+          "speedBps": 25826.27,
           "speedOk": true,
-          "score": 0.6954
+          "score": 0.2995
         },
         "华南": {
-          "latencyMs": 266,
+          "latencyMs": 1278.5,
           "latencyOk": true,
-          "speedBps": 6857875,
+          "speedBps": 11428125,
           "speedOk": true,
-          "score": 0.6817
+          "score": 0.5989
         },
         "西南": {
-          "latencyMs": 496.5,
+          "latencyMs": 383,
           "latencyOk": true,
-          "speedBps": 966492.86,
+          "speedBps": 13713750,
           "speedOk": true,
-          "score": 0.4442
+          "score": 0.9491
         },
         "西北": {
-          "latencyMs": 696.5,
+          "latencyMs": 559.5,
           "latencyOk": true,
-          "speedBps": 98332.03,
+          "speedBps": 1876873.02,
           "speedOk": true,
-          "score": 0.3682
+          "score": 0.5041
         },
         "全国": {
-          "latencyMs": 303.5,
+          "latencyMs": 413,
           "latencyOk": true,
-          "speedBps": 6095000,
+          "speedBps": 5333625,
           "speedOk": true,
-          "score": 0.412
+          "score": 0.6746
         }
       }
     },
     {
-      "id": "hi-gh-07150721-xyz",
-      "name": "gh.07150721.xyz",
-      "host": "gh.07150721.xyz",
-      "style": "url",
-      "base": "https://gh.07150721.xyz/",
+      "id": "hi-tvv-tw",
+      "name": "tvv.tw",
+      "host": "tvv.tw",
+      "style": "host",
+      "base": "https://tvv.tw/",
       "template": "",
       "kinds": [
         "release",
         "archive",
-        "raw",
-        "web"
+        "raw"
       ],
       "status": "ok",
-      "priority": 27,
-      "score": 0.3689,
-      "latencyMs": 429,
-      "speedBps": 6095000,
-      "regions": {
-        "华北": {
-          "latencyMs": 337.5,
-          "latencyOk": true,
-          "speedBps": 9142500,
-          "speedOk": true,
-          "score": 0.7988
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 6095000,
-          "speedOk": true,
-          "score": 0.1468
-        },
-        "华东": {
-          "latencyMs": 414,
-          "latencyOk": true,
-          "speedBps": 6095000,
-          "speedOk": true,
-          "score": 0.5354
-        },
-        "华中": {
-          "latencyMs": 598,
-          "latencyOk": true,
-          "speedBps": 1306071.43,
-          "speedOk": true,
-          "score": 0.3585
-        },
-        "华南": {
-          "latencyMs": 370.5,
-          "latencyOk": true,
-          "speedBps": 4571250,
-          "speedOk": true,
-          "score": 0.5175
-        },
-        "西南": {
-          "latencyMs": 498,
-          "latencyOk": true,
-          "speedBps": 12190000,
-          "speedOk": true,
-          "score": 0.6551
-        },
-        "西北": {
-          "latencyMs": 522,
-          "latencyOk": true,
-          "speedBps": 468897.44,
-          "speedOk": true,
-          "score": 0.382
-        },
-        "全国": {
-          "latencyMs": 429,
-          "latencyOk": true,
-          "speedBps": 6095000,
-          "speedOk": true,
-          "score": 0.3689
-        }
-      }
-    },
-    {
-      "id": "hi-xsadwsd-kdns-fr",
-      "name": "xsadwsd.kdns.fr",
-      "host": "xsadwsd.kdns.fr",
-      "style": "url",
-      "base": "https://xsadwsd.kdns.fr/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 24,
-      "score": 0.3597,
-      "latencyMs": 64,
+      "priority": 32,
+      "score": 0.566,
+      "latencyMs": 32,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -501,56 +113,362 @@ export const MIRROR_DATA = {
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "华东": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "华中": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "华南": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "西南": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "西北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.012
+          "score": 0.016
         },
         "全国": {
-          "latencyMs": 64,
+          "latencyMs": 32,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.3597
+          "score": 0.566
+        }
+      }
+    },
+    {
+      "id": "hi-gh-monlor-com",
+      "name": "gh.monlor.com",
+      "host": "gh.monlor.com",
+      "style": "url",
+      "base": "https://gh.monlor.com/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 39,
+      "score": 0.5067,
+      "latencyMs": 39,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0195
+        },
+        "全国": {
+          "latencyMs": 39,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.5067
+        }
+      }
+    },
+    {
+      "id": "hi-getgit-love8yun-eu-org",
+      "name": "getgit.love8yun.eu.org",
+      "host": "getgit.love8yun.eu.org",
+      "style": "host",
+      "base": "https://getgit.love8yun.eu.org/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "status": "ok",
+      "priority": 37,
+      "score": 0.4518,
+      "latencyMs": 48,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 463.5,
+          "latencyOk": true,
+          "speedBps": 2742750,
+          "speedOk": true,
+          "score": 0.5491
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0185
+        },
+        "华东": {
+          "latencyMs": 421,
+          "latencyOk": true,
+          "speedBps": 3657000,
+          "speedOk": true,
+          "score": 0.5773
+        },
+        "华中": {
+          "latencyMs": 420,
+          "latencyOk": true,
+          "speedBps": 3047500,
+          "speedOk": true,
+          "score": 0.5068
+        },
+        "华南": {
+          "latencyMs": 385,
+          "latencyOk": true,
+          "speedBps": 2227019.23,
+          "speedOk": true,
+          "score": 0.604
+        },
+        "西南": {
+          "latencyMs": 476,
+          "latencyOk": true,
+          "speedBps": 3352250,
+          "speedOk": true,
+          "score": 0.5589
+        },
+        "西北": {
+          "latencyMs": 455,
+          "latencyOk": true,
+          "speedBps": 3878636.36,
+          "speedOk": true,
+          "score": 0.5683
+        },
+        "全国": {
+          "latencyMs": 48,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.4518
+        }
+      }
+    },
+    {
+      "id": "hi-api-gitproxy-dev",
+      "name": "api.gitproxy.dev",
+      "host": "api.gitproxy.dev",
+      "style": "host",
+      "base": "https://api.gitproxy.dev/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "status": "ok",
+      "priority": 28,
+      "score": 0.4492,
+      "latencyMs": 285,
+      "speedBps": 2612142.86,
+      "regions": {
+        "华北": {
+          "latencyMs": 280,
+          "latencyOk": true,
+          "speedBps": 3048000,
+          "speedOk": true,
+          "score": 0.6964
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 2612142.86,
+          "speedOk": true,
+          "score": 0.2099
+        },
+        "华东": {
+          "latencyMs": 240,
+          "latencyOk": true,
+          "speedBps": 2971312.5,
+          "speedOk": true,
+          "score": 0.6934
+        },
+        "华中": {
+          "latencyMs": 302,
+          "latencyOk": true,
+          "speedBps": 1219000,
+          "speedOk": true,
+          "score": 0.5489
+        },
+        "华南": {
+          "latencyMs": 393,
+          "latencyOk": true,
+          "speedBps": 2829821.43,
+          "speedOk": true,
+          "score": 0.6059
+        },
+        "西南": {
+          "latencyMs": 360,
+          "latencyOk": true,
+          "speedBps": 2449133.93,
+          "speedOk": true,
+          "score": 0.6063
+        },
+        "西北": {
+          "latencyMs": 344.5,
+          "latencyOk": true,
+          "speedBps": 1529593.13,
+          "speedOk": true,
+          "score": 0.5975
+        },
+        "全国": {
+          "latencyMs": 285,
+          "latencyOk": true,
+          "speedBps": 2612142.86,
+          "speedOk": true,
+          "score": 0.4492
+        }
+      }
+    },
+    {
+      "id": "hi-cdn-akaere-online",
+      "name": "cdn.akaere.online",
+      "host": "cdn.akaere.online",
+      "style": "url",
+      "base": "https://cdn.akaere.online/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 35,
+      "score": 0.4363,
+      "latencyMs": 489,
+      "speedBps": 2612714.29,
+      "regions": {
+        "华北": {
+          "latencyMs": 520,
+          "latencyOk": true,
+          "speedBps": 1350101.16,
+          "speedOk": true,
+          "score": 0.4646
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 2612714.29,
+          "speedOk": true,
+          "score": 0.2134
+        },
+        "华东": {
+          "latencyMs": 495.5,
+          "latencyOk": true,
+          "speedBps": 2328547.54,
+          "speedOk": true,
+          "score": 0.4884
+        },
+        "华中": {
+          "latencyMs": 335,
+          "latencyOk": true,
+          "speedBps": 83113.64,
+          "speedOk": true,
+          "score": 0.4972
+        },
+        "华南": {
+          "latencyMs": 434.5,
+          "latencyOk": true,
+          "speedBps": 31046.07,
+          "speedOk": true,
+          "score": 0.5166
+        },
+        "西南": {
+          "latencyMs": 390.5,
+          "latencyOk": true,
+          "speedBps": 5333125,
+          "speedOk": true,
+          "score": 0.6688
+        },
+        "西北": {
+          "latencyMs": 1471.5,
+          "latencyOk": true,
+          "speedBps": 10971000,
+          "speedOk": true,
+          "score": 0.5394
+        },
+        "全国": {
+          "latencyMs": 489,
+          "latencyOk": true,
+          "speedBps": 2612714.29,
+          "speedOk": true,
+          "score": 0.4363
         }
       }
     },
@@ -569,65 +487,295 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 38,
-      "score": 0.3562,
-      "latencyMs": 254,
-      "speedBps": 4572000,
+      "score": 0.4354,
+      "latencyMs": 432,
+      "speedBps": 2539750,
       "regions": {
         "华北": {
-          "latencyMs": 267.5,
+          "latencyMs": 509,
           "latencyOk": true,
-          "speedBps": 10971000,
+          "speedBps": 9144000,
           "speedOk": true,
-          "score": 0.9369
+          "score": 0.8088
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
-          "speedBps": 4572000,
+          "speedBps": 2539750,
           "speedOk": true,
-          "score": 0.119
+          "score": 0.2095
         },
         "华东": {
-          "latencyMs": 252,
+          "latencyMs": 486.5,
           "latencyOk": true,
-          "speedBps": 6095000,
+          "speedBps": 3047500,
           "speedOk": true,
-          "score": 0.6621
+          "score": 0.5244
         },
         "华中": {
-          "latencyMs": 274,
+          "latencyMs": 475,
           "latencyOk": true,
-          "speedBps": 6096000,
+          "speedBps": 3657600,
           "speedOk": true,
-          "score": 0.6066
+          "score": 0.495
         },
         "华南": {
-          "latencyMs": 247,
+          "latencyMs": 398,
           "latencyOk": true,
-          "speedBps": 4571500,
+          "speedBps": 2032000,
           "speedOk": true,
-          "score": 0.6251
+          "score": 0.5893
         },
         "西南": {
-          "latencyMs": 278.5,
+          "latencyMs": 345,
           "latencyOk": true,
-          "speedBps": 4572000,
+          "speedBps": 871416.1,
           "speedOk": true,
-          "score": 0.6319
+          "score": 0.5792
         },
         "西北": {
-          "latencyMs": 236,
-          "latencyOk": true,
-          "speedBps": 4571250,
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 2539750,
           "speedOk": true,
-          "score": 0.669
+          "score": 0.0746
         },
         "全国": {
-          "latencyMs": 254,
+          "latencyMs": 432,
           "latencyOk": true,
-          "speedBps": 4572000,
+          "speedBps": 2539750,
           "speedOk": true,
-          "score": 0.3562
+          "score": 0.4354
+        }
+      }
+    },
+    {
+      "id": "hi-free-cn-eu-org",
+      "name": "free.cn.eu.org",
+      "host": "free.cn.eu.org",
+      "style": "url",
+      "base": "https://free.cn.eu.org/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 19,
+      "score": 0.4008,
+      "latencyMs": 563,
+      "speedBps": 2285625,
+      "regions": {
+        "华北": {
+          "latencyMs": 568.5,
+          "latencyOk": true,
+          "speedBps": 2409172.3,
+          "speedOk": true,
+          "score": 0.4866
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 2285625,
+          "speedOk": true,
+          "score": 0.1809
+        },
+        "华东": {
+          "latencyMs": 610,
+          "latencyOk": true,
+          "speedBps": 74938.52,
+          "speedOk": true,
+          "score": 0.3505
+        },
+        "华中": {
+          "latencyMs": 1563,
+          "latencyOk": true,
+          "speedBps": 87488.04,
+          "speedOk": true,
+          "score": 0.271
+        },
+        "华南": {
+          "latencyMs": 586.5,
+          "latencyOk": true,
+          "speedBps": 1142812.5,
+          "speedOk": true,
+          "score": 0.4556
+        },
+        "西南": {
+          "latencyMs": 484,
+          "latencyOk": true,
+          "speedBps": 4114500,
+          "speedOk": true,
+          "score": 0.5681
+        },
+        "西北": {
+          "latencyMs": 1094,
+          "latencyOk": true,
+          "speedBps": 10285312.5,
+          "speedOk": true,
+          "score": 0.5447
+        },
+        "全国": {
+          "latencyMs": 563,
+          "latencyOk": true,
+          "speedBps": 2285625,
+          "speedOk": true,
+          "score": 0.4008
+        }
+      }
+    },
+    {
+      "id": "hi-down-mxw-xx-kg",
+      "name": "down.mxw.xx.kg",
+      "host": "down.mxw.xx.kg",
+      "style": "host",
+      "base": "https://down.mxw.xx.kg/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "status": "ok",
+      "priority": 33,
+      "score": 0.3814,
+      "latencyMs": 403.5,
+      "speedBps": 1828500,
+      "regions": {
+        "华北": {
+          "latencyMs": 403.5,
+          "latencyOk": true,
+          "speedBps": 2938660.71,
+          "speedOk": true,
+          "score": 0.587
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 1828500,
+          "speedOk": true,
+          "score": 0.1536
+        },
+        "华东": {
+          "latencyMs": 540,
+          "latencyOk": true,
+          "speedBps": 9186454.33,
+          "speedOk": true,
+          "score": 0.7721
+        },
+        "华中": {
+          "latencyMs": 323,
+          "latencyOk": true,
+          "speedBps": 3657000,
+          "speedOk": true,
+          "score": 0.5847
+        },
+        "华南": {
+          "latencyMs": 417,
+          "latencyOk": true,
+          "speedBps": 1075823.53,
+          "speedOk": true,
+          "score": 0.551
+        },
+        "西南": {
+          "latencyMs": 360.5,
+          "latencyOk": true,
+          "speedBps": 2285625,
+          "speedOk": true,
+          "score": 0.6036
+        },
+        "西北": {
+          "latencyMs": 405,
+          "latencyOk": true,
+          "speedBps": 1145685.26,
+          "speedOk": true,
+          "score": 0.5393
+        },
+        "全国": {
+          "latencyMs": 403.5,
+          "latencyOk": true,
+          "speedBps": 1828500,
+          "speedOk": true,
+          "score": 0.3814
+        }
+      }
+    },
+    {
+      "id": "hi-git-yylx-win",
+      "name": "git.yylx.win",
+      "host": "git.yylx.win",
+      "style": "url",
+      "base": "https://git.yylx.win/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 40,
+      "score": 0.3444,
+      "latencyMs": 90,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.02
+        },
+        "全国": {
+          "latencyMs": 90,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.3444
         }
       }
     },
@@ -649,304 +797,74 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 100,
-      "score": 0.3522,
-      "latencyMs": 425,
-      "speedBps": 3657000,
+      "score": 0.3383,
+      "latencyMs": 359,
+      "speedBps": 761875,
       "regions": {
         "华北": {
-          "latencyMs": 339,
+          "latencyMs": 432.5,
           "latencyOk": true,
-          "speedBps": 5877321.43,
+          "speedBps": 9206883.8,
           "speedOk": true,
-          "score": 0.7152
+          "score": 0.8766
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
-          "speedBps": 3657000,
+          "speedBps": 761875,
           "speedOk": true,
-          "score": 0.13
+          "score": 0.1071
         },
         "华东": {
-          "latencyMs": 460,
+          "latencyMs": 382.5,
           "latencyOk": true,
-          "speedBps": 3657000,
+          "speedBps": 1326120.77,
           "speedOk": true,
-          "score": 0.4997
+          "score": 0.5274
         },
         "华中": {
-          "latencyMs": 359,
-          "latencyOk": true,
-          "speedBps": 4571250,
-          "speedOk": true,
-          "score": 0.544
-        },
-        "华南": {
-          "latencyMs": 460,
-          "latencyOk": true,
-          "speedBps": 4660012.14,
-          "speedOk": true,
-          "score": 0.5163
-        },
-        "西南": {
-          "latencyMs": 395,
-          "latencyOk": true,
-          "speedBps": 3657000,
-          "speedOk": true,
-          "score": 0.5506
-        },
-        "西北": {
-          "latencyMs": 397.5,
-          "latencyOk": true,
-          "speedBps": 5714250,
-          "speedOk": true,
-          "score": 0.5828
-        },
-        "全国": {
-          "latencyMs": 425,
-          "latencyOk": true,
-          "speedBps": 3657000,
-          "speedOk": true,
-          "score": 0.3522
-        }
-      }
-    },
-    {
-      "id": "hi-free-cn-eu-org",
-      "name": "free.cn.eu.org",
-      "host": "free.cn.eu.org",
-      "style": "url",
-      "base": "https://free.cn.eu.org/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 19,
-      "score": 0.3495,
-      "latencyMs": 236.5,
-      "speedBps": 4571250,
-      "regions": {
-        "华北": {
-          "latencyMs": 243,
-          "latencyOk": true,
-          "speedBps": 3591696.43,
-          "speedOk": true,
-          "score": 0.6905
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 4571250,
-          "speedOk": true,
-          "score": 0.1095
-        },
-        "华东": {
-          "latencyMs": 223,
-          "latencyOk": true,
-          "speedBps": 4571250,
-          "speedOk": true,
-          "score": 0.6595
-        },
-        "华中": {
-          "latencyMs": 199,
-          "latencyOk": true,
-          "speedBps": 9142500,
-          "speedOk": true,
-          "score": 0.7595
-        },
-        "华南": {
-          "latencyMs": 216,
-          "latencyOk": true,
-          "speedBps": 3591696.43,
-          "speedOk": true,
-          "score": 0.6381
-        },
-        "西南": {
-          "latencyMs": 249,
-          "latencyOk": true,
-          "speedBps": 4114125,
-          "speedOk": true,
-          "score": 0.6495
-        },
-        "西北": {
-          "latencyMs": 258.5,
-          "latencyOk": true,
-          "speedBps": 2829821.43,
-          "speedOk": true,
-          "score": 0.5909
-        },
-        "全国": {
-          "latencyMs": 236.5,
-          "latencyOk": true,
-          "speedBps": 4571250,
-          "speedOk": true,
-          "score": 0.3495
-        }
-      }
-    },
-    {
-      "id": "hi-getgit-love8yun-eu-org",
-      "name": "getgit.love8yun.eu.org",
-      "host": "getgit.love8yun.eu.org",
-      "style": "host",
-      "base": "https://getgit.love8yun.eu.org/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "ok",
-      "priority": 37,
-      "score": 0.3132,
-      "latencyMs": 443,
-      "speedBps": 3352250,
-      "regions": {
-        "华北": {
-          "latencyMs": 463.5,
-          "latencyOk": true,
-          "speedBps": 2742750,
-          "speedOk": true,
-          "score": 0.502
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 3352250,
-          "speedOk": true,
-          "score": 0.0918
-        },
-        "华东": {
-          "latencyMs": 421,
-          "latencyOk": true,
-          "speedBps": 3657000,
-          "speedOk": true,
-          "score": 0.4839
-        },
-        "华中": {
-          "latencyMs": 420,
-          "latencyOk": true,
-          "speedBps": 3047500,
-          "speedOk": true,
-          "score": 0.451
-        },
-        "华南": {
-          "latencyMs": 385,
-          "latencyOk": true,
-          "speedBps": 2227019.23,
-          "speedOk": true,
-          "score": 0.4636
-        },
-        "西南": {
-          "latencyMs": 476,
-          "latencyOk": true,
-          "speedBps": 3352250,
-          "speedOk": true,
-          "score": 0.4749
-        },
-        "西北": {
-          "latencyMs": 455,
-          "latencyOk": true,
-          "speedBps": 3878636.36,
-          "speedOk": true,
-          "score": 0.4849
-        },
-        "全国": {
-          "latencyMs": 443,
-          "latencyOk": true,
-          "speedBps": 3352250,
-          "speedOk": true,
-          "score": 0.3132
-        }
-      }
-    },
-    {
-      "id": "hi-cdn-akaere-online",
-      "name": "cdn.akaere.online",
-      "host": "cdn.akaere.online",
-      "style": "url",
-      "base": "https://cdn.akaere.online/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 35,
-      "score": 0.3059,
-      "latencyMs": 434.5,
-      "speedBps": 3047500,
-      "regions": {
-        "华北": {
-          "latencyMs": 362,
+          "latencyMs": 266,
           "latencyOk": true,
           "speedBps": 2612142.86,
           "speedOk": true,
-          "score": 0.5477
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 3047500,
-          "speedOk": true,
-          "score": 0.0842
-        },
-        "华东": {
-          "latencyMs": 440,
-          "latencyOk": true,
-          "speedBps": 3047500,
-          "speedOk": true,
-          "score": 0.4616
-        },
-        "华中": {
-          "latencyMs": 381,
-          "latencyOk": true,
-          "speedBps": 6095000,
-          "speedOk": true,
-          "score": 0.5336
+          "score": 0.6571
         },
         "华南": {
-          "latencyMs": 477.5,
+          "latencyMs": 414,
           "latencyOk": true,
-          "speedBps": 4571625,
+          "speedBps": 76592.09,
           "speedOk": true,
-          "score": 0.4758
+          "score": 0.5649
         },
         "西南": {
-          "latencyMs": 452.5,
+          "latencyMs": 330,
           "latencyOk": true,
-          "speedBps": 3134857.14,
+          "speedBps": 2539583.33,
           "speedOk": true,
-          "score": 0.4787
+          "score": 0.6741
         },
         "西北": {
-          "latencyMs": 437,
+          "latencyMs": 712,
           "latencyOk": true,
-          "speedBps": 2220321.43,
+          "speedBps": 125758.21,
           "speedOk": true,
-          "score": 0.4551
+          "score": 0.4221
         },
         "全国": {
-          "latencyMs": 434.5,
+          "latencyMs": 359,
           "latencyOk": true,
-          "speedBps": 3047500,
+          "speedBps": 761875,
           "speedOk": true,
-          "score": 0.3059
+          "score": 0.3383
         }
       }
     },
     {
-      "id": "hi-git-yylx-win",
-      "name": "git.yylx.win",
-      "host": "git.yylx.win",
+      "id": "hi-xsadwsd-kdns-fr",
+      "name": "xsadwsd.kdns.fr",
+      "host": "xsadwsd.kdns.fr",
       "style": "url",
-      "base": "https://git.yylx.win/",
+      "base": "https://xsadwsd.kdns.fr/",
       "template": "",
       "kinds": [
         "release",
@@ -955,9 +873,9 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 40,
-      "score": 0.2597,
-      "latencyMs": 238,
+      "priority": 24,
+      "score": 0.3351,
+      "latencyMs": 91,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -965,133 +883,56 @@ export const MIRROR_DATA = {
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "华东": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "华中": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "华南": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "西南": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "西北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.02
+          "score": 0.012
         },
         "全国": {
-          "latencyMs": 238,
+          "latencyMs": 91,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2597
-        }
-      }
-    },
-    {
-      "id": "hi-gh-acmsz-top",
-      "name": "gh.acmsz.top",
-      "host": "gh.acmsz.top",
-      "style": "url",
-      "base": "https://gh.acmsz.top/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 34,
-      "score": 0.2577,
-      "latencyMs": 232,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.017
-        },
-        "全国": {
-          "latencyMs": 232,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.2577
+          "score": 0.3351
         }
       }
     },
@@ -1110,8 +951,8 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 25,
-      "score": 0.2482,
-      "latencyMs": 265,
+      "score": 0.3082,
+      "latencyMs": 117,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -1164,20 +1005,20 @@ export const MIRROR_DATA = {
           "score": 0.0125
         },
         "全国": {
-          "latencyMs": 265,
+          "latencyMs": 117,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2482
+          "score": 0.3082
         }
       }
     },
     {
-      "id": "hi-ghproxy-felicity-land",
-      "name": "ghproxy.felicity.land",
-      "host": "ghproxy.felicity.land",
+      "id": "hi-777-z321-cc-cd",
+      "name": "777.z321.cc.cd",
+      "host": "777.z321.cc.cd",
       "style": "url",
-      "base": "https://ghproxy.felicity.land/",
+      "base": "https://777.z321.cc.cd/",
       "template": "",
       "kinds": [
         "release",
@@ -1186,8 +1027,85 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 14,
-      "score": 0.2481,
+      "priority": 36,
+      "score": 0.3046,
+      "latencyMs": 424,
+      "speedBps": 802512.78,
+      "regions": {
+        "华北": {
+          "latencyMs": 437,
+          "latencyOk": true,
+          "speedBps": 2031666.67,
+          "speedOk": true,
+          "score": 0.5305
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 802512.78,
+          "speedOk": true,
+          "score": 0.0782
+        },
+        "华东": {
+          "latencyMs": 435,
+          "latencyOk": true,
+          "speedBps": 70094.51,
+          "speedOk": true,
+          "score": 0.4142
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 802512.78,
+          "speedOk": true,
+          "score": 0.0356
+        },
+        "华南": {
+          "latencyMs": 435.5,
+          "latencyOk": true,
+          "speedBps": 49439.86,
+          "speedOk": true,
+          "score": 0.5168
+        },
+        "西南": {
+          "latencyMs": 375.5,
+          "latencyOk": true,
+          "speedBps": 1676208.33,
+          "speedOk": true,
+          "score": 0.5745
+        },
+        "西北": {
+          "latencyMs": 651,
+          "latencyOk": true,
+          "speedBps": 81275.56,
+          "speedOk": true,
+          "score": 0.405
+        },
+        "全国": {
+          "latencyMs": 424,
+          "latencyOk": true,
+          "speedBps": 802512.78,
+          "speedOk": true,
+          "score": 0.3046
+        }
+      }
+    },
+    {
+      "id": "hi-gh-acmsz-top",
+      "name": "gh.acmsz.top",
+      "host": "gh.acmsz.top",
+      "style": "url",
+      "base": "https://gh.acmsz.top/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 34,
+      "score": 0.2657,
       "latencyMs": 230,
       "speedBps": 0,
       "regions": {
@@ -1196,210 +1114,56 @@ export const MIRROR_DATA = {
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "华东": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "华中": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "华南": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "西南": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "西北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.007
+          "score": 0.017
         },
         "全国": {
           "latencyMs": 230,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2481
-        }
-      }
-    },
-    {
-      "id": "hi-github-tbap-top",
-      "name": "github.tbap.top",
-      "host": "github.tbap.top",
-      "style": "url",
-      "base": "https://github.tbap.top/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 21,
-      "score": 0.2347,
-      "latencyMs": 391,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0105
-        },
-        "全国": {
-          "latencyMs": 391,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.2347
-        }
-      }
-    },
-    {
-      "id": "hi-gh-dpik-top",
-      "name": "gh.dpik.top",
-      "host": "gh.dpik.top",
-      "style": "url",
-      "base": "https://gh.dpik.top/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 20,
-      "score": 0.228,
-      "latencyMs": 524,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.01
-        },
-        "全国": {
-          "latencyMs": 524,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.228
+          "score": 0.2657
         }
       }
     },
@@ -1418,8 +1182,8 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 22,
-      "score": 0.2272,
-      "latencyMs": 584,
+      "score": 0.2651,
+      "latencyMs": 207,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -1472,11 +1236,475 @@ export const MIRROR_DATA = {
           "score": 0.011
         },
         "全国": {
-          "latencyMs": 584,
+          "latencyMs": 207,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2272
+          "score": 0.2651
+        }
+      }
+    },
+    {
+      "id": "hi-github-cnxiaobai-com",
+      "name": "github.cnxiaobai.com",
+      "host": "github.cnxiaobai.com",
+      "style": "host",
+      "base": "https://github.cnxiaobai.com/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw"
+      ],
+      "status": "ok",
+      "priority": 12,
+      "score": 0.2617,
+      "latencyMs": 201,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.006
+        },
+        "全国": {
+          "latencyMs": 201,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2617
+        }
+      }
+    },
+    {
+      "id": "hi-gh-07150721-xyz",
+      "name": "gh.07150721.xyz",
+      "host": "gh.07150721.xyz",
+      "style": "url",
+      "base": "https://gh.07150721.xyz/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 27,
+      "score": 0.2606,
+      "latencyMs": 238,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 337.5,
+          "latencyOk": true,
+          "speedBps": 9142500,
+          "speedOk": true,
+          "score": 0.9011
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0135
+        },
+        "华东": {
+          "latencyMs": 414,
+          "latencyOk": true,
+          "speedBps": 6095000,
+          "speedOk": true,
+          "score": 0.6818
+        },
+        "华中": {
+          "latencyMs": 598,
+          "latencyOk": true,
+          "speedBps": 1306071.43,
+          "speedOk": true,
+          "score": 0.3978
+        },
+        "华南": {
+          "latencyMs": 370.5,
+          "latencyOk": true,
+          "speedBps": 4571250,
+          "speedOk": true,
+          "score": 0.6635
+        },
+        "西南": {
+          "latencyMs": 498,
+          "latencyOk": true,
+          "speedBps": 12190000,
+          "speedOk": true,
+          "score": 0.801
+        },
+        "西北": {
+          "latencyMs": 522,
+          "latencyOk": true,
+          "speedBps": 468897.44,
+          "speedOk": true,
+          "score": 0.4547
+        },
+        "全国": {
+          "latencyMs": 238,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2606
+        }
+      }
+    },
+    {
+      "id": "ghproxy-net",
+      "name": "ghproxy.net",
+      "host": "ghproxy.net",
+      "style": "url",
+      "base": "https://ghproxy.net/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "git",
+        "web",
+        "gist",
+        "codeload"
+      ],
+      "status": "ok",
+      "priority": 80,
+      "score": 0.2573,
+      "latencyMs": 1002,
+      "speedBps": 81629.46,
+      "regions": {
+        "华北": {
+          "latencyMs": 987,
+          "latencyOk": true,
+          "speedBps": 81629.46,
+          "speedOk": true,
+          "score": 0.3428
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 81629.46,
+          "speedOk": true,
+          "score": 0.0461
+        },
+        "华东": {
+          "latencyMs": 1201.5,
+          "latencyOk": true,
+          "speedBps": 81629.46,
+          "speedOk": true,
+          "score": 0.3135
+        },
+        "华中": {
+          "latencyMs": 981,
+          "latencyOk": true,
+          "speedBps": 69261.36,
+          "speedOk": true,
+          "score": 0.3364
+        },
+        "华南": {
+          "latencyMs": 1030.5,
+          "latencyOk": true,
+          "speedBps": 18285000,
+          "speedOk": true,
+          "score": 0.7658
+        },
+        "西南": {
+          "latencyMs": 958.5,
+          "latencyOk": true,
+          "speedBps": 69670.66,
+          "speedOk": true,
+          "score": 0.3625
+        },
+        "西北": {
+          "latencyMs": 926.5,
+          "latencyOk": true,
+          "speedBps": 78141.03,
+          "speedOk": true,
+          "score": 0.3718
+        },
+        "全国": {
+          "latencyMs": 1002,
+          "latencyOk": true,
+          "speedBps": 81629.46,
+          "speedOk": true,
+          "score": 0.2573
+        }
+      }
+    },
+    {
+      "id": "hi-ghproxy-felicity-land",
+      "name": "ghproxy.felicity.land",
+      "host": "ghproxy.felicity.land",
+      "style": "url",
+      "base": "https://ghproxy.felicity.land/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 14,
+      "score": 0.2543,
+      "latencyMs": 237,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.007
+        },
+        "全国": {
+          "latencyMs": 237,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2543
+        }
+      }
+    },
+    {
+      "id": "hi-gh-dpik-top",
+      "name": "gh.dpik.top",
+      "host": "gh.dpik.top",
+      "style": "url",
+      "base": "https://gh.dpik.top/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 20,
+      "score": 0.2518,
+      "latencyMs": 268,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.01
+        },
+        "全国": {
+          "latencyMs": 268,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2518
+        }
+      }
+    },
+    {
+      "id": "hi-github-tbap-top",
+      "name": "github.tbap.top",
+      "host": "github.tbap.top",
+      "style": "url",
+      "base": "https://github.tbap.top/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 21,
+      "score": 0.2494,
+      "latencyMs": 288,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0105
+        },
+        "全国": {
+          "latencyMs": 288,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2494
         }
       }
     },
@@ -1495,8 +1723,8 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 17,
-      "score": 0.2238,
-      "latencyMs": 617,
+      "score": 0.239,
+      "latencyMs": 367,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -1549,96 +1777,20 @@ export const MIRROR_DATA = {
           "score": 0.0085
         },
         "全国": {
-          "latencyMs": 617,
+          "latencyMs": 367,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2238
+          "score": 0.239
         }
       }
     },
     {
-      "id": "hi-github-cnxiaobai-com",
-      "name": "github.cnxiaobai.com",
-      "host": "github.cnxiaobai.com",
-      "style": "host",
-      "base": "https://github.cnxiaobai.com/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "ok",
-      "priority": 12,
-      "score": 0.2218,
-      "latencyMs": 598,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.006
-        },
-        "全国": {
-          "latencyMs": 598,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.2218
-        }
-      }
-    },
-    {
-      "id": "hi-gitproxy-127731-xyz",
-      "name": "gitproxy.127731.xyz",
-      "host": "gitproxy.127731.xyz",
+      "id": "hi-g-blfrp-cn",
+      "name": "g.blfrp.cn",
+      "host": "g.blfrp.cn",
       "style": "url",
-      "base": "https://gitproxy.127731.xyz/",
+      "base": "https://g.blfrp.cn/",
       "template": "",
       "kinds": [
         "release",
@@ -1647,220 +1799,66 @@ export const MIRROR_DATA = {
         "web"
       ],
       "status": "ok",
-      "priority": 11,
-      "score": 0.2171,
-      "latencyMs": 814,
+      "priority": 15,
+      "score": 0.2314,
+      "latencyMs": 469,
       "speedBps": 0,
       "regions": {
         "华北": {
-          "latencyMs": 0,
+          "latencyMs": 177,
           "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0055
+          "speedBps": 9142500,
+          "speedOk": true,
+          "score": 0.5047
         },
         "东北": {
           "latencyMs": 0,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.0055
+          "score": 0.0075
         },
         "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0055
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0055
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0055
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0055
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0055
-        },
-        "全国": {
-          "latencyMs": 814,
+          "latencyMs": 474,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2171
-        }
-      }
-    },
-    {
-      "id": "hi-ghproxy-monkeyray-net",
-      "name": "ghproxy.monkeyray.net",
-      "host": "ghproxy.monkeyray.net",
-      "style": "url",
-      "base": "https://ghproxy.monkeyray.net/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 10,
-      "score": 0.2171,
-      "latencyMs": 784,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.005
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.005
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.005
+          "score": 0.3847
         },
         "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.005
+          "latencyMs": 385,
+          "latencyOk": true,
+          "speedBps": 18285000,
+          "speedOk": true,
+          "score": 0.8493
         },
         "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.005
+          "latencyMs": 450,
+          "latencyOk": true,
+          "speedBps": 18285000,
+          "speedOk": true,
+          "score": 0.8957
         },
         "西南": {
-          "latencyMs": 0,
+          "latencyMs": 517,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.005
+          "score": 0.1575
         },
         "西北": {
-          "latencyMs": 0,
+          "latencyMs": 366,
           "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.005
+          "speedBps": 18285000,
+          "speedOk": true,
+          "score": 0.5075
         },
         "全国": {
-          "latencyMs": 784,
+          "latencyMs": 469,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2171
-        }
-      }
-    },
-    {
-      "id": "hi-git-669966-xyz",
-      "name": "git.669966.xyz",
-      "host": "git.669966.xyz",
-      "style": "url",
-      "base": "https://git.669966.xyz/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "ok",
-      "priority": 16,
-      "score": 0.212,
-      "latencyMs": 2336,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.008
-        },
-        "全国": {
-          "latencyMs": 2336,
-          "latencyOk": true,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.212
+          "score": 0.2314
         }
       }
     },
@@ -1879,8 +1877,8 @@ export const MIRROR_DATA = {
       ],
       "status": "ok",
       "priority": 13,
-      "score": 0.2117,
-      "latencyMs": 1809,
+      "score": 0.2285,
+      "latencyMs": 508,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -1933,11 +1931,242 @@ export const MIRROR_DATA = {
           "score": 0.0065
         },
         "全国": {
-          "latencyMs": 1809,
+          "latencyMs": 508,
           "latencyOk": true,
           "speedBps": 0,
           "speedOk": false,
-          "score": 0.2117
+          "score": 0.2285
+        }
+      }
+    },
+    {
+      "id": "hi-gitproxy-127731-xyz",
+      "name": "gitproxy.127731.xyz",
+      "host": "gitproxy.127731.xyz",
+      "style": "url",
+      "base": "https://gitproxy.127731.xyz/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 11,
+      "score": 0.219,
+      "latencyMs": 827,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.0055
+        },
+        "全国": {
+          "latencyMs": 827,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.219
+        }
+      }
+    },
+    {
+      "id": "hi-git-669966-xyz",
+      "name": "git.669966.xyz",
+      "host": "git.669966.xyz",
+      "style": "url",
+      "base": "https://git.669966.xyz/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 16,
+      "score": 0.2183,
+      "latencyMs": 1083,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.008
+        },
+        "全国": {
+          "latencyMs": 1083,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2183
+        }
+      }
+    },
+    {
+      "id": "hi-ghproxy-monkeyray-net",
+      "name": "ghproxy.monkeyray.net",
+      "host": "ghproxy.monkeyray.net",
+      "style": "url",
+      "base": "https://ghproxy.monkeyray.net/",
+      "template": "",
+      "kinds": [
+        "release",
+        "archive",
+        "raw",
+        "web"
+      ],
+      "status": "ok",
+      "priority": 10,
+      "score": 0.2151,
+      "latencyMs": 1104,
+      "speedBps": 0,
+      "regions": {
+        "华北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "东北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "华东": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "华中": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "华南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "西南": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "西北": {
+          "latencyMs": 0,
+          "latencyOk": false,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.005
+        },
+        "全国": {
+          "latencyMs": 1104,
+          "latencyOk": true,
+          "speedBps": 0,
+          "speedOk": false,
+          "score": 0.2151
         }
       }
     },
@@ -1960,7 +2189,7 @@ export const MIRROR_DATA = {
       "status": "failed",
       "priority": 70,
       "score": 0.0017,
-      "latencyMs": 19,
+      "latencyMs": 23,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2013,7 +2242,7 @@ export const MIRROR_DATA = {
           "score": 0.0017
         },
         "全国": {
-          "latencyMs": 19,
+          "latencyMs": 23,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2040,7 +2269,7 @@ export const MIRROR_DATA = {
       "status": "failed",
       "priority": 60,
       "score": 0.0015,
-      "latencyMs": 375,
+      "latencyMs": 406,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2093,7 +2322,7 @@ export const MIRROR_DATA = {
           "score": 0.0015
         },
         "全国": {
-          "latencyMs": 375,
+          "latencyMs": 406,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2114,7 +2343,7 @@ export const MIRROR_DATA = {
       "status": "failed",
       "priority": 50,
       "score": 0.0013,
-      "latencyMs": 403,
+      "latencyMs": 401,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2167,7 +2396,7 @@ export const MIRROR_DATA = {
           "score": 0.0013
         },
         "全国": {
-          "latencyMs": 403,
+          "latencyMs": 401,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2194,7 +2423,7 @@ export const MIRROR_DATA = {
       "status": "failed",
       "priority": 45,
       "score": 0.0011,
-      "latencyMs": 400,
+      "latencyMs": 403,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2247,164 +2476,11 @@ export const MIRROR_DATA = {
           "score": 0.0011
         },
         "全国": {
-          "latencyMs": 400,
+          "latencyMs": 403,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
           "score": 0.0011
-        }
-      }
-    },
-    {
-      "id": "hi-777-z321-cc-cd",
-      "name": "777.z321.cc.cd",
-      "host": "777.z321.cc.cd",
-      "style": "url",
-      "base": "https://777.z321.cc.cd/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw",
-        "web"
-      ],
-      "status": "throttled",
-      "priority": 36,
-      "score": 0.0009,
-      "latencyMs": 11,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        },
-        "全国": {
-          "latencyMs": 11,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0009
-        }
-      }
-    },
-    {
-      "id": "hi-down-mxw-xx-kg",
-      "name": "down.mxw.xx.kg",
-      "host": "down.mxw.xx.kg",
-      "style": "host",
-      "base": "https://down.mxw.xx.kg/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "throttled",
-      "priority": 33,
-      "score": 0.0008,
-      "latencyMs": 12,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
-        },
-        "全国": {
-          "latencyMs": 12,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0008
         }
       }
     },
@@ -2424,7 +2500,7 @@ export const MIRROR_DATA = {
       "status": "throttled",
       "priority": 31,
       "score": 0.0008,
-      "latencyMs": 12,
+      "latencyMs": 11,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2477,7 +2553,7 @@ export const MIRROR_DATA = {
           "score": 0.0008
         },
         "全国": {
-          "latencyMs": 12,
+          "latencyMs": 11,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2501,7 +2577,7 @@ export const MIRROR_DATA = {
       "status": "throttled",
       "priority": 30,
       "score": 0.0008,
-      "latencyMs": 4,
+      "latencyMs": 53,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2554,7 +2630,7 @@ export const MIRROR_DATA = {
           "score": 0.0008
         },
         "全国": {
-          "latencyMs": 4,
+          "latencyMs": 53,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2578,7 +2654,7 @@ export const MIRROR_DATA = {
       "status": "throttled",
       "priority": 29,
       "score": 0.0007,
-      "latencyMs": 11,
+      "latencyMs": 14,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2631,83 +2707,7 @@ export const MIRROR_DATA = {
           "score": 0.0007
         },
         "全国": {
-          "latencyMs": 11,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        }
-      }
-    },
-    {
-      "id": "hi-api-gitproxy-dev",
-      "name": "api.gitproxy.dev",
-      "host": "api.gitproxy.dev",
-      "style": "host",
-      "base": "https://api.gitproxy.dev/",
-      "template": "",
-      "kinds": [
-        "release",
-        "archive",
-        "raw"
-      ],
-      "status": "throttled",
-      "priority": 28,
-      "score": 0.0007,
-      "latencyMs": 16,
-      "speedBps": 0,
-      "regions": {
-        "华北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "东北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "华东": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "华中": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "华南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "西南": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "西北": {
-          "latencyMs": 0,
-          "latencyOk": false,
-          "speedBps": 0,
-          "speedOk": false,
-          "score": 0.0007
-        },
-        "全国": {
-          "latencyMs": 16,
+          "latencyMs": 14,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2885,7 +2885,7 @@ export const MIRROR_DATA = {
       "status": "throttled",
       "priority": 18,
       "score": 0.0005,
-      "latencyMs": 5,
+      "latencyMs": 3,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -2938,7 +2938,7 @@ export const MIRROR_DATA = {
           "score": 0.0005
         },
         "全国": {
-          "latencyMs": 5,
+          "latencyMs": 3,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
@@ -2961,7 +2961,7 @@ export const MIRROR_DATA = {
       "status": "failed",
       "priority": 9,
       "score": 0.0002,
-      "latencyMs": 4139,
+      "latencyMs": 3267,
       "speedBps": 0,
       "regions": {
         "华北": {
@@ -3014,7 +3014,7 @@ export const MIRROR_DATA = {
           "score": 0.0002
         },
         "全国": {
-          "latencyMs": 4139,
+          "latencyMs": 3267,
           "latencyOk": false,
           "speedBps": 0,
           "speedOk": false,
