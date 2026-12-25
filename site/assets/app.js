@@ -42,6 +42,12 @@
     // Globalping probes in the visitor's own region.
     region: "",
     regionReady: false,
+    // Target existence verdict from a direct GitHub probe: null = unknown/not
+    // verified (CORS/network limit), {exists:false,status:404} = the target URL
+    // itself returns 404/410, {exists:true,status} = reachable. When the target
+    // does not exist, recommending a mirror is pointless, so the workspace shows
+    // a warning instead of the recommendation.
+    targetExists: null,
   };
 
   function esc(v) {
@@ -449,6 +455,51 @@
     renderProbeControls();
   }
 
+  // Probe the original GitHub URL directly (browser vantage, the same one that
+  // will open the recommended link). A definite 404/410 means the target does
+  // not exist (typo, deleted repo/file, or a private resource), so recommending
+  // a mirror is pointless. 429/403 and network/CORS failures are "cannot
+  // verify" (null) and never block the recommendation (avoid false negatives).
+  async function verifyTargetExists(url) {
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(function () { ctl.abort(); }, 5000);
+      const res = await fetch(url, {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "follow",
+        referrerPolicy: "no-referrer",
+        headers: { Range: "bytes=0-0", Accept: "*/*" },
+        signal: ctl.signal,
+      });
+      clearTimeout(timer);
+      try { await (res.body && res.body.cancel()); } catch (e) { /* ignore */ }
+      const s = res.status;
+      if (s === 404 || s === 410) return { exists: false, status: s };
+      if (s === 429 || s === 403) return { exists: null, status: s };
+      return { exists: true, status: s };
+    } catch (e) {
+      return { exists: null, status: 0 };
+    }
+  }
+
+  let targetCheckToken = 0;
+  async function checkTargetExists(info) {
+    const token = ++targetCheckToken;
+    const url = info && (info.original || info.full);
+    if (!info || info.directOnly || !url) {
+      state.targetExists = null;
+      return;
+    }
+    state.targetExists = null;
+    const result = await verifyTargetExists(url);
+    if (token !== targetCheckToken) return; // superseded by a newer input
+    state.targetExists = result;
+    rerankAndRender({ skipTargetCheck: true });
+  }
+
   function handleRoute(opts) {
     opts = opts || {};
     const input = $("url-input");
@@ -467,6 +518,9 @@
       return;
     }
     state.info = parsed.info;
+    // Verify the target itself exists before recommending a mirror line (a
+    // 404 typo/deleted target makes every line pointless). Non-blocking.
+    checkTargetExists(parsed.info);
     // A different link resets any "your network changed the result" note; the
     // same link re-routed keeps it (the measurement is still the explanation).
     if (state.recoChanged && parsed.info.full !== (state._prevFull || "")) {
@@ -540,6 +594,24 @@
     const metaEl = $("route-meta");
     const cands = $("cands-area");
     const advanced = $("advanced");
+
+    // The target URL itself returns 404/410 (typo, deleted repo/file, or a
+    // private resource): recommending a mirror line is pointless because every
+    // line would 404 too. Show a warning instead of the recommendation.
+    if (state.targetExists && state.targetExists.exists === false) {
+      metaEl.textContent = "已识别：" + (info ? info.host : "") + " · 目标不存在（HTTP " + state.targetExists.status + "）";
+      hintEl.textContent = "该 GitHub 地址返回 " + state.targetExists.status + "，可能是拼写错误、仓库/文件已删除或私有资源。已暂停推荐镜像线路——请检查链接后重试。";
+      cands.hidden = true;
+      if (advanced) advanced.hidden = true;
+      const rs = $("rank-source");
+      if (rs) rs.hidden = true;
+      const reco = $("reco-area");
+      if (reco) reco.innerHTML = '<div class="reco-note" role="alert"><strong>目标不存在</strong>（HTTP ' + state.targetExists.status + '）：该 GitHub 地址没有对应内容，任何镜像线路都无法加速一个不存在的资源。请检查链接拼写，或确认仓库/文件未被删除。</div>';
+      const dirRow = $("direct-row");
+      if (dirRow) dirRow.hidden = true;
+      renderProbeControls();
+      return;
+    }
 
     if (info.directOnly) {
       metaEl.textContent = "已识别：" + info.host + "（不走镜像）";
