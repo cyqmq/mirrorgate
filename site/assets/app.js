@@ -215,7 +215,7 @@
     state.crowdLoaded = true;
     const ms = configuredMsBase();
     if (!ms) return;
-    fetch(ms.replace(/\/+$/, "") + "/api/user-stats?days=7", {
+    fetch(ms.replace(/\/+$/, "") + "/api/user-stats?days=3", {
       credentials: "omit",
       referrerPolicy: "no-referrer",
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
