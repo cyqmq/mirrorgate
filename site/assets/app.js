@@ -213,19 +213,31 @@
   function fetchCrowdStats() {
     if (state.crowdLoaded) return;
     state.crowdLoaded = true;
-    const ms = configuredMsBase();
-    if (!ms) return;
-    fetch(ms.replace(/\/+$/, "") + "/api/user-stats?days=3", {
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || !Array.isArray(j.stats)) return;
+    function apply(j) {
+      if (!j || !Array.isArray(j.stats)) return false;
       const byId = {};
       for (const s of j.stats) byId[s.mirrorId] = s;
       state.crowd = byId;
       renderDirectory();
       rerankAndRender();
-    }).catch(function () { /* crowd baseline is auxiliary: silent */ });
+      return true;
+    }
+    function fromMonitor() {
+      const ms = configuredMsBase();
+      if (!ms) return;
+      fetch(ms.replace(/\/+$/, "") + "/api/user-stats?days=3", {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(apply)
+        .catch(function () { /* crowd baseline is auxiliary: silent */ });
+    }
+    // Prefer the same-origin static snapshot (published by the hourly refresh)
+    // so ordinary console loads never hit the monitor Worker/D1; fall back to
+    // the live monitor API when the snapshot is missing.
+    fetch("./data/snapshot/user-stats.json", { credentials: "omit", referrerPolicy: "no-referrer" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!apply(j)) fromMonitor(); })
+      .catch(fromMonitor);
   }
 
   // Check the go. short-link Worker once per session (its /_health is CORS-open

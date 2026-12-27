@@ -65,6 +65,24 @@ jobs:
           MONITOR_BASELINE_URL: https://ms.clc.ccwu.cc/api/baseline
         run: node scripts/apply-monitor-baseline.mjs --fetch-only
 
+      - name: Refresh static monitor snapshots
+        # Publish the monitor's read-heavy endpoints as static JSON on the console
+        # origin (site/data/snapshot/) so the console crowd stats, router and Go
+        # engine can read them without touching the monitor Worker or D1.
+        run: |
+          mkdir -p site/data/snapshot
+          base="https://ms.clc.ccwu.cc"
+          curl -fsS --max-time 30 "$base/api/baseline" -o site/data/snapshot/baseline.json || rm -f site/data/snapshot/baseline.json
+          curl -fsS --max-time 30 "$base/api/history?hours=72" -o site/data/snapshot/history-72h.json || rm -f site/data/snapshot/history-72h.json
+          curl -fsS --max-time 30 "$base/api/user-stats?days=2" -o site/data/snapshot/user-stats.json || rm -f site/data/snapshot/user-stats.json
+          curl -fsS --max-time 30 "$base/api/ingest-stats?days=2" -o site/data/snapshot/ingest-stats.json || rm -f site/data/snapshot/ingest-stats.json
+          curl -fsS --max-time 30 "$base/api/catalog" -o site/data/snapshot/catalog.json || rm -f site/data/snapshot/catalog.json
+          for f in site/data/snapshot/*.json; do
+            [ -f "$f" ] || continue
+            python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" 2>/dev/null || rm -f "$f"
+          done
+          ls -l site/data/snapshot
+
       - name: Refresh baseline (pre-check + Globalping)
         env:
           GLOBALPING_TOKEN: ${{ secrets.GLOBALPING_TOKEN }}
@@ -106,7 +124,8 @@ jobs:
           cp site/data/mirrors.json "${RUNNER_TEMP}/mirrors.json"
           cp edge/src/mirrors.generated.js "${RUNNER_TEMP}/mirrors.generated.js"
           cp site/data/baseline.monitor.json "${RUNNER_TEMP}/baseline.monitor.json"
-          git add site/data/mirrors.json edge/src/mirrors.generated.js site/data/baseline.monitor.json
+          cp -r site/data/snapshot "${RUNNER_TEMP}/snapshot" 2>/dev/null || true
+          git add site/data/mirrors.json edge/src/mirrors.generated.js site/data/baseline.monitor.json site/data/snapshot
           if git diff --cached --quiet; then
             echo "no data change"
           else
@@ -123,7 +142,8 @@ jobs:
             git reset --hard origin/main 2>/dev/null || { git fetch origin main; git reset --hard origin/main; }
             cp "${RUNNER_TEMP}/mirrors.json" site/data/mirrors.json
             cp "${RUNNER_TEMP}/mirrors.generated.js" edge/src/mirrors.generated.js
-            git add site/data/mirrors.json edge/src/mirrors.generated.js
+            rm -rf site/data/snapshot && cp -r "${RUNNER_TEMP}/snapshot" site/data/snapshot 2>/dev/null || true
+            git add site/data/mirrors.json edge/src/mirrors.generated.js site/data/snapshot
             git commit -m "data: Globalping baseline refresh" || echo "no commit needed after rebase"
           fi
           git push
