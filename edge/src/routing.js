@@ -311,6 +311,26 @@ export function parseGoRequest(requestUrl) {
     return fail("missing-url", "provide a GitHub path such as /owner/repo or a ?url= parameter");
   }
 
+  // ghproxy-compatible scheme-prefixed form:
+  //   /https://github.com/owner/repo/...   (and /http://..., raw/codeload/gist)
+  // ghproxy.net / ghfast.top / octojet and other tools build node URLs exactly
+  // like this: <prefix>/https://<github-url>. The first path segment is a bare
+  // scheme ("https:" / "http:"), so it is never a real GitHub owner (usernames
+  // cannot contain ":"). Reassemble the embedded absolute URL and validate it
+  // through the same allowlist as ?url= so the Worker can never act as an open
+  // redirector. The non-via query is appended, matching the path forms.
+  const schemeLower = decodedSegs[0].toLowerCase();
+  if (schemeLower === "https:" || schemeLower === "http:") {
+    if (decodedSegs.length < 2) {
+      return fail("invalid-path", "URL is missing a host");
+    }
+    const embedded = schemeLower + "//" + decodedSegs.slice(1).map(goPathEscape).join("/");
+    const target = embedded + (query ? "?" + query : "");
+    const parsed = parseGitHubURL(target);
+    if (!parsed.ok) return parsed;
+    return { ok: true, info: parsed.info, via };
+  }
+
   // /<github host>/... form. GitHub usernames cannot contain dots, so a first
   // segment such as "raw.githubusercontent.com" is never a real owner name.
   let hostKey = "github.com";

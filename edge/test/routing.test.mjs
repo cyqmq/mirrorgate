@@ -144,6 +144,51 @@ test("parseGoRequest: explicit github host form, url form and direct-only hosts"
   assert.equal(api.info.directOnly, false);
 });
 
+test("parseGoRequest: scheme-prefixed full URL (ghproxy/octojet form) is accepted and validated", () => {
+  // ghproxy.net / ghfast.top / octojet build node URLs as <prefix>/https://<url>.
+  const gh = parseGoRequest(goPath("/https://github.com/git/git/archive/refs/tags/v2.43.0.zip"));
+  assert.equal(gh.ok, true);
+  assert.equal(gh.info.host, "github.com");
+  assert.equal(gh.info.kind, "archive");
+  assert.equal(gh.info.original, "https://github.com/git/git/archive/refs/tags/v2.43.0.zip");
+  assert.equal(gh.info.full, gh.info.original);
+
+  // Non-github.com hosts and a query, with the outer via stripped.
+  const raw = parseGoRequest(goPath("/https://raw.githubusercontent.com/o/r/main/x.txt?raw=1&via=m1"));
+  assert.equal(raw.ok, true);
+  assert.equal(raw.via, "m1");
+  assert.equal(raw.info.host, "raw.githubusercontent.com");
+  assert.equal(raw.info.kind, "raw");
+  assert.equal(raw.info.query, "raw=1");
+
+  const gist = parseGoRequest(goPath("/https://gist.github.com/u/abc"));
+  assert.equal(gist.ok, true);
+  assert.equal(gist.info.kind, "gist");
+
+  const codeload = parseGoRequest(goPath("/https://codeload.github.com/o/r/zip/refs/heads/main"));
+  assert.equal(codeload.ok, true);
+  assert.equal(codeload.info.kind, "codeload");
+
+  // http scheme and the single-slash variant (https:/github.com) both normalize.
+  assert.equal(parseGoRequest(goPath("/http://github.com/o/r")).info.host, "github.com");
+  assert.equal(parseGoRequest(goPath("/https:/github.com/o/r")).info.host, "github.com");
+  // Protocol-relative already worked via the host form; keep it stable.
+  assert.equal(parseGoRequest(goPath("//github.com/o/r")).info.kind, "web");
+
+  // Rejections: never an open redirect, no credentials, no non-GitHub host.
+  const rejected = [
+    ["/https://example.com/x", "unsupported-host"],
+    ["/https://user:pass@github.com/o/r", "credentials"],
+    ["/https://github.com:8443/o/r", "unsupported-port"],
+    ["/https://ftp.github.com/o/r", "unsupported-host"],
+  ];
+  for (const [p, error] of rejected) {
+    const r = parseGoRequest(goPath(p));
+    assert.equal(r.ok, false, p + " should be rejected");
+    assert.equal(r.error, error, p);
+  }
+});
+
 test("parseGoRequest: rejects non-GitHub, credentials, ports, dot segments and missing url", () => {
   const cases = [
     ["https://go.example/?url=" + encodeURIComponent("https://example.com/x"), "unsupported-host"],
