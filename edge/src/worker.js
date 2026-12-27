@@ -11,11 +11,51 @@
  */
 
 import { MIRRORS as ALL_MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
+import { CATALOG_PUBLIC_KEY, CATALOG_KEY_ID } from "./catalog.pub.js";
+import { fetchSignedCatalog } from "./catalog.js";
 import { parseGoRequest, parseGitHubURL, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
 import { regionForCf } from "./regions.js";
 
 // Offline mirrors never participate in routing, precheck or ranking.
 const MIRRORS = ALL_MIRRORS.filter((m) => !m.offlineSince);
+
+// Signed remote catalog cache (per isolate). When CATALOG_URL is configured the
+// Worker prefers a verified remote payload so mirror-list updates do not need a
+// redeploy; any fetch/verify failure falls back to the embedded catalog.
+const CATALOG_TTL_MS = 5 * 60 * 1000;
+let catalogCache = { url: "", at: 0, mirrors: null, data: null };
+
+export function resetCatalogCache() {
+  catalogCache = { url: "", at: 0, mirrors: null, data: null };
+}
+
+export async function getActiveMirrors(env) {
+  env = env || {};
+  const url = typeof env.CATALOG_URL === "string" ? env.CATALOG_URL.trim() : "";
+  const pinned = env.CATALOG_PUBLIC_KEY && typeof env.CATALOG_PUBLIC_KEY === "object" ? env.CATALOG_PUBLIC_KEY : CATALOG_PUBLIC_KEY;
+  if (!url || !pinned) return { mirrors: MIRRORS, data: MIRROR_DATA, source: "embedded" };
+  const now = Date.now();
+  if (catalogCache.url === url && catalogCache.mirrors && now - catalogCache.at < CATALOG_TTL_MS) {
+    return { mirrors: catalogCache.mirrors, data: catalogCache.data, source: "remote" };
+  }
+  const payload = await fetchSignedCatalog(url, pinned, env.FETCH_IMPL);
+  if (payload && Array.isArray(payload.mirrors) && payload.mirrors.length) {
+    const mirrors = payload.mirrors.filter((m) => m && !m.offlineSince);
+    const data = {
+      generatedAt: payload.generatedAt || "",
+      catalogVersion: payload.catalogVersion || 0,
+      catalogUpdatedAt: payload.catalogUpdatedAt || "",
+      catalogKeyId: CATALOG_KEY_ID,
+    };
+    catalogCache = { url: url, at: now, mirrors: mirrors, data: data };
+    return { mirrors: mirrors, data: data, source: "remote" };
+  }
+  // Keep the last verified catalog if we have one; otherwise embedded.
+  if (catalogCache.url === url && catalogCache.mirrors) {
+    return { mirrors: catalogCache.mirrors, data: catalogCache.data, source: "remote" };
+  }
+  return { mirrors: MIRRORS, data: MIRROR_DATA, source: "embedded" };
+}
 
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
@@ -159,24 +199,25 @@ function toBoundedInt(raw, dflt, min, max) {
  * opts.n (1..8) and opts.timeoutMs (1000..8000) bound how many mirrors are
  * probed and how long each may take; the console can tune these per link.
  */
-function buildProbePage(info, head, opts) {
+function buildProbePage(info, head, opts, mirrors) {
   opts = opts || {};
   const n = toBoundedInt(opts.n, 8, 1, 8);
   const timeoutMs = toBoundedInt(opts.timeoutMs, 4500, 1000, 8000);
-  const mirrors = [];
-  for (const m of MIRRORS) {
+  const pool = Array.isArray(mirrors) ? mirrors : MIRRORS;
+  const list = [];
+  for (const m of pool) {
     if (m.offlineSince) continue;
     const st = m.status;
     if (st && st !== "ok" && st !== "degraded" && st !== "unknown" && st !== "unprobed") continue;
     const url = mirrorURL(m, info);
     if (!url) continue;
-    mirrors.push({ id: m.id, url: url });
-    if (mirrors.length >= n) break;
+    list.push({ id: m.id, url: url });
+    if (list.length >= n) break;
   }
-  if (!mirrors.length) return null;
+  if (!list.length) return null;
   // Escape <, > and & so a malicious mirror/URL string can never break out of
   // the inline <script> (JSON.stringify keeps \u003c valid for JSON.parse).
-  const payload = JSON.stringify({ url: info.full, mirrors: mirrors, timeoutMs: timeoutMs })
+  const payload = JSON.stringify({ url: info.full, mirrors: list, timeoutMs: timeoutMs })
     .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   const html = PROBE_PAGE_TEMPLATE.replace("__DATA__", payload);
   const headers = Object.assign(baseHeaders(), {
@@ -200,7 +241,7 @@ function buildProbePage(info, head, opts) {
  * request has a wall-clock budget) and cancels each body as soon as the headers
  * arrive. Returns null when targetRaw is present but not a public GitHub URL.
  */
-async function runPrecheck(targetRaw, timeoutMs, ids) {
+async function runPrecheck(targetRaw, timeoutMs, ids, mirrors) {
   let info;
   if (targetRaw) {
     const parsed = parseGitHubURL(targetRaw);
@@ -218,8 +259,9 @@ async function runPrecheck(targetRaw, timeoutMs, ids) {
   }
   const perHostTimeout = typeof timeoutMs === "number" ? Math.max(1000, Math.min(8000, timeoutMs)) : 6000;
   const idSet = Array.isArray(ids) && ids.length ? new Set(ids) : null;
+  const pool = Array.isArray(mirrors) ? mirrors : MIRRORS;
   const targets = [];
-  for (const m of MIRRORS) {
+  for (const m of pool) {
     if (m.offlineSince) continue;
     if (idSet && !idSet.has(m.id)) continue;
     const url = mirrorURL(m, info);
@@ -431,13 +473,15 @@ export async function handleRequest(request, env) {
   }
 
   if (endpoint === "/_health") {
+    const active = await getActiveMirrors(env);
     return jsonResponse(200, {
       ok: true,
       service: "mirrorgate-go",
-      mirrors: MIRRORS.length,
-      usable: countUsableMirrors(MIRRORS),
-      generatedAt: MIRROR_DATA.generatedAt,
-      catalogVersion: MIRROR_DATA.catalogVersion,
+      mirrors: active.mirrors.length,
+      usable: countUsableMirrors(active.mirrors),
+      generatedAt: active.data.generatedAt,
+      catalogVersion: active.data.catalogVersion,
+      catalogSource: active.source,
     }, {}, head);
   }
 
@@ -452,7 +496,8 @@ export async function handleRequest(request, env) {
     const timeoutMs = toBoundedInt(requestURL.searchParams.get("timeout"), 6000, 1000, 8000);
     const idsRaw = (requestURL.searchParams.get("ids") || "").slice(0, 1000);
     const ids = idsRaw ? idsRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-    const results = await runPrecheck(target, timeoutMs, ids);
+    const active = await getActiveMirrors(env);
+    const results = await runPrecheck(target, timeoutMs, ids, active.mirrors);
     if (results === null) {
       return jsonResponse(400, { ok: false, error: "invalid-target", message: "target must be a public GitHub URL" }, {}, head);
     }
@@ -460,7 +505,8 @@ export async function handleRequest(request, env) {
     return jsonResponse(200, {
       ok: true,
       service: "mirrorgate-go",
-      generatedAt: MIRROR_DATA.generatedAt,
+      generatedAt: active.data.generatedAt,
+      catalogSource: active.source,
       mirrors: results.length,
       reachable: results.filter((r) => r.reachable).length,
       ok,
@@ -509,22 +555,23 @@ export async function handleRequest(request, env) {
   // the plain 302 so the Worker stays usable from the command line.
   const viaLower = String(parsed.via || "").toLowerCase();
   const isAuto = !viaLower || viaLower === "auto";
+  const active = await getActiveMirrors(env);
   if (!head && isAuto && !parsed.info.directOnly &&
       requestURL.searchParams.get("probe") !== "0" && isBrowserRequest(request)) {
     const probe = buildProbePage(parsed.info, false, {
       n: toBoundedInt(requestURL.searchParams.get("probeN"), 8, 1, 8),
       timeoutMs: toBoundedInt(requestURL.searchParams.get("probeTimeout"), 4500, 1000, 8000),
-    });
+    }, active.mirrors);
     if (probe) return probe;
   }
 
   const visitorRegion = regionForCf(request.cf || {}) || "全国";
-  const decision = resolveTarget(parsed.info, MIRRORS, parsed.via, visitorRegion);
+  const decision = resolveTarget(parsed.info, active.mirrors, parsed.via, visitorRegion);
   // Live "curl 预处理": verify the actual target before 302ing, so a mirror
   // that went dead/throttled after the last baseline refresh is skipped.
   // ?precheck=0 disables it (e.g. an automated caller that wants the pure 302).
   const precheck = requestURL.searchParams.get("precheck") !== "0";
-  const finalDecision = precheck ? await verifyRedirect(parsed.info, decision, visitorRegion) : decision;
+  const finalDecision = precheck ? await verifyRedirect(parsed.info, decision, visitorRegion, undefined, active.mirrors) : decision;
   return redirectResponse(parsed.info, finalDecision, head);
 }
 

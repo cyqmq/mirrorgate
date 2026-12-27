@@ -35,3 +35,7 @@ Thumbs.db
 !.dev.vars.example
 .env*
 !.env.example
+
+# Signed-catalog private signing key (never commit)
+.catalog-private.jwk
+selfhost.env

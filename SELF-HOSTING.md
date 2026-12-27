@@ -52,6 +52,36 @@ go run ./cmd/sitegen \
 
 > 默认 `-monitor-baseline site/data/baseline.monitor.json`；`-probe=true`（默认）会现场探测再被 monitor 基线覆盖，日常可 `-probe=false` 只依赖 monitor 基线。
 
+## 一键部署（四仓库）
+
+把四个仓库克隆到**同级目录**（`mirrorgate/`、`monitor-station/`、`mirrorgate-router/`、`mirrorgate-go/`），复制 `selfhost.env.example` 为 `selfhost.env`（已 gitignore）并填入 secrets，然后在本仓库根目录执行：
+
+```bash
+node scripts/deploy-all.mjs               # 按依赖顺序部署 monitor -> router -> console -> go
+node scripts/deploy-all.mjs --dry-run     # 只打印计划，不执行
+node scripts/deploy-all.mjs --only monitor,router
+node scripts/deploy-all.mjs --sign --sitegen   # 先重签云清单 / 跑 sitegen 再部署
+```
+
+- 单一 secrets 文件：`selfhost.env`（`CLOUDFLARE_API_TOKEN` 必填；`EXPORT_TOKEN` 会自动 `wrangler secret put` 到监测站）。
+- 首次自托管需一次性创建 D1 与 KV（并填进各仓库 wrangler 配置）：
+  `cd monitor-station && npx wrangler d1 create mirrorgate-monitor`、
+  `cd mirrorgate-router && npx wrangler kv namespace create RTR_CACHE`。
+
+## 签名云清单（动态更新，不重编译）
+
+`edge/src/mirrors.generated.js` 仍是在线默认；当 go Worker 配置了 `CATALOG_URL` 时，它会拉取**带签名**的远程清单并优先使用，更新镜像清单无需重新部署 Worker；校验失败（篡改/错签/过期 CDN）自动回退内置清单。
+
+```bash
+# 1) 生成签名密钥（私钥写入 .catalog-private.jwk，已 gitignore；公钥写入 edge/src/catalog.pub.js）
+node scripts/sign-catalog.mjs --gen-key
+# 2) 用当前 mirrors.generated.js 签名，产出 site/data/catalog.signed.json
+node scripts/sign-catalog.mjs
+# 3) 部署控制台（提供 /data/catalog.signed.json），go Worker 的 CATALOG_URL 指向它
+```
+
+签名算法：ECDSA P-256（ES256，SHA-256，IEEE P1363），对 `canonicalJSON(payload)` 签名；Worker 用钉在 `catalog.pub.js` 的公钥校验。轮换密钥后需重新部署 go Worker。
+
 ## CI
 
 `.github/workflows/site.yml`：

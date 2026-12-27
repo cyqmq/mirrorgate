@@ -18,6 +18,11 @@ workers_dev = true
 # Where a bare https://go.<domain>/ redirects. Point this at your console site
 # (for example https://mirror.example.com/) after deploying the static site.
 HOME_URL = "https://github.com/cyqmq/mirrorgate"
+# Signed remote catalog (dynamic mirror-list updates without redeploying this
+# Worker). Leave empty to use only the embedded mirrors.generated.js. Self-host:
+# run `node scripts/sign-catalog.mjs --gen-key` then `node scripts/sign-catalog.mjs`
+# in the console repo, deploy it, and point this at /data/catalog.signed.json.
+CATALOG_URL = "https://mirror.clc.ccwu.cc/data/catalog.signed.json"
 
 # Optional: scheduled re-probing is intentionally not part of this Worker.
 # Free-plan crons could refresh a KV cache, but the page console already probes
