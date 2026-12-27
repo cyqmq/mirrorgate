@@ -66,6 +66,17 @@ export function buildDeployPlan(opts = {}) {
   const only = opts.only && opts.only.length ? new Set(opts.only) : null;
   const steps = [];
 
+  if (opts.bootstrap) {
+    const args = [path.join("scripts", "bootstrap-cloud.mjs"), "--root", root];
+    if (opts.envFile) args.push("--env-file", opts.envFile);
+    steps.push({
+      name: "bootstrap",
+      cwd: path.join(root, "mirrorgate"),
+      cmd: process.execPath || "node",
+      args,
+      env: { CLOUDFLARE_API_TOKEN: env.CLOUDFLARE_API_TOKEN || "" },
+    });
+  }
   if (opts.signCatalog) {
     steps.push({
       name: "sign-catalog",
@@ -139,6 +150,7 @@ async function main() {
   const onlyRaw = argOf(argv, "--only", "");
   const only = onlyRaw ? onlyRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
   const dryRun = argv.includes("--dry-run");
+  const bootstrap = argv.includes("--bootstrap");
   const signCatalog = argv.includes("--sign");
   const sitegen = argv.includes("--sitegen");
 
@@ -154,7 +166,7 @@ async function main() {
     process.exit(2);
   }
 
-  const plan = buildDeployPlan({ root, env, only, signCatalog, sitegen });
+  const plan = buildDeployPlan({ root, env, only, signCatalog, sitegen, bootstrap, envFile });
   if (dryRun) {
     for (const s of plan) {
       console.log("[dry-run] " + s.name + ": (" + s.cwd + ") " + s.cmd + " " + s.args.join(" "));
