@@ -12,7 +12,7 @@
 
 import { MIRRORS as ALL_MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
 import { CATALOG_PUBLIC_KEY, CATALOG_KEY_ID } from "./catalog.pub.js";
-import { fetchSignedCatalog } from "./catalog.js";
+import { fetchSignedCatalogResult } from "./catalog.js";
 import { parseGoRequest, parseGitHubURL, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
 import { regionForCf } from "./regions.js";
 
@@ -24,9 +24,11 @@ const MIRRORS = ALL_MIRRORS.filter((m) => !m.offlineSince);
 // redeploy; any fetch/verify failure falls back to the embedded catalog.
 const CATALOG_TTL_MS = 5 * 60 * 1000;
 let catalogCache = { url: "", at: 0, mirrors: null, data: null };
+let catalogDiag = "";
 
 export function resetCatalogCache() {
   catalogCache = { url: "", at: 0, mirrors: null, data: null };
+  catalogDiag = "";
 }
 
 export async function getActiveMirrors(env) {
@@ -38,8 +40,12 @@ export async function getActiveMirrors(env) {
   if (catalogCache.url === url && catalogCache.mirrors && now - catalogCache.at < CATALOG_TTL_MS) {
     return { mirrors: catalogCache.mirrors, data: catalogCache.data, source: "remote" };
   }
-  const payload = await fetchSignedCatalog(url, pinned, env.FETCH_IMPL);
+  // Allow a longer first-fetch budget on the edge (a cold same-zone subrequest
+  // can take a couple of seconds); the result is cached for CATALOG_TTL_MS.
+  const result = await fetchSignedCatalogResult(url, pinned, env.FETCH_IMPL, 8000);
+  const payload = result.payload;
   if (payload && Array.isArray(payload.mirrors) && payload.mirrors.length) {
+    catalogDiag = "";
     const mirrors = payload.mirrors.filter((m) => m && !m.offlineSince);
     const data = {
       generatedAt: payload.generatedAt || "",
@@ -51,6 +57,7 @@ export async function getActiveMirrors(env) {
     return { mirrors: mirrors, data: data, source: "remote" };
   }
   // Keep the last verified catalog if we have one; otherwise embedded.
+  catalogDiag = result.error || "empty-payload";
   if (catalogCache.url === url && catalogCache.mirrors) {
     return { mirrors: catalogCache.mirrors, data: catalogCache.data, source: "remote" };
   }
@@ -482,6 +489,8 @@ export async function handleRequest(request, env) {
       generatedAt: active.data.generatedAt,
       catalogVersion: active.data.catalogVersion,
       catalogSource: active.source,
+      catalogUrl: String(env.CATALOG_URL || ""),
+      catalogDiag: catalogDiag || "",
     }, {}, head);
   }
 

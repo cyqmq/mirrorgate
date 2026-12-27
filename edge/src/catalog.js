@@ -57,9 +57,16 @@ export async function verifySignedCatalog(envelope, publicJwk) {
   }
 }
 
-/** Fetch and verify a signed catalog. Any failure returns null (caller falls back). */
+/** Fetch and verify a signed catalog, returning payload (null on failure). */
 export async function fetchSignedCatalog(url, publicJwk, fetchImpl, timeoutMs) {
-  if (!url || !publicJwk) return null;
+  const r = await fetchSignedCatalogResult(url, publicJwk, fetchImpl, timeoutMs);
+  return r.payload;
+}
+
+/** Like fetchSignedCatalog but also returns a short diagnostic error string. */
+export async function fetchSignedCatalogResult(url, publicJwk, fetchImpl, timeoutMs) {
+  if (!url) return { payload: null, error: "no-url" };
+  if (!publicJwk) return { payload: null, error: "no-key" };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs || 4000);
   try {
@@ -67,11 +74,14 @@ export async function fetchSignedCatalog(url, publicJwk, fetchImpl, timeoutMs) {
       signal: ctl.signal,
       headers: { accept: "application/json" },
     });
-    if (!res || !res.ok) return null;
-    const envelope = await res.json();
-    return await verifySignedCatalog(envelope, publicJwk);
+    if (!res || !res.ok) return { payload: null, error: "http-" + (res ? res.status : "error") };
+    let envelope;
+    try { envelope = await res.json(); } catch (e) { return { payload: null, error: "bad-json" }; }
+    const payload = await verifySignedCatalog(envelope, publicJwk);
+    if (!payload) return { payload: null, error: "verify-failed" };
+    return { payload: payload, error: "" };
   } catch (e) {
-    return null;
+    return { payload: null, error: "fetch-error:" + String(e && e.message || e).slice(0, 80) };
   } finally {
     clearTimeout(timer);
   }
