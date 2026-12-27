@@ -13,7 +13,7 @@
 import { MIRRORS as ALL_MIRRORS, MIRROR_DATA } from "./mirrors.generated.js";
 import { CATALOG_PUBLIC_KEY, CATALOG_KEY_ID } from "./catalog.pub.js";
 import { fetchSignedCatalogResult } from "./catalog.js";
-import { parseGoRequest, parseGitHubURL, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
+import { parseGoRequest, parseGitHubURL, parseBlobAsRaw, resolveTarget, countUsableMirrors, mirrorURL, DIRECT_URL } from "./routing.js";
 import { regionForCf } from "./regions.js";
 
 // Offline mirrors never participate in routing, precheck or ranking.
@@ -66,7 +66,7 @@ export async function getActiveMirrors(env) {
 
 const DEFAULT_HOME_URL = "https://github.com/cyqmq/mirrorgate";
 const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
-const EXPOSE_HEADERS = "X-MirrorGate-Mirror, X-MirrorGate-Mode, X-MirrorGate-Kind, X-MirrorGate-Reason";
+const EXPOSE_HEADERS = "X-MirrorGate-Mirror, X-MirrorGate-Mode, X-MirrorGate-Kind, X-MirrorGate-Reason, X-MirrorGate-Rewritten";
 // Canonical archive used by the /_precheck reachability gate and by the
 // Globalping baseline probe (it returns 200 directly, unlike the raw/ path
 // which 302s to raw.githubusercontent.com).
@@ -282,7 +282,7 @@ async function runPrecheck(targetRaw, timeoutMs, ids, mirrors) {
       // redirect:"manual" — a mirror that 3xxes (e.g. to GitHub or a CDN) is
       // reachable, and NOT following the hop avoids burning an extra subrequest
       // per mirror against the Worker's per-invocation subrequest budget.
-      const res = await fetch(t.url, { method: "GET", redirect: "manual", signal: ctl.signal, headers: { "Accept": "*/*" } });
+      const res = await fetch(t.url, { method: "GET", redirect: "manual", signal: ctl.signal, headers: { "Accept": "*/*", "Accept-Encoding": "identity" } });
       clearTimeout(timer);
       const ms = Date.now() - t0;
       const status = res.status;
@@ -392,7 +392,7 @@ async function targetReachable(url, fetchImpl) {
   try {
     const res = await f(url, {
       method: "GET",
-      headers: { Range: "bytes=0-" + (BLOCK_PAGE_SNIFF_BYTES - 1), "Accept": "*/*", "User-Agent": "Mozilla/5.0 (compatible; MirrorGate/1.0)" },
+      headers: { Range: "bytes=0-" + (BLOCK_PAGE_SNIFF_BYTES - 1), "Accept": "*/*", "Accept-Encoding": "identity", "User-Agent": "Mozilla/5.0 (compatible; MirrorGate/1.0)" },
       redirect: "follow",
       signal: ctl.signal,
     });
@@ -558,6 +558,30 @@ export async function handleRequest(request, env) {
     return jsonResponse(400, { ok: false, error: parsed.error, message: parsed.message }, {}, head);
   }
 
+  // Git push (receive-pack) is never proxied through third-party mirrors: a
+  // mirror is untrusted for writes. Reject explicitly rather than letting the
+  // request reach a mirror. (Credentials are never forwarded: this Worker only
+  // issues 302s and strips any header/URL credential.)
+  if (parsed.info.kind === "git" && /git-receive-pack/i.test(String(parsed.info.original || ""))) {
+    return jsonResponse(403, {
+      ok: false,
+      error: "git-push-disabled",
+      message: "git push is not allowed through MirrorGate; push directly to GitHub",
+    }, { "Cache-Control": "no-store" }, head);
+  }
+
+  // Optional blob→raw rewrite (?raw=1 / ?blobraw=1): github.com/.../blob/...
+  // becomes the raw.githubusercontent.com URL, useful for proxy-type mirrors
+  // that serve raw files but not HTML pages.
+  let rewritten = "";
+  if (requestURL.searchParams.get("raw") === "1" || requestURL.searchParams.get("blobraw") === "1") {
+    const rawInfo = parseBlobAsRaw(parsed.info);
+    if (rawInfo) {
+      parsed.info = rawInfo;
+      rewritten = "blob->raw";
+    }
+  }
+
   // Browser + auto (no explicit via): serve the inline probe page so each
   // visitor picks the mirror that is fastest FOR THEM, measured from their own
   // browser. curl/wget and other non-browser UAs, ?probe=0 and HEAD always get
@@ -581,7 +605,9 @@ export async function handleRequest(request, env) {
   // ?precheck=0 disables it (e.g. an automated caller that wants the pure 302).
   const precheck = requestURL.searchParams.get("precheck") !== "0";
   const finalDecision = precheck ? await verifyRedirect(parsed.info, decision, visitorRegion, undefined, active.mirrors) : decision;
-  return redirectResponse(parsed.info, finalDecision, head);
+  const response = redirectResponse(parsed.info, finalDecision, head);
+  if (rewritten) response.headers.set("X-MirrorGate-Rewritten", rewritten);
+  return response;
 }
 
 export default {

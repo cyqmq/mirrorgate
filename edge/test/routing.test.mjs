@@ -8,6 +8,7 @@ import {
   GITHUB_HOSTS,
   parseGitHubURL,
   parseGoRequest,
+  parseBlobAsRaw,
   mirrorURL,
   resolveTarget,
   countUsableMirrors,
@@ -172,6 +173,11 @@ test("parseGoRequest: scheme-prefixed full URL (ghproxy/octojet form) is accepte
   // http scheme and the single-slash variant (https:/github.com) both normalize.
   assert.equal(parseGoRequest(goPath("/http://github.com/o/r")).info.host, "github.com");
   assert.equal(parseGoRequest(goPath("/https:/github.com/o/r")).info.host, "github.com");
+  // Merged slashes (Cloudflare/WAF) and percent-encoded slashes normalize too.
+  assert.equal(parseGoRequest(goPath("/https:%2F%2Fgithub.com/o/r")).info.kind, "web");
+  assert.equal(parseGoRequest(goPath("/https:%2F%2Fgithub.com/o/r")).info.host, "github.com");
+  assert.equal(parseGoRequest(goPath("//https://github.com/o/r")).info.host, "github.com");
+  assert.equal(parseGoRequest(goPath("//https:/github.com/o/r")).info.kind, "web");
   // Protocol-relative already worked via the host form; keep it stable.
   assert.equal(parseGoRequest(goPath("//github.com/o/r")).info.kind, "web");
 
@@ -497,4 +503,19 @@ test("verifyRedirect: passes through a direct decision unchanged", async () => {
   const direct = { target: info.original, mirror: "direct", mode: "direct", reason: "no-usable-mirror" };
   const out = await verifyRedirect(info, direct, "全国", async () => { throw new Error("should not fetch"); }, []);
   assert.equal(out.mirror, "direct");
+});
+
+test("parseBlobAsRaw: rewrites github blob URLs to raw.githubusercontent.com, rejects others", () => {
+  const blob = parseGoRequest(goPath("/o/r/blob/main/src/app.js")).info;
+  const raw = parseBlobAsRaw(blob);
+  assert.ok(raw, "blob URL should produce a raw URL");
+  assert.equal(raw.kind, "raw");
+  assert.equal(raw.host, "raw.githubusercontent.com");
+  assert.equal(raw.original, "https://raw.githubusercontent.com/o/r/main/src/app.js");
+
+  // Non-blob web URLs, raw URLs and archives are untouched.
+  assert.equal(parseBlobAsRaw(parseGoRequest(goPath("/o/r")).info), null);
+  assert.equal(parseBlobAsRaw(parseGoRequest(goPath("/o/r/raw/main/x.txt")).info), null);
+  assert.equal(parseBlobAsRaw(parseGoRequest(goPath("/o/r/archive/refs/tags/v1.zip")).info), null);
+  assert.equal(parseBlobAsRaw(null), null);
 });

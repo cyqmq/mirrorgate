@@ -274,3 +274,45 @@ test("probe page honors bounded probeN / probeTimeout parameters", async () => {
   assert.equal(d3.timeoutMs, 4500);
   assert.ok(d3.mirrors.length >= 1);
 });
+
+test("git push (receive-pack) is rejected with 403; clone (upload-pack) still redirects", async () => {
+  const push1 = await get("https://go.example/o/r.git/info/refs?service=git-receive-pack");
+  assert.equal(push1.status, 403);
+  const body = await push1.json();
+  assert.equal(body.error, "git-push-disabled");
+
+  const push2 = await get("https://go.example/o/r.git/git-receive-pack");
+  assert.equal(push2.status, 403);
+
+  const clone = await get("https://go.example/o/r.git/info/refs?service=git-upload-pack&precheck=0");
+  assert.equal(clone.status, 302);
+});
+
+test("blob→raw rewrite with ?raw=1 routes the raw URL and marks the response", async () => {
+  const res = await get("https://go.example/o/r/blob/main/README.md?raw=1&precheck=0");
+  assert.equal(res.status, 302);
+  const loc = res.headers.get("location") || "";
+  assert.ok(loc.includes("raw.githubusercontent.com/o/r/main/README.md"), loc);
+  assert.equal(res.headers.get("x-mirrorgate-rewritten"), "blob->raw");
+
+  const web = await get("https://go.example/o/r/blob/main/README.md?precheck=0");
+  assert.equal(web.status, 302);
+  assert.notEqual(web.headers.get("x-mirrorgate-rewritten"), "blob->raw");
+});
+
+test("precheck requests force Accept-Encoding: identity", async () => {
+  const realFetch = globalThis.fetch;
+  let seenAE = "";
+  globalThis.fetch = async (_url, init) => {
+    const h = (init && init.headers) || {};
+    seenAE = h["Accept-Encoding"] || h["accept-encoding"] || "";
+    return new Response("", { status: 200 });
+  };
+  try {
+    const res = await get("https://go.example/_precheck?target=" + encodeURIComponent("https://github.com/o/r"));
+    assert.equal(res.status, 200);
+    assert.equal(seenAE, "identity");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

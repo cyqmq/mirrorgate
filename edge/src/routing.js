@@ -249,6 +249,22 @@ export function parseGitHubURL(raw) {
 }
 
 /**
+ * Phase 3 blob→raw rewrite: a github.com /owner/repo/blob/<ref>/<path> URL is
+ * converted to the equivalent raw.githubusercontent.com URL (for proxy-type
+ * mirrors that serve raw files but not HTML pages). Returns null for any other
+ * URL. The result is validated by parseGitHubURL like any other URL.
+ */
+export function parseBlobAsRaw(info) {
+  if (!info || info.kind !== "web" || info.host !== "github.com") return null;
+  const m = /^\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/.exec(String(info.pathname || ""));
+  if (!m) return null;
+  const rawURL = "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + m[3] + "/" + m[4];
+  const parsed = parseGitHubURL(rawURL);
+  if (!parsed.ok) return null;
+  return parsed.info;
+}
+
+/**
  * Build a GitHub info object from a go.<domain> request URL.
  *
  * Accepted shapes (all GET/HEAD):
@@ -311,20 +327,23 @@ export function parseGoRequest(requestUrl) {
     return fail("missing-url", "provide a GitHub path such as /owner/repo or a ?url= parameter");
   }
 
-  // ghproxy-compatible scheme-prefixed form:
-  //   /https://github.com/owner/repo/...   (and /http://..., raw/codeload/gist)
-  // ghproxy.net / ghfast.top / octojet and other tools build node URLs exactly
-  // like this: <prefix>/https://<github-url>. The first path segment is a bare
-  // scheme ("https:" / "http:"), so it is never a real GitHub owner (usernames
-  // cannot contain ":"). Reassemble the embedded absolute URL and validate it
-  // through the same allowlist as ?url= so the Worker can never act as an open
-  // redirector. The non-via query is appended, matching the path forms.
-  const schemeLower = decodedSegs[0].toLowerCase();
-  if (schemeLower === "https:" || schemeLower === "http:") {
-    if (decodedSegs.length < 2) {
+  // ghproxy-compatible scheme-prefixed form, including Cloudflare/WAF merged
+  // slashes and percent-encoded slashes:
+  //   /https://github.com/o/r      /https:/github.com/o/r
+  //   /https:%2F%2Fgithub.com/o/r  //https://github.com/o/r
+  // The first path segment is a bare scheme ("https:" / "http:"), so it is
+  // never a real GitHub owner. Reassemble the embedded absolute URL and
+  // validate it through the same allowlist as ?url= so the Worker can never act
+  // as an open redirector. The non-via query is appended, matching the path
+  // forms.
+  const joinedPath = decodedSegs.join("/");
+  const schemeMatch = /^(https?):\/+([\s\S]+)$/i.exec(joinedPath);
+  if (schemeMatch) {
+    const rest = schemeMatch[2].replace(/^\/+/, "");
+    if (!rest) {
       return fail("invalid-path", "URL is missing a host");
     }
-    const embedded = schemeLower + "//" + decodedSegs.slice(1).map(goPathEscape).join("/");
+    const embedded = schemeMatch[1].toLowerCase() + "://" + rest.split("/").map(goPathEscape).join("/");
     const target = embedded + (query ? "?" + query : "");
     const parsed = parseGitHubURL(target);
     if (!parsed.ok) return parsed;
