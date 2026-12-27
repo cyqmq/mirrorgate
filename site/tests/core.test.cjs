@@ -267,6 +267,32 @@ test("rank: auto resolves to speed for downloads and latency otherwise", () => {
   assert.equal(core.resolveStrategy("", "release"), "speed");
 });
 
+test("rank: file size tilts weights (tiny = latency, large = speed)", () => {
+  const base = core.WEIGHTS.speed;
+  const tiny = core.sizeAdjustedWeights("speed", 100 * 1024);
+  const small = core.sizeAdjustedWeights("speed", 500 * 1024);
+  const med = core.sizeAdjustedWeights("speed", 2 * 1024 * 1024);
+  const large = core.sizeAdjustedWeights("speed", 20 * 1024 * 1024);
+  assert.ok(tiny.speed < small.speed && small.speed < base.speed);
+  assert.ok(large.speed > base.speed);
+  for (const w of [tiny, small, med, large]) {
+    assert.ok(Math.abs(w.lat + w.speed + w.rel - 1) < 1e-9, "weights must sum to 1");
+  }
+  // Unknown size keeps the base weights unchanged.
+  assert.deepEqual(core.sizeAdjustedWeights("speed", 0), base);
+  assert.deepEqual(core.sizeAdjustedWeights("speed", undefined), base);
+
+  // Behavior: for a known tiny release the low-latency mirror wins; for a large
+  // one the high-throughput mirror wins.
+  const fastLat = mirror("fastlat", { priority: 100, baseline: { status: "ok", latencyOk: true, latencyMs: 50, speedOk: true, speedBps: 100 * 1024, reliability: 1 } });
+  const fastSpeed = mirror("fastspeed", { priority: 100, baseline: { status: "ok", latencyOk: true, latencyMs: 800, speedOk: true, speedBps: 20 * 1024 * 1024, reliability: 1 } });
+  const releaseInfo = infoOf("https://github.com/o/r/releases/download/v1/app.zip");
+  const tinyRank = core.rankCandidates(baseInput({ mirrors: [fastLat, fastSpeed], info: releaseInfo, strategy: "speed", sizeBytes: 100 * 1024 }));
+  assert.equal(tinyRank.recommended.mirror.id, "fastlat");
+  const largeRank = core.rankCandidates(baseInput({ mirrors: [fastLat, fastSpeed], info: releaseInfo, strategy: "speed", sizeBytes: 20 * 1024 * 1024 }));
+  assert.equal(largeRank.recommended.mirror.id, "fastspeed");
+});
+
 test("rank: latency strategy prefers low latency, speed strategy prefers high speed", () => {
   const fastLat = mirror("fastlat", { priority: 100, baseline: { status: "ok", latencyOk: true, latencyMs: 50, speedOk: true, speedBps: 100 * 1024, reliability: 1 } });
   const fastSpeed = mirror("fastspeed", { priority: 100, baseline: { status: "ok", latencyOk: true, latencyMs: 800, speedOk: true, speedBps: 20 * 1024 * 1024, reliability: 1 } });
