@@ -1,1 +1,1 @@
-{"ok":true,"since":1798212168274,"days":2,"stats":[{"mirrorId":"gh-proxy-org","samples":1,"okRate":1,"p50LatencyMs":120,"avgBytes":2048}]}
+{"ok":true,"since":1798231267771,"days":2,"stats":[{"mirrorId":"gh-proxy-org","samples":2,"okRate":1,"p50LatencyMs":150,"avgBytes":1536}]}
