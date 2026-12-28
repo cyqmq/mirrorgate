@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-27T20:44:10.173Z",
+  "generatedAt": "2026-12-28T01:10:58.127Z",
   "generator": "mirrorgate-sitegen",
   "catalogVersion": 2,
   "catalogUpdatedAt": "2026-12-23",
@@ -70,23 +70,23 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 350,
-            "speedBps": 3657000,
+            "latencyMs": 359,
+            "speedBps": 3047500,
             "error": "",
             "errorKind": "",
             "cors": "",
             "source": "globalping",
             "verification": "multi",
             "monitor": {
-              "status": "failed",
-              "ok": false,
+              "status": "ok",
+              "ok": true,
               "throttled": false,
-              "latencyMs": 0,
+              "latencyMs": 238,
               "speedBps": 0,
-              "error": "测速请求超时",
-              "errorKind": "timeout",
+              "error": "",
+              "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -95,7 +95,7 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 350,
+            "latencyMs": 237,
             "speedBps": 74000,
             "error": "",
             "errorKind": "",
@@ -106,12 +106,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 117,
+              "latencyMs": 362,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -120,23 +120,23 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 494,
+            "latencyMs": 326,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": true,
-        "latencyMs": 350,
+        "latencyMs": 237,
         "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -144,9 +144,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 283.5,
+            "latencyMs": 432.5,
             "latencyOk": true,
-            "speedBps": 4353571.43,
+            "speedBps": 2365125,
             "speedOk": true
           },
           "华东": {
@@ -155,20 +155,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 345,
+            "latencyMs": 359,
             "latencyOk": true,
-            "speedBps": 4876000,
+            "speedBps": 2829821.43,
             "speedOk": true
           },
           "华中": {
-            "probes": 3,
-            "ok": 3,
+            "probes": 4,
+            "ok": 4,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 481,
+            "latencyMs": 394.5,
             "latencyOk": true,
-            "speedBps": 2612142.86,
+            "speedBps": 2438000,
             "speedOk": true
           },
           "华南": {
@@ -177,20 +177,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 371.5,
+            "latencyMs": 349,
             "latencyOk": true,
-            "speedBps": 7618750,
+            "speedBps": 4114125,
             "speedOk": true
           },
           "西南": {
-            "probes": 4,
+            "probes": 3,
             "ok": 3,
             "throttled": 0,
-            "failed": 1,
-            "reliability": 0.75,
-            "latencyMs": 351,
-            "latencyOk": false,
-            "speedBps": 3047500,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 279,
+            "latencyOk": true,
+            "speedBps": 4571250,
             "speedOk": true
           },
           "西北": {
@@ -199,19 +199,19 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 646.5,
+            "latencyMs": 438.5,
             "latencyOk": true,
-            "speedBps": 1877430.32,
+            "speedBps": 3134571.43,
             "speedOk": true
           }
         },
         "regionsKind": "archive",
         "globalping": {
           "probes": 21,
-          "ok": 20,
+          "ok": 21,
           "throttled": 0,
-          "failed": 1,
-          "reliability": 0.95,
+          "failed": 0,
+          "reliability": 1,
           "regions": {
             "华北": {
               "probes": 2,
@@ -219,9 +219,9 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 283.5,
+              "latencyMs": 432.5,
               "latencyOk": true,
-              "speedBps": 4353571.43,
+              "speedBps": 2365125,
               "speedOk": true
             },
             "华东": {
@@ -230,20 +230,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 345,
+              "latencyMs": 359,
               "latencyOk": true,
-              "speedBps": 4876000,
+              "speedBps": 2829821.43,
               "speedOk": true
             },
             "华中": {
-              "probes": 3,
-              "ok": 3,
+              "probes": 4,
+              "ok": 4,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 481,
+              "latencyMs": 394.5,
               "latencyOk": true,
-              "speedBps": 2612142.86,
+              "speedBps": 2438000,
               "speedOk": true
             },
             "华南": {
@@ -252,20 +252,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 371.5,
+              "latencyMs": 349,
               "latencyOk": true,
-              "speedBps": 7618750,
+              "speedBps": 4114125,
               "speedOk": true
             },
             "西南": {
-              "probes": 4,
+              "probes": 3,
               "ok": 3,
               "throttled": 0,
-              "failed": 1,
-              "reliability": 0.75,
-              "latencyMs": 351,
-              "latencyOk": false,
-              "speedBps": 3047500,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 279,
+              "latencyOk": true,
+              "speedBps": 4571250,
               "speedOk": true
             },
             "西北": {
@@ -274,16 +274,16 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 646.5,
+              "latencyMs": 438.5,
               "latencyOk": true,
-              "speedBps": 1877430.32,
+              "speedBps": 3134571.43,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 604
+            "ms": 930
           },
           "kind": "archive"
         }
@@ -331,23 +331,23 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 356,
-            "speedBps": 3047500,
+            "latencyMs": 371,
+            "speedBps": 1974130.68,
             "error": "",
             "errorKind": "",
             "cors": "",
             "source": "globalping",
             "verification": "multi",
             "monitor": {
-              "status": "failed",
-              "ok": false,
+              "status": "ok",
+              "ok": true,
               "throttled": false,
-              "latencyMs": 0,
+              "latencyMs": 236,
               "speedBps": 0,
-              "error": "测速请求超时",
-              "errorKind": "timeout",
+              "error": "",
+              "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -356,7 +356,7 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 312,
+            "latencyMs": 282,
             "speedBps": 74000,
             "error": "",
             "errorKind": "",
@@ -367,12 +367,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 117,
+              "latencyMs": 362,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -381,172 +381,172 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 261,
+            "latencyMs": 342,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": true,
-        "latencyMs": 312,
+        "latencyMs": 282,
         "reliability": 0.5,
         "partial": false,
         "speedOk": true,
         "speedBps": 74000,
         "note": "部分探针不可用（archive）",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
-            "ok": 1,
+            "ok": 0,
             "throttled": 0,
-            "failed": 1,
-            "reliability": 0.5,
-            "latencyMs": 5742,
+            "failed": 2,
+            "reliability": 0,
+            "latencyMs": 0,
             "latencyOk": false,
-            "speedBps": 18285000,
-            "speedOk": true
+            "speedBps": 0,
+            "speedOk": false
           },
           "华东": {
             "probes": 6,
-            "ok": 3,
+            "ok": 2,
             "throttled": 0,
-            "failed": 3,
-            "reliability": 0.5,
-            "latencyMs": 8731,
+            "failed": 4,
+            "reliability": 0.33,
+            "latencyMs": 380.5,
             "latencyOk": false,
-            "speedBps": 2612142.86,
+            "speedBps": 1360491.07,
             "speedOk": true
           },
           "华中": {
-            "probes": 3,
-            "ok": 3,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 327,
-            "latencyOk": true,
-            "speedBps": 537794.12,
-            "speedOk": true
-          },
-          "华南": {
             "probes": 4,
             "ok": 2,
             "throttled": 0,
             "failed": 2,
             "reliability": 0.5,
-            "latencyMs": 463,
+            "latencyMs": 392.5,
             "latencyOk": false,
-            "speedBps": 3096653.23,
+            "speedBps": 835328.05,
             "speedOk": true
           },
-          "西南": {
+          "华南": {
             "probes": 4,
             "ok": 3,
             "throttled": 0,
             "failed": 1,
             "reliability": 0.75,
-            "latencyMs": 295,
+            "latencyMs": 366,
             "latencyOk": false,
-            "speedBps": 4571250,
+            "speedBps": 2027250,
+            "speedOk": true
+          },
+          "西南": {
+            "probes": 3,
+            "ok": 2,
+            "throttled": 0,
+            "failed": 1,
+            "reliability": 0.67,
+            "latencyMs": 338,
+            "latencyOk": false,
+            "speedBps": 1574968.49,
             "speedOk": true
           },
           "西北": {
             "probes": 2,
-            "ok": 1,
+            "ok": 2,
             "throttled": 0,
-            "failed": 1,
-            "reliability": 0.5,
-            "latencyMs": 271,
-            "latencyOk": false,
-            "speedBps": 3657000,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 5804.5,
+            "latencyOk": true,
+            "speedBps": 13713750,
             "speedOk": true
           }
         },
         "regionsKind": "archive",
         "globalping": {
           "probes": 21,
-          "ok": 13,
+          "ok": 11,
           "throttled": 0,
-          "failed": 8,
-          "reliability": 0.62,
+          "failed": 10,
+          "reliability": 0.52,
           "regions": {
             "华北": {
               "probes": 2,
-              "ok": 1,
+              "ok": 0,
               "throttled": 0,
-              "failed": 1,
-              "reliability": 0.5,
-              "latencyMs": 5742,
+              "failed": 2,
+              "reliability": 0,
+              "latencyMs": 0,
               "latencyOk": false,
-              "speedBps": 18285000,
-              "speedOk": true
+              "speedBps": 0,
+              "speedOk": false
             },
             "华东": {
               "probes": 6,
-              "ok": 3,
+              "ok": 2,
               "throttled": 0,
-              "failed": 3,
-              "reliability": 0.5,
-              "latencyMs": 8731,
+              "failed": 4,
+              "reliability": 0.33,
+              "latencyMs": 380.5,
               "latencyOk": false,
-              "speedBps": 2612142.86,
+              "speedBps": 1360491.07,
               "speedOk": true
             },
             "华中": {
-              "probes": 3,
-              "ok": 3,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 327,
-              "latencyOk": true,
-              "speedBps": 537794.12,
-              "speedOk": true
-            },
-            "华南": {
               "probes": 4,
               "ok": 2,
               "throttled": 0,
               "failed": 2,
               "reliability": 0.5,
-              "latencyMs": 463,
+              "latencyMs": 392.5,
               "latencyOk": false,
-              "speedBps": 3096653.23,
+              "speedBps": 835328.05,
               "speedOk": true
             },
-            "西南": {
+            "华南": {
               "probes": 4,
               "ok": 3,
               "throttled": 0,
               "failed": 1,
               "reliability": 0.75,
-              "latencyMs": 295,
+              "latencyMs": 366,
               "latencyOk": false,
-              "speedBps": 4571250,
+              "speedBps": 2027250,
+              "speedOk": true
+            },
+            "西南": {
+              "probes": 3,
+              "ok": 2,
+              "throttled": 0,
+              "failed": 1,
+              "reliability": 0.67,
+              "latencyMs": 338,
+              "latencyOk": false,
+              "speedBps": 1574968.49,
               "speedOk": true
             },
             "西北": {
               "probes": 2,
-              "ok": 1,
+              "ok": 2,
               "throttled": 0,
-              "failed": 1,
-              "reliability": 0.5,
-              "latencyMs": 271,
-              "latencyOk": false,
-              "speedBps": 3657000,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 5804.5,
+              "latencyOk": true,
+              "speedBps": 13713750,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 952
+            "ms": 1059
           },
           "kind": "archive"
         }
@@ -603,8 +603,8 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 697,
-            "speedBps": 18285000,
+            "latencyMs": 814,
+            "speedBps": 110150.6,
             "error": "",
             "errorKind": "",
             "cors": "",
@@ -614,12 +614,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 1440,
+              "latencyMs": 11,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -628,7 +628,7 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 290,
+            "latencyMs": 225,
             "speedBps": 74000,
             "error": "",
             "errorKind": "",
@@ -639,12 +639,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 851,
+              "latencyMs": 982,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -653,23 +653,23 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 106,
+            "latencyMs": 148,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": true,
-        "latencyMs": 290,
+        "latencyMs": 225,
         "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -677,9 +677,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 787.5,
+            "latencyMs": 977.5,
             "latencyOk": true,
-            "speedBps": 18285000,
+            "speedBps": 177524.27,
             "speedOk": true
           },
           "华东": {
@@ -688,20 +688,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 692,
+            "latencyMs": 882,
             "latencyOk": true,
-            "speedBps": 18285000,
+            "speedBps": 91425,
             "speedOk": true
           },
           "华中": {
-            "probes": 3,
-            "ok": 3,
+            "probes": 4,
+            "ok": 4,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 690,
+            "latencyMs": 1002.5,
             "latencyOk": true,
-            "speedBps": 18285000,
+            "speedBps": 81266.67,
             "speedOk": true
           },
           "华南": {
@@ -710,18 +710,18 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 886,
+            "latencyMs": 695.5,
             "latencyOk": true,
-            "speedBps": 94252.58,
+            "speedBps": 18286000,
             "speedOk": true
           },
           "西南": {
-            "probes": 4,
-            "ok": 4,
+            "probes": 3,
+            "ok": 3,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 716,
+            "latencyMs": 980,
             "latencyOk": true,
             "speedBps": 18285000,
             "speedOk": true
@@ -732,9 +732,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 707,
+            "latencyMs": 749,
             "latencyOk": true,
-            "speedBps": 13713750,
+            "speedBps": 95234.38,
             "speedOk": true
           }
         },
@@ -752,9 +752,9 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 787.5,
+              "latencyMs": 977.5,
               "latencyOk": true,
-              "speedBps": 18285000,
+              "speedBps": 177524.27,
               "speedOk": true
             },
             "华东": {
@@ -763,20 +763,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 692,
+              "latencyMs": 882,
               "latencyOk": true,
-              "speedBps": 18285000,
+              "speedBps": 91425,
               "speedOk": true
             },
             "华中": {
-              "probes": 3,
-              "ok": 3,
+              "probes": 4,
+              "ok": 4,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 690,
+              "latencyMs": 1002.5,
               "latencyOk": true,
-              "speedBps": 18285000,
+              "speedBps": 81266.67,
               "speedOk": true
             },
             "华南": {
@@ -785,18 +785,18 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 886,
+              "latencyMs": 695.5,
               "latencyOk": true,
-              "speedBps": 94252.58,
+              "speedBps": 18286000,
               "speedOk": true
             },
             "西南": {
-              "probes": 4,
-              "ok": 4,
+              "probes": 3,
+              "ok": 3,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 716,
+              "latencyMs": 980,
               "latencyOk": true,
               "speedBps": 18285000,
               "speedOk": true
@@ -807,16 +807,16 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 707,
+              "latencyMs": 749,
               "latencyOk": true,
-              "speedBps": 13713750,
+              "speedBps": 95234.38,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 1735
+            "ms": 1975
           },
           "kind": "archive"
         }
@@ -867,14 +867,14 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 56,
+            "latencyMs": 112,
             "speedBps": 0,
             "error": "HTTP 530",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "archive": {
             "kind": "archive",
@@ -889,7 +889,7 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -904,17 +904,17 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": false,
-        "latencyMs": 56,
+        "latencyMs": 112,
         "reliability": 0,
         "error": "HTTP 530",
         "errorKind": "http",
         "note": "HTTP 530",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {},
         "regionsKind": "archive",
         "globalping": {
@@ -966,14 +966,14 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 320,
+            "latencyMs": 573,
             "speedBps": 0,
             "error": "HTTP 530",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "archive": {
             "kind": "archive",
@@ -988,7 +988,7 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -1003,17 +1003,17 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": false,
-        "latencyMs": 320,
+        "latencyMs": 573,
         "reliability": 0,
         "error": "HTTP 530",
         "errorKind": "http",
         "note": "HTTP 530",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {},
         "regionsKind": "archive",
         "globalping": {
@@ -1059,24 +1059,24 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 95,
+            "latencyMs": 385,
             "speedBps": 0,
             "error": "HTTP 530",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": false,
-        "latencyMs": 95,
+        "latencyMs": 385,
         "reliability": 0,
         "error": "HTTP 530",
         "errorKind": "http",
         "note": "HTTP 530",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       }
     },
     {
@@ -1115,14 +1115,14 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 406,
+            "latencyMs": 408,
             "speedBps": 0,
             "error": "HTTP 530",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "archive": {
             "kind": "archive",
@@ -1137,7 +1137,7 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -1152,17 +1152,17 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": false,
-        "latencyMs": 406,
+        "latencyMs": 408,
         "reliability": 0,
         "error": "HTTP 530",
         "errorKind": "http",
         "note": "HTTP 530",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {},
         "regionsKind": "archive",
         "globalping": {
@@ -1200,8 +1200,8 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": false,
-        "status": "degraded",
+        "ok": true,
+        "status": "ok",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
@@ -1211,29 +1211,29 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 639,
+            "latencyMs": 713,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "failed",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 329,
+            "latencyMs": 501,
             "speedBps": 0,
-            "error": "HTTP 503",
-            "errorKind": "http",
+            "error": "",
+            "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -1241,25 +1241,21 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 213,
+            "latencyMs": 14,
             "speedBps": 0,
             "error": "HTTP 400",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 639,
-        "reliability": 0.5,
-        "partial": true,
-        "error": "HTTP 503",
-        "errorKind": "http",
-        "note": "部分可用（raw 不可用）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "latencyMs": 501,
+        "reliability": 1,
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "git.yylx.win",
@@ -1305,14 +1301,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 407,
+            "latencyMs": 465,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -1320,14 +1316,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 12,
+            "latencyMs": 300,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -1335,21 +1331,21 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 198,
+            "latencyMs": 80,
             "speedBps": 0,
             "error": "HTTP 404",
             "errorKind": "http",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 12,
+        "latencyMs": 300,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.monlor.com",
@@ -1384,8 +1380,8 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "globalping",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "degraded",
         "verification": "multi",
         "verifiedKinds": [
           "raw",
@@ -1398,8 +1394,8 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 354.5,
-            "speedBps": 4572000,
+            "latencyMs": 291,
+            "speedBps": 4571750,
             "error": "",
             "errorKind": "",
             "cors": "",
@@ -1409,22 +1405,22 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 22,
+              "latencyMs": 369,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
             "kind": "raw",
-            "status": "ok",
+            "status": "degraded",
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 247,
-            "speedBps": 55500,
+            "latencyMs": 291,
+            "speedBps": 74000,
             "error": "",
             "errorKind": "",
             "cors": "",
@@ -1434,12 +1430,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 359,
+              "latencyMs": 357,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -1448,23 +1444,25 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 411,
+            "latencyMs": 127,
             "speedBps": 0,
             "error": "HTTP 404",
             "errorKind": "http",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 247,
-        "reliability": 1,
+        "latencyMs": 291,
+        "reliability": 0.5,
+        "partial": false,
         "speedOk": true,
-        "speedBps": 55500,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "speedBps": 74000,
+        "note": "部分探针不可用（raw）",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1472,74 +1470,74 @@
             "throttled": 0,
             "failed": 1,
             "reliability": 0.5,
-            "latencyMs": 274,
+            "latencyMs": 219,
             "latencyOk": false,
-            "speedBps": 9144000,
+            "speedBps": 4571750,
             "speedOk": true
           },
           "华东": {
             "probes": 6,
-            "ok": 6,
+            "ok": 5,
             "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 378.5,
+            "failed": 1,
+            "reliability": 0.83,
+            "latencyMs": 238,
             "latencyOk": true,
             "speedBps": 6095000,
             "speedOk": true
           },
           "华中": {
+            "probes": 4,
+            "ok": 4,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 352,
+            "latencyOk": true,
+            "speedBps": 4114425,
+            "speedOk": true
+          },
+          "华南": {
+            "probes": 4,
+            "ok": 3,
+            "throttled": 0,
+            "failed": 1,
+            "reliability": 0.75,
+            "latencyMs": 445,
+            "latencyOk": false,
+            "speedBps": 4571250,
+            "speedOk": true
+          },
+          "西南": {
             "probes": 3,
             "ok": 3,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 357,
+            "latencyMs": 471,
             "latencyOk": true,
-            "speedBps": 6095000,
-            "speedOk": true
-          },
-          "华南": {
-            "probes": 4,
-            "ok": 4,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 356.5,
-            "latencyOk": true,
-            "speedBps": 3809375,
-            "speedOk": true
-          },
-          "西南": {
-            "probes": 4,
-            "ok": 4,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 316,
-            "latencyOk": true,
-            "speedBps": 4571250,
+            "speedBps": 6096000,
             "speedOk": true
           },
           "西北": {
             "probes": 2,
-            "ok": 2,
+            "ok": 1,
             "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 561,
-            "latencyOk": true,
-            "speedBps": 6095000,
+            "failed": 1,
+            "reliability": 0.5,
+            "latencyMs": 284,
+            "latencyOk": false,
+            "speedBps": 3657400,
             "speedOk": true
           }
         },
         "regionsKind": "archive",
         "globalping": {
           "probes": 21,
-          "ok": 20,
+          "ok": 17,
           "throttled": 0,
-          "failed": 1,
-          "reliability": 0.95,
+          "failed": 4,
+          "reliability": 0.81,
           "regions": {
             "华北": {
               "probes": 2,
@@ -1547,71 +1545,71 @@
               "throttled": 0,
               "failed": 1,
               "reliability": 0.5,
-              "latencyMs": 274,
+              "latencyMs": 219,
               "latencyOk": false,
-              "speedBps": 9144000,
+              "speedBps": 4571750,
               "speedOk": true
             },
             "华东": {
               "probes": 6,
-              "ok": 6,
+              "ok": 5,
               "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 378.5,
+              "failed": 1,
+              "reliability": 0.83,
+              "latencyMs": 238,
               "latencyOk": true,
               "speedBps": 6095000,
               "speedOk": true
             },
             "华中": {
+              "probes": 4,
+              "ok": 4,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 352,
+              "latencyOk": true,
+              "speedBps": 4114425,
+              "speedOk": true
+            },
+            "华南": {
+              "probes": 4,
+              "ok": 3,
+              "throttled": 0,
+              "failed": 1,
+              "reliability": 0.75,
+              "latencyMs": 445,
+              "latencyOk": false,
+              "speedBps": 4571250,
+              "speedOk": true
+            },
+            "西南": {
               "probes": 3,
               "ok": 3,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 357,
+              "latencyMs": 471,
               "latencyOk": true,
-              "speedBps": 6095000,
-              "speedOk": true
-            },
-            "华南": {
-              "probes": 4,
-              "ok": 4,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 356.5,
-              "latencyOk": true,
-              "speedBps": 3809375,
-              "speedOk": true
-            },
-            "西南": {
-              "probes": 4,
-              "ok": 4,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 316,
-              "latencyOk": true,
-              "speedBps": 4571250,
+              "speedBps": 6096000,
               "speedOk": true
             },
             "西北": {
               "probes": 2,
-              "ok": 2,
+              "ok": 1,
               "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 561,
-              "latencyOk": true,
-              "speedBps": 6095000,
+              "failed": 1,
+              "reliability": 0.5,
+              "latencyMs": 284,
+              "latencyOk": false,
+              "speedBps": 3657400,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 2581
+            "ms": 2926
           },
           "kind": "archive"
         }
@@ -1672,12 +1670,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 192,
+              "latencyMs": 245,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -1697,12 +1695,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 13,
+              "latencyMs": 306,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           }
         },
@@ -1712,7 +1710,7 @@
         "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1896,8 +1894,8 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "globalping",
-        "ok": false,
-        "status": "degraded",
+        "ok": true,
+        "status": "ok",
         "verification": "multi",
         "verifiedKinds": [
           "raw",
@@ -1906,36 +1904,36 @@
         "kindResults": {
           "archive": {
             "kind": "archive",
-            "status": "degraded",
+            "status": "ok",
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 697.5,
-            "speedBps": 100467.03,
+            "latencyMs": 400,
+            "speedBps": 2285625,
             "error": "",
             "errorKind": "",
             "cors": "",
             "source": "globalping",
             "verification": "multi",
             "monitor": {
-              "status": "throttled",
-              "ok": false,
-              "throttled": true,
-              "latencyMs": 4,
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 425,
               "speedBps": 0,
-              "error": "HTTP 429（被限流）",
-              "errorKind": "throttled",
+              "error": "",
+              "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
             "kind": "raw",
-            "status": "degraded",
+            "status": "ok",
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 382.5,
+            "latencyMs": 235,
             "speedBps": 74000,
             "error": "",
             "errorKind": "",
@@ -1943,42 +1941,40 @@
             "source": "globalping",
             "verification": "multi",
             "monitor": {
-              "status": "throttled",
-              "ok": false,
-              "throttled": true,
-              "latencyMs": 2,
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 162,
               "speedBps": 0,
-              "error": "HTTP 429（被限流）",
-              "errorKind": "throttled",
+              "error": "",
+              "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
             "kind": "web",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 457,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "no",
+        "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 382.5,
-        "reliability": 0.5,
-        "partial": false,
+        "latencyMs": 235,
+        "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "note": "部分探针不可用（raw、archive）",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -1986,74 +1982,74 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 1581.5,
+            "latencyMs": 385,
             "latencyOk": true,
-            "speedBps": 815339.91,
+            "speedBps": 1974136.36,
             "speedOk": true
           },
           "华东": {
-            "probes": 3,
-            "ok": 2,
+            "probes": 6,
+            "ok": 6,
             "throttled": 0,
-            "failed": 1,
-            "reliability": 0.67,
-            "latencyMs": 870.5,
-            "latencyOk": false,
-            "speedBps": 1356304.95,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 399,
+            "latencyOk": true,
+            "speedBps": 3047500,
             "speedOk": true
           },
           "华中": {
-            "probes": 2,
-            "ok": 1,
+            "probes": 4,
+            "ok": 3,
             "throttled": 0,
             "failed": 1,
-            "reliability": 0.5,
-            "latencyMs": 692,
+            "reliability": 0.75,
+            "latencyMs": 414,
             "latencyOk": false,
-            "speedBps": 16729.19,
+            "speedBps": 63710.8,
             "speedOk": true
           },
           "华南": {
-            "probes": 3,
-            "ok": 2,
+            "probes": 4,
+            "ok": 3,
             "throttled": 0,
             "failed": 1,
-            "reliability": 0.67,
-            "latencyMs": 550,
+            "reliability": 0.75,
+            "latencyMs": 437,
             "latencyOk": false,
-            "speedBps": 53889.05,
+            "speedBps": 9142500,
             "speedOk": true
           },
           "西南": {
+            "probes": 3,
+            "ok": 3,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 386,
+            "latencyOk": true,
+            "speedBps": 1828900,
+            "speedOk": true
+          },
+          "西北": {
             "probes": 2,
             "ok": 2,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 727,
+            "latencyMs": 439.5,
             "latencyOk": true,
-            "speedBps": 3657600,
-            "speedOk": true
-          },
-          "西北": {
-            "probes": 2,
-            "ok": 1,
-            "throttled": 0,
-            "failed": 1,
-            "reliability": 0.5,
-            "latencyMs": 743,
-            "latencyOk": false,
-            "speedBps": 67224.26,
+            "speedBps": 1178248.55,
             "speedOk": true
           }
         },
         "regionsKind": "archive",
         "globalping": {
-          "probes": 14,
-          "ok": 10,
+          "probes": 21,
+          "ok": 19,
           "throttled": 0,
-          "failed": 4,
-          "reliability": 0.71,
+          "failed": 2,
+          "reliability": 0.9,
           "regions": {
             "华北": {
               "probes": 2,
@@ -2061,71 +2057,71 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 1581.5,
+              "latencyMs": 385,
               "latencyOk": true,
-              "speedBps": 815339.91,
+              "speedBps": 1974136.36,
               "speedOk": true
             },
             "华东": {
-              "probes": 3,
-              "ok": 2,
+              "probes": 6,
+              "ok": 6,
               "throttled": 0,
-              "failed": 1,
-              "reliability": 0.67,
-              "latencyMs": 870.5,
-              "latencyOk": false,
-              "speedBps": 1356304.95,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 399,
+              "latencyOk": true,
+              "speedBps": 3047500,
               "speedOk": true
             },
             "华中": {
-              "probes": 2,
-              "ok": 1,
+              "probes": 4,
+              "ok": 3,
               "throttled": 0,
               "failed": 1,
-              "reliability": 0.5,
-              "latencyMs": 692,
+              "reliability": 0.75,
+              "latencyMs": 414,
               "latencyOk": false,
-              "speedBps": 16729.19,
+              "speedBps": 63710.8,
               "speedOk": true
             },
             "华南": {
-              "probes": 3,
-              "ok": 2,
+              "probes": 4,
+              "ok": 3,
               "throttled": 0,
               "failed": 1,
-              "reliability": 0.67,
-              "latencyMs": 550,
+              "reliability": 0.75,
+              "latencyMs": 437,
               "latencyOk": false,
-              "speedBps": 53889.05,
+              "speedBps": 9142500,
               "speedOk": true
             },
             "西南": {
+              "probes": 3,
+              "ok": 3,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 386,
+              "latencyOk": true,
+              "speedBps": 1828900,
+              "speedOk": true
+            },
+            "西北": {
               "probes": 2,
               "ok": 2,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 727,
+              "latencyMs": 439.5,
               "latencyOk": true,
-              "speedBps": 3657600,
-              "speedOk": true
-            },
-            "西北": {
-              "probes": 2,
-              "ok": 1,
-              "throttled": 0,
-              "failed": 1,
-              "reliability": 0.5,
-              "latencyMs": 743,
-              "latencyOk": false,
-              "speedBps": 67224.26,
+              "speedBps": 1178248.55,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 3848
+            "ms": 2863
           },
           "kind": "archive"
         }
@@ -2178,7 +2174,7 @@
             "reachable": true,
             "throttled": false,
             "latencyMs": 233,
-            "speedBps": 4572000,
+            "speedBps": 3048166.67,
             "error": "",
             "errorKind": "",
             "cors": "",
@@ -2188,12 +2184,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 254,
+              "latencyMs": 5,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -2202,8 +2198,8 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 391,
-            "speedBps": 74000,
+            "latencyMs": 270,
+            "speedBps": 37000,
             "error": "",
             "errorKind": "",
             "cors": "",
@@ -2213,12 +2209,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 281,
+              "latencyMs": 400,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -2227,23 +2223,23 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 1076,
+            "latencyMs": 945,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 391,
+        "latencyMs": 270,
         "reliability": 1,
         "speedOk": true,
-        "speedBps": 74000,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "speedBps": 37000,
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -2251,9 +2247,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 228.5,
+            "latencyMs": 207,
             "latencyOk": true,
-            "speedBps": 6399750,
+            "speedBps": 4571583.33,
             "speedOk": true
           },
           "华东": {
@@ -2262,20 +2258,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 192,
+            "latencyMs": 221.5,
             "latencyOk": true,
-            "speedBps": 4572000,
+            "speedBps": 5333125,
             "speedOk": true
           },
           "华中": {
-            "probes": 3,
-            "ok": 3,
+            "probes": 4,
+            "ok": 4,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 251,
+            "latencyMs": 326,
             "latencyOk": true,
-            "speedBps": 4571250,
+            "speedBps": 2612142.86,
             "speedOk": true
           },
           "华南": {
@@ -2284,20 +2280,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 247,
+            "latencyMs": 225.5,
             "latencyOk": true,
-            "speedBps": 4571250,
+            "speedBps": 3809375,
             "speedOk": true
           },
           "西南": {
-            "probes": 4,
-            "ok": 4,
+            "probes": 3,
+            "ok": 3,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 269.5,
+            "latencyMs": 286,
             "latencyOk": true,
-            "speedBps": 13713750,
+            "speedBps": 4571250,
             "speedOk": true
           },
           "西北": {
@@ -2306,9 +2302,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 263,
+            "latencyMs": 255.5,
             "latencyOk": true,
-            "speedBps": 2666687.5,
+            "speedBps": 2830107.14,
             "speedOk": true
           }
         },
@@ -2326,9 +2322,9 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 228.5,
+              "latencyMs": 207,
               "latencyOk": true,
-              "speedBps": 6399750,
+              "speedBps": 4571583.33,
               "speedOk": true
             },
             "华东": {
@@ -2337,20 +2333,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 192,
+              "latencyMs": 221.5,
               "latencyOk": true,
-              "speedBps": 4572000,
+              "speedBps": 5333125,
               "speedOk": true
             },
             "华中": {
-              "probes": 3,
-              "ok": 3,
+              "probes": 4,
+              "ok": 4,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 251,
+              "latencyMs": 326,
               "latencyOk": true,
-              "speedBps": 4571250,
+              "speedBps": 2612142.86,
               "speedOk": true
             },
             "华南": {
@@ -2359,20 +2355,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 247,
+              "latencyMs": 225.5,
               "latencyOk": true,
-              "speedBps": 4571250,
+              "speedBps": 3809375,
               "speedOk": true
             },
             "西南": {
-              "probes": 4,
-              "ok": 4,
+              "probes": 3,
+              "ok": 3,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 269.5,
+              "latencyMs": 286,
               "latencyOk": true,
-              "speedBps": 13713750,
+              "speedBps": 4571250,
               "speedOk": true
             },
             "西北": {
@@ -2381,16 +2377,16 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 263,
+              "latencyMs": 255.5,
               "latencyOk": true,
-              "speedBps": 2666687.5,
+              "speedBps": 2830107.14,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 1875
+            "ms": 2094
           },
           "kind": "archive"
         }
@@ -2485,14 +2481,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 492,
-            "speedBps": 655875,
+            "latencyMs": 455,
+            "speedBps": 1161023.81,
             "error": "",
             "errorKind": "",
             "source": "globalping",
             "verification": "multi",
-            "probes": 12,
-            "reliability": 0.92
+            "probes": 21,
+            "reliability": 1
           },
           "raw": {
             "kind": "raw",
@@ -2500,7 +2496,7 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 337,
+            "latencyMs": 398,
             "speedBps": 74000,
             "error": "",
             "errorKind": "",
@@ -2512,161 +2508,161 @@
         },
         "cors": "",
         "latencyOk": true,
-        "latencyMs": 337,
+        "latencyMs": 398,
         "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "checkedAt": "2026-12-27T15:24:40.937Z",
+        "checkedAt": "2026-12-28T01:08:46.659Z",
         "regions": {
           "华北": {
             "probes": 2,
-            "ok": 1,
+            "ok": 2,
             "throttled": 0,
-            "failed": 1,
-            "reliability": 0.5,
-            "latencyMs": 317,
-            "latencyOk": false,
-            "speedBps": 914250,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 526.5,
+            "latencyOk": true,
+            "speedBps": 1137733.33,
             "speedOk": true
           },
           "华东": {
+            "probes": 6,
+            "ok": 6,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 495.5,
+            "latencyOk": true,
+            "speedBps": 1003012.14,
+            "speedOk": true
+          },
+          "华中": {
+            "probes": 4,
+            "ok": 4,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 467,
+            "latencyOk": true,
+            "speedBps": 1161095.24,
+            "speedOk": true
+          },
+          "华南": {
+            "probes": 4,
+            "ok": 4,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 962,
+            "latencyOk": true,
+            "speedBps": 1524083.33,
+            "speedOk": true
+          },
+          "西南": {
             "probes": 3,
             "ok": 3,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 513,
+            "latencyMs": 419,
             "latencyOk": true,
-            "speedBps": 93290.82,
-            "speedOk": true
-          },
-          "华中": {
-            "probes": 2,
-            "ok": 2,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 1127.5,
-            "latencyOk": true,
-            "speedBps": 200434.94,
-            "speedOk": true
-          },
-          "华南": {
-            "probes": 2,
-            "ok": 2,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 436.5,
-            "latencyOk": true,
-            "speedBps": 2612714.29,
-            "speedOk": true
-          },
-          "西南": {
-            "probes": 2,
-            "ok": 2,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 471,
-            "latencyOk": true,
-            "speedBps": 2844333.33,
+            "speedBps": 554090.91,
             "speedOk": true
           },
           "西北": {
-            "probes": 1,
-            "ok": 1,
+            "probes": 2,
+            "ok": 2,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 653,
+            "latencyMs": 582,
             "latencyOk": true,
-            "speedBps": 6458.85,
+            "speedBps": 734014.22,
             "speedOk": true
           }
         },
         "regionsKind": "archive",
         "globalping": {
-          "probes": 12,
-          "ok": 11,
+          "probes": 21,
+          "ok": 21,
           "throttled": 0,
-          "failed": 1,
-          "reliability": 0.92,
+          "failed": 0,
+          "reliability": 1,
           "regions": {
             "华北": {
               "probes": 2,
-              "ok": 1,
+              "ok": 2,
               "throttled": 0,
-              "failed": 1,
-              "reliability": 0.5,
-              "latencyMs": 317,
-              "latencyOk": false,
-              "speedBps": 914250,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 526.5,
+              "latencyOk": true,
+              "speedBps": 1137733.33,
               "speedOk": true
             },
             "华东": {
+              "probes": 6,
+              "ok": 6,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 495.5,
+              "latencyOk": true,
+              "speedBps": 1003012.14,
+              "speedOk": true
+            },
+            "华中": {
+              "probes": 4,
+              "ok": 4,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 467,
+              "latencyOk": true,
+              "speedBps": 1161095.24,
+              "speedOk": true
+            },
+            "华南": {
+              "probes": 4,
+              "ok": 4,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 962,
+              "latencyOk": true,
+              "speedBps": 1524083.33,
+              "speedOk": true
+            },
+            "西南": {
               "probes": 3,
               "ok": 3,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 513,
+              "latencyMs": 419,
               "latencyOk": true,
-              "speedBps": 93290.82,
-              "speedOk": true
-            },
-            "华中": {
-              "probes": 2,
-              "ok": 2,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 1127.5,
-              "latencyOk": true,
-              "speedBps": 200434.94,
-              "speedOk": true
-            },
-            "华南": {
-              "probes": 2,
-              "ok": 2,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 436.5,
-              "latencyOk": true,
-              "speedBps": 2612714.29,
-              "speedOk": true
-            },
-            "西南": {
-              "probes": 2,
-              "ok": 2,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 471,
-              "latencyOk": true,
-              "speedBps": 2844333.33,
+              "speedBps": 554090.91,
               "speedOk": true
             },
             "西北": {
-              "probes": 1,
-              "ok": 1,
+              "probes": 2,
+              "ok": 2,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 653,
+              "latencyMs": 582,
               "latencyOk": true,
-              "speedBps": 6458.85,
+              "speedBps": 734014.22,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 1766
+            "ms": 2178
           }
         },
-        "probes": 12,
+        "probes": 21,
         "latencyStatus": 200,
         "speedStatus": 200,
         "precheckFails": 0,
@@ -2719,14 +2715,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 213,
+            "latencyMs": 240,
             "speedBps": 167000,
             "error": "",
             "errorKind": "",
             "source": "globalping",
             "verification": "multi",
-            "probes": 12,
-            "reliability": 0.92
+            "probes": 21,
+            "reliability": 1
           },
           "raw": {
             "kind": "raw",
@@ -2746,7 +2742,7 @@
         },
         "cors": "",
         "latencyOk": true,
-        "latencyMs": 213,
+        "latencyMs": 240,
         "reliability": 0.5,
         "partial": true,
         "speedOk": true,
@@ -2754,70 +2750,70 @@
         "error": "多视点探测失败（3/3 探针失败）",
         "errorKind": "http",
         "note": "部分可用（raw 不可用）",
-        "checkedAt": "2026-12-27T15:25:01.159Z",
+        "checkedAt": "2026-12-28T01:08:58.517Z",
         "regions": {
           "华北": {
-            "probes": 2,
-            "ok": 1,
-            "throttled": 0,
-            "failed": 1,
-            "reliability": 0.5,
-            "latencyMs": 210,
-            "latencyOk": false,
-            "speedBps": 0,
-            "speedOk": false
-          },
-          "华东": {
-            "probes": 3,
-            "ok": 3,
-            "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 186,
-            "latencyOk": true,
-            "speedBps": 0,
-            "speedOk": false
-          },
-          "华中": {
             "probes": 2,
             "ok": 2,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 2443,
+            "latencyMs": 215,
+            "latencyOk": true,
+            "speedBps": 0,
+            "speedOk": false
+          },
+          "华东": {
+            "probes": 6,
+            "ok": 6,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 234,
+            "latencyOk": true,
+            "speedBps": 167000,
+            "speedOk": true
+          },
+          "华中": {
+            "probes": 4,
+            "ok": 4,
+            "throttled": 0,
+            "failed": 0,
+            "reliability": 1,
+            "latencyMs": 256.5,
             "latencyOk": true,
             "speedBps": 167000,
             "speedOk": true
           },
           "华南": {
-            "probes": 2,
-            "ok": 2,
+            "probes": 4,
+            "ok": 4,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 223.5,
+            "latencyMs": 908,
             "latencyOk": true,
             "speedBps": 0,
             "speedOk": false
           },
           "西南": {
-            "probes": 2,
-            "ok": 2,
+            "probes": 3,
+            "ok": 3,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 222,
+            "latencyMs": 227,
             "latencyOk": true,
             "speedBps": 0,
             "speedOk": false
           },
           "西北": {
-            "probes": 1,
-            "ok": 1,
+            "probes": 2,
+            "ok": 2,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 3919,
+            "latencyMs": 265,
             "latencyOk": true,
             "speedBps": 0,
             "speedOk": false
@@ -2825,74 +2821,74 @@
         },
         "regionsKind": "archive",
         "globalping": {
-          "probes": 12,
-          "ok": 11,
+          "probes": 21,
+          "ok": 21,
           "throttled": 0,
-          "failed": 1,
-          "reliability": 0.92,
+          "failed": 0,
+          "reliability": 1,
           "regions": {
             "华北": {
-              "probes": 2,
-              "ok": 1,
-              "throttled": 0,
-              "failed": 1,
-              "reliability": 0.5,
-              "latencyMs": 210,
-              "latencyOk": false,
-              "speedBps": 0,
-              "speedOk": false
-            },
-            "华东": {
-              "probes": 3,
-              "ok": 3,
-              "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 186,
-              "latencyOk": true,
-              "speedBps": 0,
-              "speedOk": false
-            },
-            "华中": {
               "probes": 2,
               "ok": 2,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 2443,
+              "latencyMs": 215,
+              "latencyOk": true,
+              "speedBps": 0,
+              "speedOk": false
+            },
+            "华东": {
+              "probes": 6,
+              "ok": 6,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 234,
+              "latencyOk": true,
+              "speedBps": 167000,
+              "speedOk": true
+            },
+            "华中": {
+              "probes": 4,
+              "ok": 4,
+              "throttled": 0,
+              "failed": 0,
+              "reliability": 1,
+              "latencyMs": 256.5,
               "latencyOk": true,
               "speedBps": 167000,
               "speedOk": true
             },
             "华南": {
-              "probes": 2,
-              "ok": 2,
+              "probes": 4,
+              "ok": 4,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 223.5,
+              "latencyMs": 908,
               "latencyOk": true,
               "speedBps": 0,
               "speedOk": false
             },
             "西南": {
-              "probes": 2,
-              "ok": 2,
+              "probes": 3,
+              "ok": 3,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 222,
+              "latencyMs": 227,
               "latencyOk": true,
               "speedBps": 0,
               "speedOk": false
             },
             "西北": {
-              "probes": 1,
-              "ok": 1,
+              "probes": 2,
+              "ok": 2,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 3919,
+              "latencyMs": 265,
               "latencyOk": true,
               "speedBps": 0,
               "speedOk": false
@@ -2901,10 +2897,10 @@
           "precheck": {
             "reachable": true,
             "status": 301,
-            "ms": 3194
+            "ms": 2423
           }
         },
-        "probes": 12,
+        "probes": 21,
         "latencyStatus": 200,
         "speedStatus": 200,
         "precheckFails": 0,
@@ -2944,65 +2940,62 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": false,
-        "status": "throttled",
+        "ok": true,
+        "status": "ok",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
           "archive": {
             "kind": "archive",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 230,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 2,
+            "throttled": false,
+            "latencyMs": 538,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
-            "status": "throttled",
+            "status": "failed",
             "ok": false,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 194,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "HTTP 404",
+            "errorKind": "http",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "no",
-        "latencyOk": false,
-        "latencyMs": 2,
-        "reliability": 0,
-        "error": "HTTP 429（被限流）",
-        "errorKind": "throttled",
-        "note": "HTTP 429（被限流）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "cors": "yes",
+        "latencyOk": true,
+        "latencyMs": 538,
+        "reliability": 1,
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.ddlc.top",
@@ -3037,65 +3030,62 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": false,
-        "status": "throttled",
+        "ok": true,
+        "status": "ok",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
           "archive": {
             "kind": "archive",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 269,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 2,
+            "throttled": false,
+            "latencyMs": 163,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
-            "status": "throttled",
+            "status": "failed",
             "ok": false,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 512,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
+            "error": "内容校验失败（响应不含固定样本标记）",
+            "errorKind": "content",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "no",
-        "latencyOk": false,
-        "latencyMs": 2,
-        "reliability": 0,
-        "error": "HTTP 429（被限流）",
-        "errorKind": "throttled",
-        "note": "HTTP 429（被限流）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "cors": "yes",
+        "latencyOk": true,
+        "latencyMs": 163,
+        "reliability": 1,
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "g.z321.cc.cd",
@@ -3130,65 +3120,62 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": false,
-        "status": "throttled",
+        "ok": true,
+        "status": "ok",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
           "archive": {
             "kind": "archive",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 260,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 2,
+            "throttled": false,
+            "latencyMs": 341,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 1,
+            "throttled": false,
+            "latencyMs": 120,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "no",
-        "latencyOk": false,
-        "latencyMs": 2,
-        "reliability": 0,
-        "error": "HTTP 429（被限流）",
-        "errorKind": "throttled",
-        "note": "HTTP 429（被限流）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "cors": "yes",
+        "latencyOk": true,
+        "latencyMs": 341,
+        "reliability": 1,
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.idayer.com",
@@ -3237,32 +3224,7 @@
             "reachable": true,
             "throttled": false,
             "latencyMs": 241,
-            "speedBps": 4114425,
-            "error": "",
-            "errorKind": "",
-            "cors": "",
-            "source": "globalping",
-            "verification": "multi",
-            "monitor": {
-              "status": "ok",
-              "ok": true,
-              "throttled": false,
-              "latencyMs": 7,
-              "speedBps": 0,
-              "error": "",
-              "errorKind": "",
-              "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
-            }
-          },
-          "raw": {
-            "kind": "raw",
-            "status": "ok",
-            "ok": true,
-            "reachable": true,
-            "throttled": false,
-            "latencyMs": 283,
-            "speedBps": 74000,
+            "speedBps": 3657000,
             "error": "",
             "errorKind": "",
             "cors": "",
@@ -3277,17 +3239,42 @@
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
+            }
+          },
+          "raw": {
+            "kind": "raw",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 231,
+            "speedBps": 74000,
+            "error": "",
+            "errorKind": "",
+            "cors": "",
+            "source": "globalping",
+            "verification": "multi",
+            "monitor": {
+              "status": "ok",
+              "ok": true,
+              "throttled": false,
+              "latencyMs": 52,
+              "speedBps": 0,
+              "error": "",
+              "errorKind": "",
+              "verification": "single",
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           }
         },
         "cors": "",
         "latencyOk": true,
-        "latencyMs": 283,
+        "latencyMs": 231,
         "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -3295,9 +3282,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 272,
+            "latencyMs": 241.5,
             "latencyOk": true,
-            "speedBps": 4571250,
+            "speedBps": 3657000,
             "speedOk": true
           },
           "华东": {
@@ -3306,20 +3293,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 233.5,
+            "latencyMs": 228.5,
             "latencyOk": true,
-            "speedBps": 3657000,
+            "speedBps": 4571250,
             "speedOk": true
           },
           "华中": {
-            "probes": 3,
-            "ok": 3,
+            "probes": 4,
+            "ok": 4,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 203,
+            "latencyMs": 249,
             "latencyOk": true,
-            "speedBps": 4572250,
+            "speedBps": 951364.17,
             "speedOk": true
           },
           "华南": {
@@ -3328,20 +3315,20 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 267,
+            "latencyMs": 240.5,
             "latencyOk": true,
-            "speedBps": 3352800,
+            "speedBps": 9142500,
             "speedOk": true
           },
           "西南": {
-            "probes": 4,
-            "ok": 4,
+            "probes": 3,
+            "ok": 3,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 263,
+            "latencyMs": 248,
             "latencyOk": true,
-            "speedBps": 3134571.43,
+            "speedBps": 3657400,
             "speedOk": true
           },
           "西北": {
@@ -3350,9 +3337,9 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 275,
+            "latencyMs": 254,
             "latencyOk": true,
-            "speedBps": 6095000,
+            "speedBps": 1551967.59,
             "speedOk": true
           }
         },
@@ -3370,9 +3357,9 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 272,
+              "latencyMs": 241.5,
               "latencyOk": true,
-              "speedBps": 4571250,
+              "speedBps": 3657000,
               "speedOk": true
             },
             "华东": {
@@ -3381,20 +3368,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 233.5,
+              "latencyMs": 228.5,
               "latencyOk": true,
-              "speedBps": 3657000,
+              "speedBps": 4571250,
               "speedOk": true
             },
             "华中": {
-              "probes": 3,
-              "ok": 3,
+              "probes": 4,
+              "ok": 4,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 203,
+              "latencyMs": 249,
               "latencyOk": true,
-              "speedBps": 4572250,
+              "speedBps": 951364.17,
               "speedOk": true
             },
             "华南": {
@@ -3403,20 +3390,20 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 267,
+              "latencyMs": 240.5,
               "latencyOk": true,
-              "speedBps": 3352800,
+              "speedBps": 9142500,
               "speedOk": true
             },
             "西南": {
-              "probes": 4,
-              "ok": 4,
+              "probes": 3,
+              "ok": 3,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 263,
+              "latencyMs": 248,
               "latencyOk": true,
-              "speedBps": 3134571.43,
+              "speedBps": 3657400,
               "speedOk": true
             },
             "西北": {
@@ -3425,16 +3412,16 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 275,
+              "latencyMs": 254,
               "latencyOk": true,
-              "speedBps": 6095000,
+              "speedBps": 1551967.59,
               "speedOk": true
             }
           },
           "precheck": {
             "reachable": true,
             "status": 200,
-            "ms": 2742
+            "ms": 2761
           },
           "kind": "archive"
         }
@@ -3497,12 +3484,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 584,
+              "latencyMs": 342,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -3522,12 +3509,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 444,
+              "latencyMs": 967,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -3536,14 +3523,14 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 16,
+            "latencyMs": 11,
             "speedBps": 0,
             "error": "HTTP 530",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
@@ -3552,7 +3539,7 @@
         "reliability": 1,
         "speedOk": true,
         "speedBps": 74000,
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -3751,7 +3738,7 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 196,
+            "latencyMs": 209.5,
             "speedBps": 143000,
             "error": "",
             "errorKind": "",
@@ -3762,12 +3749,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 473,
+              "latencyMs": 318,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -3776,7 +3763,7 @@
             "ok": false,
             "reachable": false,
             "throttled": false,
-            "latencyMs": 19,
+            "latencyMs": 141,
             "speedBps": 0,
             "error": "DNS 污染/被阻断（多视点解析不一致，疑似 DNS 污染）",
             "errorKind": "dns",
@@ -3787,12 +3774,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 19,
+              "latencyMs": 141,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -3801,19 +3788,19 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 349,
+            "latencyMs": 142,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": true,
-        "latencyMs": 196,
+        "latencyMs": 209.5,
         "reliability": 0.5,
         "partial": true,
         "speedOk": true,
@@ -3821,7 +3808,7 @@
         "error": "DNS 污染/被阻断（多视点解析不一致，疑似 DNS 污染）",
         "errorKind": "dns",
         "note": "部分可用（raw 不可用）",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -3829,7 +3816,7 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 156,
+            "latencyMs": 152.5,
             "latencyOk": true,
             "speedBps": 0,
             "speedOk": false
@@ -3840,21 +3827,21 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 196.5,
+            "latencyMs": 216,
             "latencyOk": true,
-            "speedBps": 143000,
-            "speedOk": true
+            "speedBps": 0,
+            "speedOk": false
           },
           "华中": {
-            "probes": 3,
-            "ok": 3,
+            "probes": 4,
+            "ok": 4,
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 200,
+            "latencyMs": 215,
             "latencyOk": true,
-            "speedBps": 143000,
-            "speedOk": true
+            "speedBps": 0,
+            "speedOk": false
           },
           "华南": {
             "probes": 4,
@@ -3862,19 +3849,19 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 197.5,
+            "latencyMs": 204,
             "latencyOk": true,
-            "speedBps": 0,
-            "speedOk": false
+            "speedBps": 143000,
+            "speedOk": true
           },
           "西南": {
-            "probes": 4,
-            "ok": 4,
+            "probes": 3,
+            "ok": 2,
             "throttled": 0,
-            "failed": 0,
-            "reliability": 1,
-            "latencyMs": 207.5,
-            "latencyOk": true,
+            "failed": 1,
+            "reliability": 0.67,
+            "latencyMs": 220.5,
+            "latencyOk": false,
             "speedBps": 0,
             "speedOk": false
           },
@@ -3884,7 +3871,7 @@
             "throttled": 0,
             "failed": 0,
             "reliability": 1,
-            "latencyMs": 182.5,
+            "latencyMs": 167,
             "latencyOk": true,
             "speedBps": 0,
             "speedOk": false
@@ -3893,10 +3880,10 @@
         "regionsKind": "archive",
         "globalping": {
           "probes": 21,
-          "ok": 21,
+          "ok": 20,
           "throttled": 0,
-          "failed": 0,
-          "reliability": 1,
+          "failed": 1,
+          "reliability": 0.95,
           "regions": {
             "华北": {
               "probes": 2,
@@ -3904,7 +3891,7 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 156,
+              "latencyMs": 152.5,
               "latencyOk": true,
               "speedBps": 0,
               "speedOk": false
@@ -3915,21 +3902,21 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 196.5,
+              "latencyMs": 216,
               "latencyOk": true,
-              "speedBps": 143000,
-              "speedOk": true
+              "speedBps": 0,
+              "speedOk": false
             },
             "华中": {
-              "probes": 3,
-              "ok": 3,
+              "probes": 4,
+              "ok": 4,
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 200,
+              "latencyMs": 215,
               "latencyOk": true,
-              "speedBps": 143000,
-              "speedOk": true
+              "speedBps": 0,
+              "speedOk": false
             },
             "华南": {
               "probes": 4,
@@ -3937,19 +3924,19 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 197.5,
+              "latencyMs": 204,
               "latencyOk": true,
-              "speedBps": 0,
-              "speedOk": false
+              "speedBps": 143000,
+              "speedOk": true
             },
             "西南": {
-              "probes": 4,
-              "ok": 4,
+              "probes": 3,
+              "ok": 2,
               "throttled": 0,
-              "failed": 0,
-              "reliability": 1,
-              "latencyMs": 207.5,
-              "latencyOk": true,
+              "failed": 1,
+              "reliability": 0.67,
+              "latencyMs": 220.5,
+              "latencyOk": false,
               "speedBps": 0,
               "speedOk": false
             },
@@ -3959,7 +3946,7 @@
               "throttled": 0,
               "failed": 0,
               "reliability": 1,
-              "latencyMs": 182.5,
+              "latencyMs": 167,
               "latencyOk": true,
               "speedBps": 0,
               "speedOk": false
@@ -3968,7 +3955,7 @@
           "precheck": {
             "reachable": true,
             "status": 302,
-            "ms": 2666
+            "ms": 2776
           },
           "kind": "archive"
         }
@@ -4017,14 +4004,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 937,
+            "latencyMs": 842,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -4032,14 +4019,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 670,
+            "latencyMs": 898,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4047,21 +4034,21 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 59,
+            "latencyMs": 106,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 670,
+        "latencyMs": 898,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.noki.icu",
@@ -4107,14 +4094,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 317,
+            "latencyMs": 258,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -4122,14 +4109,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 217,
+            "latencyMs": 272,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4137,21 +4124,21 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 455,
+            "latencyMs": 441,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 217,
+        "latencyMs": 272,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "xsadwsd.kdns.fr",
@@ -4186,65 +4173,62 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": false,
-        "status": "throttled",
+        "ok": true,
+        "status": "ok",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
           "archive": {
             "kind": "archive",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 2,
+            "throttled": false,
+            "latencyMs": 322,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "throttled",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 121,
+            "throttled": false,
+            "latencyMs": 1787,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
-            "cors": "no",
+            "error": "",
+            "errorKind": "",
+            "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
-            "status": "throttled",
+            "status": "failed",
             "ok": false,
             "reachable": true,
-            "throttled": true,
-            "latencyMs": 2,
+            "throttled": false,
+            "latencyMs": 84,
             "speedBps": 0,
-            "error": "HTTP 429（被限流）",
-            "errorKind": "throttled",
+            "error": "HTTP 404",
+            "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "no",
-        "latencyOk": false,
-        "latencyMs": 121,
-        "reliability": 0,
-        "error": "HTTP 429（被限流）",
-        "errorKind": "throttled",
-        "note": "HTTP 429（被限流）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "cors": "yes",
+        "latencyOk": true,
+        "latencyMs": 1787,
+        "reliability": 1,
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "ghfile.geekertao.top",
@@ -4290,14 +4274,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 1682,
+            "latencyMs": 1513,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -4305,14 +4289,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 719,
+            "latencyMs": 952,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4320,21 +4304,21 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 290,
+            "latencyMs": 81,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 719,
+        "latencyMs": 952,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.sixyin.com",
@@ -4380,14 +4364,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 807,
+            "latencyMs": 345,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -4395,14 +4379,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 366,
+            "latencyMs": 907,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4417,14 +4401,14 @@
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 366,
+        "latencyMs": 907,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "github.tbap.top",
@@ -4470,14 +4454,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 591,
+            "latencyMs": 523,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -4485,14 +4469,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 587,
+            "latencyMs": 930,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4500,21 +4484,21 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 84,
+            "latencyMs": 85,
             "speedBps": 0,
             "error": "HTTP 404",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 587,
+        "latencyMs": 930,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.dpik.top",
@@ -4574,12 +4558,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 1150,
+              "latencyMs": 928,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -4599,12 +4583,12 @@
               "status": "throttled",
               "ok": false,
               "throttled": true,
-              "latencyMs": 467,
+              "latencyMs": 1196,
               "speedBps": 0,
               "error": "HTTP 403（被拒绝）",
               "errorKind": "throttled",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -4613,14 +4597,14 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 172,
+            "latencyMs": 14,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
@@ -4633,7 +4617,7 @@
         "error": "镜像限流/拒绝（3/3 探针）",
         "errorKind": "throttled",
         "note": "部分可用（raw 不可用）",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -4862,8 +4846,8 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": false,
-        "status": "degraded",
+        "ok": true,
+        "status": "ok",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
@@ -4873,29 +4857,29 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 642,
+            "latencyMs": 608,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "failed",
-            "ok": false,
+            "status": "ok",
+            "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 327,
+            "latencyMs": 792,
             "speedBps": 0,
-            "error": "HTTP 503",
-            "errorKind": "http",
+            "error": "",
+            "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4903,25 +4887,21 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 24,
+            "latencyMs": 432,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 642,
-        "reliability": 0.5,
-        "partial": true,
-        "error": "HTTP 503",
-        "errorKind": "http",
-        "note": "部分可用（raw 不可用）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "latencyMs": 792,
+        "reliability": 1,
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "github.ednovas.xyz",
@@ -4956,8 +4936,8 @@
       "network": "Cloudflare",
       "baseline": {
         "source": "monitor",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "degraded",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
@@ -4967,29 +4947,29 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 876,
+            "latencyMs": 603,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
-            "status": "ok",
-            "ok": true,
+            "status": "failed",
+            "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 262,
+            "latencyMs": 626,
             "speedBps": 0,
-            "error": "",
-            "errorKind": "",
-            "cors": "yes",
+            "error": "HTTP 502",
+            "errorKind": "http",
+            "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -4997,21 +4977,25 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 352,
+            "latencyMs": 287,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "yes",
+        "cors": "origin",
         "latencyOk": true,
-        "latencyMs": 262,
-        "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "latencyMs": 603,
+        "reliability": 0.5,
+        "partial": true,
+        "error": "HTTP 502",
+        "errorKind": "http",
+        "note": "部分可用（raw 不可用）",
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "git.669966.xyz",
@@ -5070,12 +5054,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 905,
+              "latencyMs": 749,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "raw": {
@@ -5095,12 +5079,12 @@
               "status": "ok",
               "ok": true,
               "throttled": false,
-              "latencyMs": 13,
+              "latencyMs": 673,
               "speedBps": 0,
               "error": "",
               "errorKind": "",
               "verification": "single",
-              "checkedAt": "2026-12-27T20:40:30.057Z"
+              "checkedAt": "2026-12-28T01:05:30.044Z"
             }
           },
           "web": {
@@ -5109,14 +5093,14 @@
             "ok": false,
             "reachable": true,
             "throttled": true,
-            "latencyMs": 112,
+            "latencyMs": 80,
             "speedBps": 0,
             "error": "HTTP 403（被拒绝）",
             "errorKind": "throttled",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
@@ -5127,7 +5111,7 @@
         "speedOk": true,
         "speedBps": 74000,
         "note": "部分探针不可用（archive）",
-        "checkedAt": "2026-12-27T20:40:30.057Z",
+        "checkedAt": "2026-12-28T01:05:30.044Z",
         "regions": {
           "华北": {
             "probes": 2,
@@ -5322,14 +5306,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 380,
+            "latencyMs": 774,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -5337,14 +5321,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 210,
+            "latencyMs": 384,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -5352,21 +5336,21 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 11,
+            "latencyMs": 6,
             "speedBps": 0,
             "error": "HTTP 530",
             "errorKind": "http",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 210,
+        "latencyMs": 384,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "ghproxy.felicity.land",
@@ -5412,14 +5396,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 2001,
+            "latencyMs": 920,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "origin",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -5427,36 +5411,36 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 233,
+            "latencyMs": 626,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
-            "status": "ok",
-            "ok": true,
-            "reachable": true,
+            "status": "failed",
+            "ok": false,
+            "reachable": false,
             "throttled": false,
-            "latencyMs": 978,
+            "latencyMs": 0,
             "speedBps": 0,
-            "error": "",
-            "errorKind": "",
-            "cors": "no",
+            "error": "无法连接镜像",
+            "errorKind": "connect",
+            "cors": "",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 233,
+        "latencyMs": 626,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "github.chenc.dev",
@@ -5489,25 +5473,25 @@
       ],
       "baseline": {
         "source": "monitor",
-        "ok": true,
-        "status": "ok",
+        "ok": false,
+        "status": "degraded",
         "verification": "single",
         "verifiedKinds": [],
         "kindResults": {
           "archive": {
             "kind": "archive",
-            "status": "ok",
-            "ok": true,
-            "reachable": true,
+            "status": "failed",
+            "ok": false,
+            "reachable": false,
             "throttled": false,
-            "latencyMs": 904,
+            "latencyMs": 0,
             "speedBps": 0,
-            "error": "",
-            "errorKind": "",
-            "cors": "origin",
+            "error": "无法连接镜像",
+            "errorKind": "connect",
+            "cors": "",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -5515,21 +5499,25 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 634,
+            "latencyMs": 744,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 634,
-        "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "latencyMs": 744,
+        "reliability": 0.5,
+        "partial": true,
+        "error": "无法连接镜像",
+        "errorKind": "connect",
+        "note": "部分可用（archive 不可用）",
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "github.cnxiaobai.com",
@@ -5574,14 +5562,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 235,
+            "latencyMs": 10,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -5589,14 +5577,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 270,
+            "latencyMs": 398,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -5604,21 +5592,21 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 1705,
+            "latencyMs": 1673,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "no",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "no",
         "latencyOk": true,
-        "latencyMs": 270,
+        "latencyMs": 398,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gitproxy.127731.xyz",
@@ -5663,14 +5651,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 1367,
+            "latencyMs": 10,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "raw": {
             "kind": "raw",
@@ -5678,14 +5666,14 @@
             "ok": true,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 466,
+            "latencyMs": 753,
             "speedBps": 0,
             "error": "",
             "errorKind": "",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           },
           "web": {
             "kind": "web",
@@ -5693,21 +5681,21 @@
             "ok": false,
             "reachable": true,
             "throttled": false,
-            "latencyMs": 196,
+            "latencyMs": 442,
             "speedBps": 0,
             "error": "HTTP 404",
             "errorKind": "http",
             "cors": "yes",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
         "cors": "yes",
         "latencyOk": true,
-        "latencyMs": 466,
+        "latencyMs": 753,
         "reliability": 1,
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "ghproxy.monkeyray.net",
@@ -5746,6 +5734,21 @@
         "kindResults": {
           "archive": {
             "kind": "archive",
+            "status": "ok",
+            "ok": true,
+            "reachable": true,
+            "throttled": false,
+            "latencyMs": 6209,
+            "speedBps": 0,
+            "error": "",
+            "errorKind": "",
+            "cors": "origin",
+            "source": "monitor",
+            "verification": "single",
+            "checkedAt": "2026-12-28T01:05:30.044Z"
+          },
+          "raw": {
+            "kind": "raw",
             "status": "failed",
             "ok": false,
             "reachable": false,
@@ -5757,33 +5760,18 @@
             "cors": "",
             "source": "monitor",
             "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
-          },
-          "raw": {
-            "kind": "raw",
-            "status": "ok",
-            "ok": true,
-            "reachable": true,
-            "throttled": false,
-            "latencyMs": 749,
-            "speedBps": 0,
-            "error": "",
-            "errorKind": "",
-            "cors": "yes",
-            "source": "monitor",
-            "verification": "single",
-            "checkedAt": "2026-12-27T20:40:30.057Z"
+            "checkedAt": "2026-12-28T01:05:30.044Z"
           }
         },
-        "cors": "yes",
+        "cors": "origin",
         "latencyOk": true,
-        "latencyMs": 749,
+        "latencyMs": 6209,
         "reliability": 0.5,
         "partial": true,
         "error": "无法连接镜像",
         "errorKind": "connect",
-        "note": "部分可用（archive 不可用）",
-        "checkedAt": "2026-12-27T20:40:30.057Z"
+        "note": "部分可用（raw 不可用）",
+        "checkedAt": "2026-12-28T01:05:30.044Z"
       },
       "hiwiki": {
         "key": "gh.nxnow.top",
